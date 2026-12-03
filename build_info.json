@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-24T01:27:24Z",
+  "built_at": "2026-12-03T10:02:36Z",
   "package": {
-    "name": "heed",
+    "name": "heed-feedback",
     "version": "0.0.1",
-    "display_name": "heed",
+    "display_name": "heed-feedback",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "84b3926b7b8bb132959bee466747455dacbfcbd8",
-    "short_commit": "84b3926",
+    "commit": "6e669f18be51b1659f3e17a8dd5282f89f28d5fd",
+    "short_commit": "6e669f1",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/heed",
-    "commit_url": "https://github.com/i2mint/heed/commit/84b3926b7b8bb132959bee466747455dacbfcbd8",
+    "commit_url": "https://github.com/i2mint/heed/commit/6e669f18be51b1659f3e17a8dd5282f89f28d5fd",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/heed",
-    "sha": "84b3926b7b8bb132959bee466747455dacbfcbd8",
+    "sha": "6e669f18be51b1659f3e17a8dd5282f89f28d5fd",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "45304956075",
-    "run_url": "https://github.com/i2mint/heed/actions/runs/45304956075",
+    "run_id": "47081746082",
+    "run_url": "https://github.com/i2mint/heed/actions/runs/47081746082",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +60,14 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.0",
-    "relation": "behind",
+    "latest": null,
+    "relation": "unknown",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/heed && cd heed\ngit checkout 84b3926b7b8bb132959bee466747455dacbfcbd8\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/heed && cd heed\ngit checkout 6e669f18be51b1659f3e17a8dd5282f89f28d5fd\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.1) is behind the latest release on PyPI (0.1.0): `pip install heed` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

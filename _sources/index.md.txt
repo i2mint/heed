@@ -5,7 +5,7 @@
 :relative-docs: ..
 ```
 
-<p class="epythet-aggregates">This documentation as a single file: <a href="heed.md">heed.md</a> (Markdown, for agents).</p>
+<p class="epythet-aggregates">This documentation as a single file: <a href="heed-feedback.md">heed-feedback.md</a> (Markdown, for agents).</p>
 
 ```{toctree}
 :maxdepth: 3

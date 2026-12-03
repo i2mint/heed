@@ -2,18 +2,16 @@
 
 # About this build
 
-This documentation was built on **2026-11-24 01:27 UTC** from commit <a href="https://github.com/i2mint/heed/commit/84b3926b7b8bb132959bee466747455dacbfcbd8"><code>84b3926</code></a> on branch <code>main</code>, for **heed 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-03 10:02 UTC** from commit <a href="https://github.com/i2mint/heed/commit/6e669f18be51b1659f3e17a8dd5282f89f28d5fd"><code>6e669f1</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.1) is behind the latest release on PyPI (0.1.0): `pip install heed` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/heed/commit/84b3926b7b8bb132959bee466747455dacbfcbd8"><code>84b3926b7b8bb132959bee466747455dacbfcbd8</code></a> |
+| Commit              | <a href="https://github.com/i2mint/heed/commit/6e669f18be51b1659f3e17a8dd5282f89f28d5fd"><code>6e669f18be51b1659f3e17a8dd5282f89f28d5fd</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -24,9 +22,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/heed</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/heed/actions/runs/45304956075">45304956075</a>          |
+| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47081746082">47081746082</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>84b3926b7b8bb132959bee466747455dacbfcbd8</code> (in the history of the built commit) |
+| Event commit | <code>6e669f18be51b1659f3e17a8dd5282f89f28d5fd</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -51,13 +49,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/heed/0.1.0/">0.1.0</a>, newer than the documented version (0.0.1).
+<code>heed-feedback</code> is not on PyPI.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout 84b3926b7b8bb132959bee466747455dacbfcbd8
+git checkout 6e669f18be51b1659f3e17a8dd5282f89f28d5fd
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

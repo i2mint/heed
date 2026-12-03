@@ -1,4 +1,4 @@
-# heed
+# heed-feedback
 
 > Embeddable, no-install, framework-agnostic end-user feedback / bug-report / feature-request capability with a pluggable backend (standalone; optional enlace add-on)
 

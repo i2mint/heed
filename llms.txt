@@ -1,4 +1,4 @@
-# heed
+# heed-feedback
 
 > Embeddable, no-install, framework-agnostic end-user feedback / bug-report / feature-request capability with a pluggable backend (standalone; optional enlace add-on)
 
@@ -30,12 +30,12 @@
 - [heed.storage](_autosummary/heed.storage.html.md): Storage helpers — dol-backed stores for reports and binary attachments.
 - [heed.threads](_autosummary/heed.threads.html.md): Comment threads: a persistent, public, append-mostly conversation per key.
 - [heed.widget](_autosummary/heed.widget.html.md): Serve the embeddable widget, and state the contract it is built against.
-- [For AI agents](ai-agents.html.md): &#96;heed&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-11-24 01:27 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
+- [For AI agents](ai-agents.html.md): &#96;heed-feedback&#96; ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-03 10:02 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
 
 ## Optional
 
-- [heed.md](heed.md): Complete documentation in a single file.
+- [heed-feedback.md](heed-feedback.md): Complete documentation in a single file.
 
 ## Build
 

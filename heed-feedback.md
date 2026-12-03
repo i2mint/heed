@@ -1,4 +1,4 @@
-> built 2026-11-24 01:27 UTC from 84b3926 (main) · heed 0.0.1. Details: build_info.json
+> built 2026-12-03 10:02 UTC from 6e669f1 (main) · heed-feedback 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -57,10 +57,10 @@ routes wherever you want.
 ## Install
 
 ```bash
-pip install heed                 # core (backend + models)
-pip install "heed[github]"       # + GitHub sink
-pip install "heed[enlace,mcp]"   # + enlace mount + MCP feedback queue
-pip install "heed[redis]"        # + rate limits shared across workers
+pip install heed-feedback                 # core (backend + models)
+pip install "heed-feedback[github]"       # + GitHub sink
+pip install "heed-feedback[enlace,mcp]"   # + enlace mount + MCP feedback queue
+pip install "heed-feedback[redis]"        # + rate limits shared across workers
 ```
 
 ## Running the ingest endpoint safely
@@ -106,11 +106,11 @@ Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, scr
 Publish a video, audio takes or images and get a link; whoever has it watches, reads the comments and adds their own (a name per comment, optionally pinned to a moment in the media), without an account:
 
 ```bash
-heed review publish cut1.mp4 --title "Cut 1" --note-file notes.md   # prints the link
-heed review publish cut2.mp4 --to <page-id>                          # a new cut, same link and thread
-heed review comments <page-id> --json                                # read the feedback back
-heed review publish cut2.mp4 --to <page-id> --password-file pw.txt --expires 7d   # gate it (pip install 'heed[gate]')
-heed review revoke <page-id>                                          # end the link for everyone
+heed-feedback review publish cut1.mp4 --title "Cut 1" --note-file notes.md   # prints the link
+heed-feedback review publish cut2.mp4 --to <page-id>                          # a new cut, same link and thread
+heed-feedback review comments <page-id> --json                                # read the feedback back
+heed-feedback review publish cut2.mp4 --to <page-id> --password-file pw.txt --expires 7d   # gate it (pip install 'heed-feedback[gate]')
+heed-feedback review revoke <page-id>                                          # end the link for everyone
 ```
 
 A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`]().
@@ -128,7 +128,7 @@ A link sent to a client can carry a password, an expiry and a revoke (`heed.revi
 
 *Author: Thor Whalen. License: Apache-2.0.*
 
-<p class="epythet-aggregates">This documentation as a single file: <a href="heed.md">heed.md</a> (Markdown, for agents).</p>
+<p class="epythet-aggregates">This documentation as a single file: <a href="heed-feedback.md">heed-feedback.md</a> (Markdown, for agents).</p>
 
 
 # _autosummary/heed.base.html.md
@@ -4370,18 +4370,16 @@ overrides them.
 
 # About this build
 
-This documentation was built on **2026-11-24 01:27 UTC** from commit <a href="https://github.com/i2mint/heed/commit/84b3926b7b8bb132959bee466747455dacbfcbd8"><code>84b3926</code></a> on branch <code>main</code>, for **heed 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-03 10:02 UTC** from commit <a href="https://github.com/i2mint/heed/commit/6e669f18be51b1659f3e17a8dd5282f89f28d5fd"><code>6e669f1</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.1) is behind the latest release on PyPI (0.1.0): `pip install heed` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/heed/commit/84b3926b7b8bb132959bee466747455dacbfcbd8"><code>84b3926b7b8bb132959bee466747455dacbfcbd8</code></a> |
+| Commit              | <a href="https://github.com/i2mint/heed/commit/6e669f18be51b1659f3e17a8dd5282f89f28d5fd"><code>6e669f18be51b1659f3e17a8dd5282f89f28d5fd</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -4392,9 +4390,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/heed</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/heed/actions/runs/45304956075">45304956075</a>          |
+| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47081746082">47081746082</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>84b3926b7b8bb132959bee466747455dacbfcbd8</code> (in the history of the built commit) |
+| Event commit | <code>6e669f18be51b1659f3e17a8dd5282f89f28d5fd</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4419,13 +4417,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/heed/0.1.0/">0.1.0</a>, newer than the documented version (0.0.1).
+<code>heed-feedback</code> is not on PyPI.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout 84b3926b7b8bb132959bee466747455dacbfcbd8
+git checkout 6e669f18be51b1659f3e17a8dd5282f89f28d5fd
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
@@ -4439,7 +4437,7 @@ The same data, for machines: <a href="build_info.json"><code>build_info.json</co
 
 # For AI agents
 
-`heed` ships artifacts for coding agents alongside its code. This page lists
+`heed-feedback` ships artifacts for coding agents alongside its code. This page lists
 them, says where each lives in the repository, and points at the
 machine-readable copies of this documentation.
 
@@ -4457,7 +4455,7 @@ gh skill install i2mint/heed heed-review --agent claude-code
 
 Source: [`heed/data/skills/heed-review`](https://github.com/i2mint/heed/tree/HEAD/heed/data/skills/heed-review) (bundled with the pip package).
 
-The bundled skills are also on disk after `pip install heed`, under the package’s `data/skills/` directory; link them into an agent without network access with `skill link-skills <that directory>`.
+The bundled skills are also on disk after `pip install heed-feedback`, under the package’s `data/skills/` directory; link them into an agent without network access with `skill link-skills <that directory>`.
 
 ## Instruction files
 
@@ -4470,7 +4468,7 @@ Files agents read before working in this repository.
 This site publishes the same documentation in forms that fit an agent’s context window:
 
 - [`llms.txt`](https://i2mint.github.io/heed/llms.txt): an index of every page with a one-line description ([llms.txt](https://llmstxt.org) format)
-- [`heed.md`](https://i2mint.github.io/heed/heed.md): the whole documentation as one Markdown file
+- [`heed-feedback.md`](https://i2mint.github.io/heed/heed-feedback.md): the whole documentation as one Markdown file
 - `<page>.html.md`: a rendered Markdown twin of every page, advertised from each page’s `<head>` with `<link rel="alternate" type="text/markdown">`
 - [`objects.inv`](https://i2mint.github.io/heed/objects.inv): the Sphinx inventory: a symbol-to-URL index (`sphobjinv convert plain objects.inv -`)
 
