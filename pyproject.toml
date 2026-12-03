@@ -78,6 +78,7 @@ select = ["E", "F", "W", "I", "D100"]
 ignore = ["D203"]
 
 [tool.wads.ci]
+project_name = "heed"  # import package (distribution is heed-feedback)
 installer = "uv"
 
 [tool.wads.ci.install]
