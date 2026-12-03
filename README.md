@@ -51,10 +51,10 @@ routes wherever you want.
 ## Install
 
 ```bash
-pip install heed                 # core (backend + models)
-pip install "heed[github]"       # + GitHub sink
-pip install "heed[enlace,mcp]"   # + enlace mount + MCP feedback queue
-pip install "heed[redis]"        # + rate limits shared across workers
+pip install heed-feedback                 # core (backend + models)
+pip install "heed-feedback[github]"       # + GitHub sink
+pip install "heed-feedback[enlace,mcp]"   # + enlace mount + MCP feedback queue
+pip install "heed-feedback[redis]"        # + rate limits shared across workers
 ```
 
 ## Running the ingest endpoint safely
@@ -100,11 +100,11 @@ Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, scr
 Publish a video, audio takes or images and get a link; whoever has it watches, reads the comments and adds their own (a name per comment, optionally pinned to a moment in the media), without an account:
 
 ```bash
-heed review publish cut1.mp4 --title "Cut 1" --note-file notes.md   # prints the link
-heed review publish cut2.mp4 --to <page-id>                          # a new cut, same link and thread
-heed review comments <page-id> --json                                # read the feedback back
-heed review publish cut2.mp4 --to <page-id> --password-file pw.txt --expires 7d   # gate it (pip install 'heed[gate]')
-heed review revoke <page-id>                                          # end the link for everyone
+heed-feedback review publish cut1.mp4 --title "Cut 1" --note-file notes.md   # prints the link
+heed-feedback review publish cut2.mp4 --to <page-id>                          # a new cut, same link and thread
+heed-feedback review comments <page-id> --json                                # read the feedback back
+heed-feedback review publish cut2.mp4 --to <page-id> --password-file pw.txt --expires 7d   # gate it (pip install 'heed-feedback[gate]')
+heed-feedback review revoke <page-id>                                          # end the link for everyone
 ```
 
 A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed review serve --moderator-token-env VAR`); the review page's *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`](misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md).
