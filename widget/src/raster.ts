@@ -226,18 +226,35 @@ const SIZED_DISPLAY = new Set(["block", "flex", "grid", "flow-root", "list-item"
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
+ * Whether the margins of what is inside a block stay inside it (a new formatting
+ * context, or a border or padding at both ends). Otherwise they collapse through the
+ * block, are no part of its computed height, and emptying it would pull what follows
+ * up by their size.
+ */
+function keepsItsMargins(style: CSSStyleDeclaration): boolean {
+  if (["flex", "grid", "flow-root", "table"].includes(style.display)) return true;
+  if (style.position === "absolute" || style.float !== "none" || style.overflowX !== "visible" || style.overflowY !== "visible") return true;
+  const px = (v: string) => parseFloat(v) || 0;
+  return px(style.borderTopWidth) + px(style.paddingTop) > 0 && px(style.borderBottomWidth) + px(style.paddingBottom) > 0;
+}
+
+/**
  * Whether `el` and everything inside it lie outside the viewport (with a margin of one
  * viewport on every side), so its contents need not be cloned. Only a block-level
  * HTML element qualifies, and never one that is not drawn where the layout puts it
- * (fixed, sticky or transformed): its clone keeps its size, which modern-screenshot
- * copies from its computed style, so what follows it does not move.
+ * (fixed, sticky or transformed) or whose margins collapse through it: its clone keeps its size, which modern-screenshot
+ * copies from its computed style, so what follows it does not move. Known gap: ink
+ * that no box reports (box-shadow, outline, a descendant's pseudo-element) spilling in
+ * from a far-away block is not seen.
  */
-function outsideViewport(el: Element): boolean {
+function outsideViewport(el: Element, scroll: { x: number; y: number }): boolean {
   if (el.namespaceURI === SVG_NS || !(el as HTMLElement).style) return false;
   const view = el.ownerDocument.defaultView;
   if (!view || el.ownerDocument !== view.document || view.frameElement) return false; // the top document only
   const box = el.getBoundingClientRect();
   if (box.width <= 0 || box.height <= 0) return false;
+  // The page scrolled while we yielded: what was far away may be in view now.
+  if (view.scrollX !== scroll.x || view.scrollY !== scroll.y) return false;
   const mx = view.innerWidth;
   const my = view.innerHeight;
   const outside = (r: { left: number; top: number; right: number; bottom: number }) =>
@@ -245,6 +262,7 @@ function outsideViewport(el: Element): boolean {
   if (!outside(box)) return false;
   const style = view.getComputedStyle(el);
   if (!SIZED_DISPLAY.has(style.display) || style.position === "fixed" || style.position === "sticky" || style.transform !== "none") return false;
+  if (!keepsItsMargins(style)) return false;
   // What overflows its box (children positioned or spilling out) counts too.
   const range = el.ownerDocument.createRange();
   range.selectNodeContents(el);
@@ -274,7 +292,7 @@ function parentOf(n: Node): Node | null {
  * Pairs clones with their originals as modern-screenshot clones (see layer 1 above),
  * and blanks the clones of masked originals.
  */
-function pairingScrubber(o: CaptureOptions, slice: () => Promise<void>) {
+function pairingScrubber(o: CaptureOptions, slice: () => Promise<void>, scroll: { x: number; y: number }) {
   // Whether to mask is decided when the live element is first seen (`filter`), not when
   // its clone is finished: the page may change in between, now that capture yields.
   const pending: { original: Element; mask: boolean; empty: boolean }[] = [];
@@ -307,7 +325,7 @@ function pairingScrubber(o: CaptureOptions, slice: () => Promise<void>) {
       if (excluded(node)) return false;
       const mask = shouldMask(node, o);
       if (mask) masked.add(node);
-      pending.push({ original: node, mask, empty: !mask && o.viewportOnly !== false && outsideViewport(node) });
+      pending.push({ original: node, mask, empty: !mask && o.viewportOnly !== false && outsideViewport(node, scroll) });
       return true;
     },
     async onCloneEachNode(clone: Node): Promise<void> {
@@ -439,7 +457,7 @@ export async function capture(win: Window, o: CaptureOptions): Promise<Blob | nu
     [doc.body, doc.documentElement]
       .map((el) => (el ? win.getComputedStyle(el).backgroundColor : ""))
       .find((c) => c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c)) ?? "#fff";
-  const scrubber = pairingScrubber(o, slice);
+  const scrubber = pairingScrubber(o, slice, scroll);
   const context = await createContext(doc.documentElement, {
     width,
     height,

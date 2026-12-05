@@ -1,19 +1,19 @@
 {
   "version": "0.9.2",
   "entries": {
-    "raster": "heed-raster-767606b001.js",
+    "raster": "heed-raster-fdee5daa47.js",
     "locales": "heed-locales-25cd70a4d2.js",
     "recorder": "heed-recorder-7c03ea2716.js",
-    "widget": "heed-widget-27acf86039.js",
-    "loader": "heed-2cff49c5b5.js"
+    "widget": "heed-widget-37399479e3.js",
+    "loader": "heed-e62b953b11.js"
   },
   "files": {
-    "heed-raster-767606b001.js": {
-      "integrity": "sha384-xjG8ULD/ct41pvD/2ua5c4j76y9SPQftC+cC8YnkEcnaQmkU6kBliav2niEtVmrK",
+    "heed-raster-fdee5daa47.js": {
+      "integrity": "sha384-SEFk/aKsw+iuy0zSYjYRKrX8HgYEHhdV1UM2A420aN36Wnu/oIYvTy5kXrduUKy0",
       "immutable": true,
-      "version": "0.9.1",
-      "bytes": 31105,
-      "gzip_bytes": 12306
+      "version": "0.9.2",
+      "bytes": 31447,
+      "gzip_bytes": 12436
     },
     "heed-locales-25cd70a4d2.js": {
       "integrity": "sha384-qiBldBhKn3/m2l6AnjhSAx+Jng/IKB57v2HsKU2KDwHH9uo8610omWX3j2v0UJLJ",
@@ -29,29 +29,36 @@
       "bytes": 7753,
       "gzip_bytes": 3818
     },
-    "heed-widget-27acf86039.js": {
-      "integrity": "sha384-qfA6kGSj/1OoeHBlJVXHe8cBh9rbDI6IawW905gCIR/lUk9aTDMqfFTx3vfRjTPV",
+    "heed-widget-37399479e3.js": {
+      "integrity": "sha384-cs/KBaBRIzJW8Ie044ubsVjcegjtEICp2T0EZObqUIqmknKCu8SqhbUBH9TVBzoI",
       "immutable": true,
       "version": "0.9.2",
       "bytes": 35015,
-      "gzip_bytes": 13380
+      "gzip_bytes": 13379
     },
     "heed-widget.js": {
       "immutable": false,
       "bytes": 35015,
-      "gzip_bytes": 13380
+      "gzip_bytes": 13379
     },
-    "heed-2cff49c5b5.js": {
-      "integrity": "sha384-AidiRI3o4d+KFcfzVc+n4BySlflOGDnKWVpCr8c2hvjuFzkZHmji30itUWmDKb6I",
+    "heed-e62b953b11.js": {
+      "integrity": "sha384-capmYIDfI0T+nSc3E/VNUbuxDlM9fNAUk6QxIDDGxoGWXMeX9AEnPICWlttD54RL",
       "immutable": true,
       "version": "0.9.2",
       "bytes": 2361,
-      "gzip_bytes": 1386
+      "gzip_bytes": 1383
     },
     "heed.js": {
       "immutable": false,
       "bytes": 2361,
-      "gzip_bytes": 1386
+      "gzip_bytes": 1383
+    },
+    "heed-raster-767606b001.js": {
+      "integrity": "sha384-xjG8ULD/ct41pvD/2ua5c4j76y9SPQftC+cC8YnkEcnaQmkU6kBliav2niEtVmrK",
+      "immutable": true,
+      "version": "0.9.1",
+      "bytes": 31105,
+      "gzip_bytes": 12306
     },
     "heed-widget-3bd847160e.js": {
       "integrity": "sha384-J+MOu3QLfbDrz1ZMJ3WdynaobGCdgRMmsPhGumpDEMwCAFoxP9lbsu6FvOPGghlX",

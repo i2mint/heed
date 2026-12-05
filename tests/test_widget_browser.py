@@ -1293,3 +1293,42 @@ def test_blocks_outside_the_viewport_keep_their_place_and_spilled_content_is_dra
     # ...and a box that spills out of a block far outside the viewport is still drawn.
     assert _red_pixels(png) > 80 * 80 * 0.8
     assert problems == []
+
+
+def _collapsing_page(backend: str) -> str:
+    """Blocks whose children's margins collapse through them (no border or padding)."""
+    sections = "".join(
+        f'<section><h2 style="margin:20px 0;font-size:16px">s {i}</h2></section>'
+        for i in range(300)
+    )
+    return _shot_page(
+        backend,
+        extra="<style>#mark{height:30px;background:#0000ff}</style>"
+        + sections
+        + '<div id="mark"></div><div style="height:2000px"></div>',
+    )
+
+
+@pytest.mark.parametrize("make_page", [_long_page, _collapsing_page])
+def test_viewport_only_and_full_clone_draw_the_same_picture(browser, make_page):
+    """The two modes differ in time, never in the picture (#54), also where margins
+    collapse through the blocks that would be skipped (``section > h2``)."""
+    with _site(browser, page=make_page) as (tab, problems, _store, _origin):
+        tab.evaluate("window.scrollTo(0, document.getElementById('mark').offsetTop - 100)")
+        tab.get_by_role("button", name="Feedback").click()
+        tab.get_by_role("img", name="Screenshot to be sent").wait_for(timeout=20_000)
+        shots = [
+            tab.evaluate(
+                """async (viewportOnly) => {
+                  const raster = window.__heedRaster;
+                  const blob = await raster.capture(window, {maskInputs: true,
+                    maskSelector: '[data-heed-mask]', maxBytes: 5e6, maxPixels: 4e6,
+                    maxNodes: 1e5, viewportOnly});
+                  return Array.from(new Uint8Array(await blob.arrayBuffer()));
+                }""",
+                mode,
+            )
+            for mode in (True, False)
+        ]
+        assert shots[0] == shots[1]
+        assert problems == []
