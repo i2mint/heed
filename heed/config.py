@@ -57,6 +57,11 @@ class HeedConfig:
     # --- Rate limiting --------------------------------------------------------------
     rate_limit_per_minute: int = 30  # per client IP
     origin_rate_limit_per_minute: int | None = 600  # per Origin; None disables
+    # Once a site is over its origin limit, each IP bucket may still send this many
+    # reports per window, so a flood from a few addresses cannot lock real visitors
+    # out. None: the origin limit is strict (any ~20 IPs can switch a site off).
+    origin_fair_share_per_minute: int | None = 2
+    origin_fair_share_ipv6_prefix: int = 48  # IPv6 buckets of the fair share
     rate_limit_window_seconds: float = 60.0
     rate_limit_backend: str = "memory"  # "memory" | "redis" (see security.py)
     redis_url: str | None = field(default=None, repr=False)
@@ -138,7 +143,11 @@ class HeedConfig:
                 value = getattr(self, name)
                 raise ValueError(f"{name} must be at least {low}, got {value}")
         # A limit that could never be enforced fails here, naming the field.
-        for name in ("rate_limit_per_minute", "origin_rate_limit_per_minute"):
+        for name in (
+            "rate_limit_per_minute",
+            "origin_rate_limit_per_minute",
+            "origin_fair_share_per_minute",
+        ):
             value = getattr(self, name)
             if value is not None and (isinstance(value, bool) or value < 1):
                 raise ValueError(f"{name} must be at least 1, got {value}")
@@ -156,6 +165,11 @@ class HeedConfig:
             raise ValueError(
                 f"ipv6_rate_limit_prefix must be in 0..128, "
                 f"got {self.ipv6_rate_limit_prefix}"
+            )
+        if not 0 <= self.origin_fair_share_ipv6_prefix <= 128:
+            raise ValueError(
+                f"origin_fair_share_ipv6_prefix must be in 0..128, "
+                f"got {self.origin_fair_share_ipv6_prefix}"
             )
         try:
             parse_networks(self.trusted_proxies)
