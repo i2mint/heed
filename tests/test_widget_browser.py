@@ -1257,3 +1257,39 @@ document.getElementById('h').attachShadow({{mode: 'open'}})
     for page in (moved, slotted):
         png, _problems = _shot_report(browser, page, scroll_to=0)
         assert _red_pixels(png) == 0, page.__name__
+
+
+def _long_page(backend: str) -> str:
+    """300 blocks above the viewport, one far-above block whose overflow spills into it."""
+    rows = "".join(
+        f'<div class="row">row {i}<p>text {i}</p></div>' for i in range(300)
+    )
+    return _shot_page(
+        backend,
+        extra=(
+            "<style>.row{height:50px;border-bottom:1px solid #999;background:#fff}"
+            ".spill{position:absolute;top:100px;left:0;width:50px;height:50px}"
+            ".spill i{position:absolute;top:15250px;left:600px;width:80px;height:80px;"
+            "background:#ff0000}"
+            "#mark{height:30px;background:#0000ff}</style>"
+            '<div class="spill"><i></i></div>' + rows + '<div id="mark"></div>'
+        ),
+    )
+
+
+def test_blocks_outside_the_viewport_keep_their_place_and_spilled_content_is_drawn(
+    browser,
+):
+    """Viewport-only cloning (#54): the same picture, without the far-away contents."""
+    pytest.importorskip("PIL")
+    png, problems = _shot_report(
+        browser, _long_page, scroll_to="document.getElementById('mark').offsetTop - 100"
+    )
+    # The blue marker sits 100px below the top of the viewport only if the 300 rows above
+    # it still take their room (an emptied row that collapsed would shift it up)...
+    assert _pixel(png, 300, 115) == (0, 0, 255)
+    assert _pixel(png, 300, 80) != (0, 0, 255)
+    assert _pixel(png, 300, 135) != (0, 0, 255)
+    # ...and a box that spills out of a block far outside the viewport is still drawn.
+    assert _red_pixels(png) > 80 * 80 * 0.8
+    assert problems == []

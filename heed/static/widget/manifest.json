@@ -1,19 +1,19 @@
 {
-  "version": "0.9.1",
+  "version": "0.9.2",
   "entries": {
-    "raster": "heed-raster-98648ba451.js",
+    "raster": "heed-raster-767606b001.js",
     "locales": "heed-locales-25cd70a4d2.js",
     "recorder": "heed-recorder-7c03ea2716.js",
-    "widget": "heed-widget-82aa4327f4.js",
-    "loader": "heed-f0763850ce.js"
+    "widget": "heed-widget-27acf86039.js",
+    "loader": "heed-2cff49c5b5.js"
   },
   "files": {
-    "heed-raster-98648ba451.js": {
-      "integrity": "sha384-2gTShE/Dp3QTdVUa9FHUfGCDHREkQms/+DZYi2JFZ25xh9FMjdzwT2kN8TeV8zKv",
+    "heed-raster-767606b001.js": {
+      "integrity": "sha384-xjG8ULD/ct41pvD/2ua5c4j76y9SPQftC+cC8YnkEcnaQmkU6kBliav2niEtVmrK",
       "immutable": true,
       "version": "0.9.1",
-      "bytes": 30351,
-      "gzip_bytes": 12068
+      "bytes": 31105,
+      "gzip_bytes": 12306
     },
     "heed-locales-25cd70a4d2.js": {
       "integrity": "sha384-qiBldBhKn3/m2l6AnjhSAx+Jng/IKB57v2HsKU2KDwHH9uo8610omWX3j2v0UJLJ",
@@ -29,29 +29,43 @@
       "bytes": 7753,
       "gzip_bytes": 3818
     },
-    "heed-widget-82aa4327f4.js": {
-      "integrity": "sha384-ug/56hI+sbZWdr9eGsipzPad8y8FXGvMKNejpuDnxikZoSY/KnZfDSoxFoHeDrxZ",
+    "heed-widget-27acf86039.js": {
+      "integrity": "sha384-qfA6kGSj/1OoeHBlJVXHe8cBh9rbDI6IawW905gCIR/lUk9aTDMqfFTx3vfRjTPV",
       "immutable": true,
-      "version": "0.9.1",
+      "version": "0.9.2",
       "bytes": 35015,
-      "gzip_bytes": 13386
+      "gzip_bytes": 13380
     },
     "heed-widget.js": {
       "immutable": false,
       "bytes": 35015,
-      "gzip_bytes": 13386
+      "gzip_bytes": 13380
     },
-    "heed-f0763850ce.js": {
-      "integrity": "sha384-vpERZ5VCxqpazNw6C8ApkspPoDale85o+/6MTzFNtOmbKPCMXqc3L8ZSObCNn9U+",
+    "heed-2cff49c5b5.js": {
+      "integrity": "sha384-AidiRI3o4d+KFcfzVc+n4BySlflOGDnKWVpCr8c2hvjuFzkZHmji30itUWmDKb6I",
       "immutable": true,
-      "version": "0.9.1",
+      "version": "0.9.2",
       "bytes": 2361,
-      "gzip_bytes": 1382
+      "gzip_bytes": 1386
     },
     "heed.js": {
       "immutable": false,
       "bytes": 2361,
-      "gzip_bytes": 1382
+      "gzip_bytes": 1386
+    },
+    "heed-widget-3bd847160e.js": {
+      "integrity": "sha384-J+MOu3QLfbDrz1ZMJ3WdynaobGCdgRMmsPhGumpDEMwCAFoxP9lbsu6FvOPGghlX",
+      "immutable": true,
+      "version": "0.9.1",
+      "bytes": 35015,
+      "gzip_bytes": 13380
+    },
+    "heed-77cce0729b.js": {
+      "integrity": "sha384-kw+ShuKNu2pawHgKQzSqLfFhSErVSsi4YlHlz75S672vSV/t+6fMCJnpmL/EHJEn",
+      "immutable": true,
+      "version": "0.9.1",
+      "bytes": 2361,
+      "gzip_bytes": 1385
     },
     "heed-locales-5f50c17e7f.js": {
       "integrity": "sha384-iqknyADTU5Tx7VRo48vBhH4EzlcSAuc7oVSwXkRuAXwv0+LpJ5zx9d4gT8g4EhsN",
@@ -122,20 +136,6 @@
       "version": "0.6.0",
       "bytes": 2030,
       "gzip_bytes": 1198
-    },
-    "heed-widget-d1fddb9314.js": {
-      "integrity": "sha384-dTQUXzS3rK2groFtYoTS+pVatxZnyz9FFQAxqbw8Rm3LKNWiGnQzV+kOqiZsDgT/",
-      "immutable": true,
-      "version": "0.5.0",
-      "bytes": 26998,
-      "gzip_bytes": 10469
-    },
-    "heed-6ff717c8ee.js": {
-      "integrity": "sha384-ctDhJoprPC1GOwNaW8CFNUcukUdbOp9QxcTM2mWE3qiwZ9vUMRFBd0dRxq0Iz4+o",
-      "immutable": true,
-      "version": "0.5.0",
-      "bytes": 2022,
-      "gzip_bytes": 1194
     }
   }
 }
