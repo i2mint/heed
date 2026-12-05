@@ -782,6 +782,15 @@ def make_router(
         except Exception as e:  # the sink failed: say so with CORS, not a bare 500
             logger.exception("heed: a report could not be processed or delivered")
             raise _fail(502, "the report could not be delivered", origin) from e
+        if not result.ok and result.retry_after:
+            # The sink took nothing because it is over its destination's limit: a
+            # retry later delivers, so say that rather than "received, not ok".
+            raise _fail(
+                503,
+                "busy, retry shortly",
+                origin,
+                **{"Retry-After": str(max(1, math.ceil(result.retry_after)))},
+            )
         # A rejected report looks received, like a honeypot hit; a held one says so,
         # so the widget can tell a real visitor their report awaits review.
         if report.status is Status.held:

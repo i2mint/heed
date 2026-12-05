@@ -23,6 +23,11 @@ class SinkResult(BaseModel):
     external_ref: str | None = None  # e.g. issue number, store key
     url: str | None = None  # e.g. issue URL
     detail: str | None = None
+    #: Set with ``ok=False`` when the sink took nothing *because it is over a limit it
+    #: keeps for its destination*: the seconds after which the same report may be
+    #: sent again. The ingest endpoint answers it as a retryable 503, not as a
+    #: lost report.
+    retry_after: float | None = None
 
 
 class DupCandidate(BaseModel):

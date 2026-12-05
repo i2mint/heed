@@ -51,7 +51,7 @@ Every knob is a keyword of `HeedConfig` and can also come from a `HEED_<NAME>` e
 | `origin_hard_limit_per_minute` | 6000 | Reports an origin may have admitted per window whatever the shares (must be at least the origin limit); `None` disables. |
 | `origin_fair_share_ipv6_prefix` | `56` | IPv6 clients share one fair share per prefix. |
 | `rate_limit_backend` | `"memory"` | `"memory"` (per process) or `"redis"` (shared). |
-| `rate_limit_max_keys` | 100 000 | Keys an in-memory limiter (or the Redis limiter's fallback) tracks before evicting the least recently seen. |
+| `rate_limit_max_keys` | 100 000 | Keys an in-memory limiter (or the Redis limiter's fallback) tracks before evicting the least recently seen. An evicted key starts over with a fresh share, so a flood of about this many distinct IP buckets resets everyone's fair share: it bounds memory, not abuse. Behind it stand the origin's hard limit and the sink's own limit below. |
 | `redis_socket_timeout_seconds` | 0.5 | Connect/read timeout of the Redis limiter; past it the in-memory fallback decides. |
 | `redis_url` | `None` | Required for the Redis backend, e.g. `redis://localhost:6379/0`. |
 | `ipv6_rate_limit_prefix` | `64` | IPv6 clients share one per-IP bucket per prefix. |
@@ -129,3 +129,7 @@ With the bot gate on, add the provider. The widget's built-in adapters (`data-bo
 | hCaptcha | `https://hcaptcha.com https://*.hcaptcha.com` | `https://hcaptcha.com https://*.hcaptcha.com` | `https://hcaptcha.com https://*.hcaptcha.com` |
 
 The heed backend's own responses are JSON only and already carry `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`; adding `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` on the `/heed` routes at the proxy costs nothing. Screenshots served back (for example to GitHub issues) should be sent with their stored media type and `X-Content-Type-Options: nosniff`.
+
+## The GitHub sink's own limit
+
+`GitHubIssuesSink(max_creates_per_minute=60, max_creates_per_hour=400)` stays under GitHub's secondary limits on content creation (80 a minute, 500 an hour per account). Over either, the sink creates nothing and the endpoint answers `503` with `Retry-After`; a 403/429 from GitHub itself that carries `retry-after` is answered the same way. `None` switches a window off. The count is per process: with several workers on one token divide the limits, and sinks on one token in one process share a budget by passing the same `CreateThrottle` as `throttle=`. These are constructor arguments, not `HEED_` settings.

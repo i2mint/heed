@@ -13,7 +13,11 @@ embed it in the body; base64 data-URIs do not render.
 
 from __future__ import annotations
 
+import math
 import re
+import threading
+import time
+from collections import deque
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -73,12 +77,81 @@ DEFAULT_STATUS_LABELS: dict[str, Status] = {
     "wontfix": Status.declined,
 }
 
+#: GitHub's secondary limits on content creation are 80 requests a minute and 500 an
+#: hour per account (docs.github.com, "Rate limits for the REST API"). The sink stays
+#: under them with headroom, since the same token may be used elsewhere.
+DEFAULT_MAX_CREATES_PER_MINUTE = 60
+DEFAULT_MAX_CREATES_PER_HOUR = 400
+
 #: The most pages (of 100 issues) one board read will fetch.
 MAX_BOARD_PAGES = 10
 
 #: A maintainer adds this label to put an item on the public board. Opt-in, because the
 #: title of an unmoderated report must not reach a public page by default.
 DEFAULT_PUBLIC_LABEL = "public"
+
+
+class CreateThrottle:
+    """Sliding windows over issue creations: take one from every window, or none.
+
+    ``limits`` is ``((max, window_seconds), ...)``. Nothing is consumed from any
+    window unless all have room, so a refusal by the longer window does not eat the
+    shorter one's budget. Thread-safe. Share one instance among sinks that use the
+    same GitHub token so they share a budget.
+
+    >>> t = CreateThrottle(((2, 60.0),), clock=iter([0, 1, 2, 61]).__next__)
+    >>> [t.acquire() for _ in range(3)]
+    [0.0, 0.0, 58.0]
+    """
+
+    def __init__(
+        self,
+        limits: Iterable[tuple[int, float]],
+        *,
+        clock: Callable[[], float] = time.monotonic,
+    ):
+        self._windows = [(int(n), float(w), deque()) for n, w in limits]
+        self._clock = clock
+        self._lock = threading.Lock()
+
+    def acquire(self) -> float:
+        """0 after taking a creation, else seconds until one is free (nothing taken)."""
+        with self._lock:
+            now = self._clock()
+            wait = 0.0
+            for limit, window, hits in self._windows:
+                while hits and hits[0] <= now - window:
+                    hits.popleft()
+                if len(hits) >= limit:
+                    wait = max(wait, hits[len(hits) - limit] + window - now)
+            if wait > 0:
+                return wait
+            for _, _, hits in self._windows:
+                hits.append(now)
+            return 0.0
+
+
+def _retry_after_of(error: BaseException) -> float | None:
+    """Seconds GitHub asks us to wait, if ``error`` is its rate-limit refusal.
+
+    A 403 or 429 carrying ``retry-after`` or an exhausted ``x-ratelimit-remaining``
+    (ghapi keeps the response headers on the exception, as ``headers`` or ``fp``).
+    """
+    headers = getattr(error, "headers", None) or getattr(
+        getattr(error, "fp", None), "headers", None
+    )
+    status = getattr(error, "status", None) or getattr(error, "code", None)
+    if headers is None or status not in (403, 429):
+        return None
+    get = getattr(headers, "get", lambda *_: None)
+    try:
+        if get("retry-after") is not None:
+            return max(1.0, float(get("retry-after")))
+        if str(get("x-ratelimit-remaining")) == "0" and get("x-ratelimit-reset"):
+            return max(1.0, float(get("x-ratelimit-reset")) - time.time())
+    except (TypeError, ValueError):
+        return None
+    return None
 
 
 class GitHubIssuesSink(BaseSink):
@@ -103,8 +176,27 @@ class GitHubIssuesSink(BaseSink):
         public_label: str = DEFAULT_PUBLIC_LABEL,
         status_labels: Mapping[str, Status] | None = None,
         allowed_report_labels: Iterable[str] = (),
+        max_creates_per_minute: int | None = DEFAULT_MAX_CREATES_PER_MINUTE,
+        max_creates_per_hour: int | None = DEFAULT_MAX_CREATES_PER_HOUR,
+        clock: Callable[[], float] = time.monotonic,
+        throttle: CreateThrottle | None = None,
     ):
         self._create_issue = create_issue
+        # What the destination can take is the sink's to know (the per-origin limits
+        # cap a site, not the account behind this token): over a limit the sink takes
+        # nothing and says when to retry. In-memory, so per process: with several
+        # workers or sinks on one token, divide the limits or share one ``throttle``.
+        self._throttle = throttle or CreateThrottle(
+            [
+                (n, w)
+                for n, w in (
+                    (max_creates_per_minute, 60.0),
+                    (max_creates_per_hour, 3600.0),
+                )
+                if n is not None
+            ],
+            clock=clock,
+        )
         self._allowed_report_labels = frozenset(_fold(x) for x in allowed_report_labels)
         self._screenshot_url = screenshot_url
         # ``label_map`` is the labels-only spelling and, as before, replaces the whole
@@ -137,6 +229,13 @@ class GitHubIssuesSink(BaseSink):
         return self._treatments[Category(category)]
 
     def submit(self, report: Report) -> SinkResult:
+        wait = self._throttle.acquire()
+        if wait > 0:
+            return SinkResult(
+                ok=False,
+                detail="over the GitHub issue-creation limit; retry shortly",
+                retry_after=math.ceil(wait),
+            )
         treatment = self.treatment(report.category)
         labels = list(treatment.labels) + [
             label
@@ -149,11 +248,21 @@ class GitHubIssuesSink(BaseSink):
         # data that nothing references would be retained for no reason.
         url = self._screenshot_url(report) if self._screenshot_url else None
         body = render_issue_body(report, screenshot_url=url, light=light)
-        issue = self._create_issue(
-            title=neutralise_refs(treatment.title_prefix + report.title),
-            body=body,
-            labels=labels,
-        )
+        try:
+            issue = self._create_issue(
+                title=neutralise_refs(treatment.title_prefix + report.title),
+                body=body,
+                labels=labels,
+            )
+        except Exception as error:  # noqa: BLE001 - only GitHub's own refusal is caught
+            retry = _retry_after_of(error)
+            if retry is None:
+                raise
+            return SinkResult(
+                ok=False,
+                detail="GitHub refused the request as rate limited; retry shortly",
+                retry_after=math.ceil(retry),
+            )
         number = issue.get("number")
         return SinkResult(
             ok=True,
