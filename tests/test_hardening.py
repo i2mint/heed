@@ -20,6 +20,7 @@ ORIGIN = "https://app.example"
 
 def _client(store=None, attachments=None, **router_kwargs):
     config = router_kwargs.pop("config", None) or HeedConfig(allowed_origins=[ORIGIN])
+    peer = router_kwargs.pop("client", ("testclient", 50000))  # the connecting address
     app = FastAPI()
     app.include_router(
         make_router(
@@ -29,7 +30,7 @@ def _client(store=None, attachments=None, **router_kwargs):
             **router_kwargs,
         )
     )
-    return TestClient(app)
+    return TestClient(app, client=peer)
 
 
 def _post(client, data=None, files=None, origin=ORIGIN, **kw):
@@ -196,8 +197,109 @@ def test_allow_only_limiter_gets_the_window_as_retry_after():
 
 
 def test_origin_rate_limit_is_separate():
-    client = _client(origin_rate_limiter=InMemoryRateLimiter(max_per_window=1))
+    client = _client(
+        origin_rate_limiter=InMemoryRateLimiter(max_per_window=1),
+        config=HeedConfig(allowed_origins=[ORIGIN], origin_fair_share_per_minute=None),
+    )
     assert [_post(client).status_code for _ in range(2)] == [200, 429]
+
+
+def _post_from(client, ip, origin=ORIGIN):
+    """A request that a trusted proxy says came from ``ip``."""
+    return client.post(
+        "/report",
+        data={"title": "x"},
+        headers={"origin": origin, "X-Forwarded-For": ip},
+    )
+
+
+def _sharing_client(**config):
+    config.setdefault("allowed_origins", [ORIGIN])
+    config.setdefault("trusted_proxies", ["10.0.0.0/8"])
+    config.setdefault("origin_fair_share_per_minute", 2)
+    return _client(
+        config=HeedConfig(
+            origin_rate_limit_per_minute=4, rate_limit_per_minute=1000, **config
+        ),
+        client=("10.0.0.1", 50000),  # the proxy
+    )
+
+
+def test_a_flood_from_a_few_addresses_does_not_lock_other_visitors_out():
+    """#25: the origin limit used to be a kill switch for any ~20 IPs."""
+    client = _sharing_client()
+    for ip in ("203.0.113.1", "203.0.113.2"):  # two flooding addresses
+        for _ in range(6):
+            _post_from(client, ip)
+    assert _post_from(client, "203.0.113.99").status_code == 200  # a real visitor
+
+
+def test_a_heavy_bucket_is_still_cut_off_once_the_origin_is_over_its_limit():
+    client = _sharing_client()
+    codes = [_post_from(client, "203.0.113.1").status_code for _ in range(8)]
+    # four under the origin limit, then the bucket's share of 2 (the 4 hits already
+    # counted do not spend it), then refused
+    assert codes == [200] * 6 + [429] * 2
+    resp = _post_from(client, "203.0.113.1")
+    assert resp.status_code == 429 and int(resp.headers["retry-after"]) >= 1
+
+
+def test_ipv6_addresses_of_one_prefix_share_one_fair_share():
+    client = _sharing_client(origin_fair_share_ipv6_prefix=48)
+    for last in range(1, 8):  # seven /64s of one /48 spend one share
+        _post_from(client, f"2001:db8:1:{last}::1")
+    assert _post_from(client, "2001:db8:1:9::1").status_code == 429
+    assert _post_from(client, "2001:db8:2::1").status_code == 200  # another /48
+
+
+def test_the_share_is_not_spent_while_the_origin_is_under_its_limit():
+    client = _sharing_client()
+    visitor = "203.0.113.7"
+    assert [_post_from(client, visitor).status_code for _ in range(2)] == [200, 200]
+    for ip in ("203.0.113.1", "203.0.113.2"):  # a flood fills the origin
+        for _ in range(6):
+            _post_from(client, ip)
+    assert _post_from(client, visitor).status_code == 200  # still has its full share
+    assert _post_from(client, visitor).status_code == 200
+    assert _post_from(client, visitor).status_code == 429
+
+
+def test_many_buckets_cannot_get_past_the_hard_ceiling():
+    client = _sharing_client(origin_hard_limit_per_minute=20)
+    codes = [_post_from(client, f"2001:db8:{n}::1").status_code for n in range(1, 60)]
+    assert codes.count(200) == 20  # not origin limit + 2 per bucket
+    resp = _post_from(client, "203.0.113.50")
+    assert resp.status_code == 429 and int(resp.headers["retry-after"]) >= 1
+
+
+def test_the_hard_ceiling_cannot_be_below_the_origin_limit():
+    with pytest.raises(ValueError, match="origin_hard_limit_per_minute"):
+        HeedConfig(origin_rate_limit_per_minute=600, origin_hard_limit_per_minute=10)
+
+
+def test_fair_share_none_keeps_the_origin_limit_strict():
+    client = _sharing_client(origin_fair_share_per_minute=None)
+    for _ in range(6):
+        _post_from(client, "203.0.113.1")
+    assert _post_from(client, "203.0.113.99").status_code == 429
+
+
+def test_fair_share_config_is_validated_and_read_from_the_environment():
+    with pytest.raises(ValueError, match="origin_fair_share_per_minute"):
+        HeedConfig(origin_fair_share_per_minute=0)
+    with pytest.raises(ValueError, match="origin_fair_share_ipv6_prefix"):
+        HeedConfig(origin_fair_share_ipv6_prefix=200)
+    env = {"HEED_ORIGIN_FAIR_SHARE_PER_MINUTE": "none"}
+    assert HeedConfig.from_env(env).origin_fair_share_per_minute is None
+
+
+def test_an_injected_share_limiter_is_used():
+    class Refuse:
+        def allow(self, key):
+            return False
+
+    client = _client(origin_rate_limiter=Refuse(), origin_share_limiter=Refuse())
+    assert _post(client).status_code == 429
 
 
 def test_in_memory_limiter_window_and_key_bound():
@@ -429,7 +531,10 @@ def test_null_origin_never_echoed():
 
 
 def test_honeypot_hits_do_not_spend_origin_budget():
-    client = _client(origin_rate_limiter=InMemoryRateLimiter(max_per_window=1))
+    client = _client(
+        origin_rate_limiter=InMemoryRateLimiter(max_per_window=1),
+        origin_share_limiter=InMemoryRateLimiter(max_per_window=1),
+    )
     for _ in range(3):
         _post(client, data={"title": "x", "hp_website": "spam"})
     assert _post(client).status_code == 200

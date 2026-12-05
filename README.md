@@ -59,7 +59,7 @@ pip install "heed-feedback[redis]"        # + rate limits shared across workers
 
 ## Running the ingest endpoint safely
 
-The `POST /report` endpoint is public, so it ships hardened: origin allow-list with CORS, streamed body/field/screenshot caps, strict input validation, per-IP and per-origin rate limits, a honeypot field, and an optional Turnstile/hCaptcha gate. Configure it in code or from `HEED_*` environment variables:
+The `POST /report` endpoint is public, so it ships hardened: origin allow-list with CORS, streamed body/field/screenshot caps, strict input validation, per-IP and per-origin rate limits (an origin over its limit sheds load fairly per IP, so a few addresses cannot lock its visitors out), a honeypot field, and an optional Turnstile/hCaptcha gate. Configure it in code or from `HEED_*` environment variables:
 
 ```python
 from heed import HeedConfig, StoreSink, make_app

@@ -438,5 +438,5 @@ def test_blocking_calls_run_in_their_own_pools(monkeypatch):
     app = FastAPI()
     app.include_router(make_router(StoreSink({}), config=cfg, attachment_store={}))
     assert _post_shot(TestClient(app), _tiny_png()).status_code == 200
-    # ip limiter, origin limiter, re-encode, delivery: none in the default pool
-    assert seen == [3, 3, 5, 7]
+    # ip, origin, origin-share limiters, re-encode, delivery: none in the default pool
+    assert seen == [3, 3, 3, 5, 7]
