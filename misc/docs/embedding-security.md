@@ -14,7 +14,7 @@ The router rejects abuse cheapest-first, so a flood costs as little as possible:
 6. Form limits: at most one file (`screenshot`), a bounded number of fields, and a per-field byte cap.
 7. Honeypot: a hidden field humans leave empty. A filled one gets a fake success and is routed nowhere.
 8. Bot gate (only when a secret is configured): Turnstile or hCaptcha token verified server-side; fails closed.
-9. Per-origin rate limit with fair shedding. It runs after the honeypot and the bot gate on purpose: `Origin` is a header any non-browser client can set, so counting earlier would let spoofed junk exhaust a real site's budget. While a site is under `origin_rate_limit_per_minute` nothing changes. Once it is over, each IP bucket (IPv4 address, IPv6 /48) may still send `origin_fair_share_per_minute` reports per window, and only buckets over their share get a 429, so a flood from a few addresses cannot lock a site's real visitors out. A wide botnet can still push about that many reports per address through: turn the bot gate on. `origin_fair_share_per_minute=None` makes the cap strict: it then protects the sink at the price of being a switch that any ~20 IPs (or one IPv6 /48) can use to turn the site off.
+9. Per-origin rate limit with fair shedding. It runs after the honeypot and the bot gate on purpose: `Origin` is a header any non-browser client can set, so counting earlier would let spoofed junk exhaust a real site's budget. While a site is under `origin_rate_limit_per_minute` nothing changes. Once it is over, each IP bucket (IPv4 address, IPv6 /56) may still send `origin_fair_share_per_minute` reports per window, and only buckets over their share get a 429, so a flood from a few addresses cannot lock a site's real visitors out. A wide botnet can still push that many reports per address through, up to `origin_hard_limit_per_minute` in all (default 6000, refused whatever the shares): turn the bot gate on. A bucket is one address, so visitors behind one carrier NAT or one /56 share their bucket's share. `origin_fair_share_per_minute=None` makes the cap strict: it then protects the sink at the price of being a switch that any ~20 IPs (or one IPv6 /56) can use to turn the site off.
 10. Model validation (`heed/base.py`): length limits on every string and list, `page_url` must be an absolute `http(s)` URL, control and bidi-override characters are stripped, `anon_id` is a short opaque token, `env` must be a JSON object. Errors never echo the submitted input back.
 11. Screenshot: size cap, then magic-byte sniffing; only PNG, JPEG and WebP are accepted, under the sniffed type, whatever the client claimed.
 12. Screenshot sanitizing (`heed/images.py`): the accepted bytes are rewritten before storage. Trailing data after the image (the classic polyglot), metadata (EXIF/XMP with GPS, ICC, text chunks, comments) and animation are dropped; with Pillow (the default when installed) the pixels are also decoded and freshly re-encoded. Malformed or costly files (a header only, unknown JPEG markers, more than 32 progressive scans, a canvas over `max_screenshot_pixels`) get `415`; the sanitized file is checked against `max_screenshot_bytes` again (`413`); when every re-encode slot is busy the request gets `503` with `Retry-After`. See "Stored screenshots" below.
@@ -48,7 +48,8 @@ Every knob is a keyword of `HeedConfig` and can also come from a `HEED_<NAME>` e
 | `rate_limit_per_minute` | 30 | Per client IP. |
 | `origin_rate_limit_per_minute` | 600 | Per origin (all visitors of one site); `None` disables. Over it, only IP buckets past their fair share are refused. |
 | `origin_fair_share_per_minute` | 2 | What each IP bucket may still send once its origin is over its limit; `None` makes the origin limit strict. |
-| `origin_fair_share_ipv6_prefix` | `48` | IPv6 clients share one fair share per prefix. |
+| `origin_hard_limit_per_minute` | 6000 | Reports an origin may have admitted per window whatever the shares (must be at least the origin limit); `None` disables. |
+| `origin_fair_share_ipv6_prefix` | `56` | IPv6 clients share one fair share per prefix. |
 | `rate_limit_backend` | `"memory"` | `"memory"` (per process) or `"redis"` (shared). |
 | `rate_limit_max_keys` | 100 000 | Keys an in-memory limiter (or the Redis limiter's fallback) tracks before evicting the least recently seen. |
 | `redis_socket_timeout_seconds` | 0.5 | Connect/read timeout of the Redis limiter; past it the in-memory fallback decides. |
@@ -61,7 +62,7 @@ Every knob is a keyword of `HeedConfig` and can also come from a `HEED_<NAME>` e
 | `bot_token_field` | `"bot_token"` | Form field carrying the widget's challenge token. |
 | `honeypot_field` | `"hp_website"` | Hidden trap field; `None` disables. |
 
-Every piece is also injectable on `make_router(...)`: `rate_limiter`, `origin_rate_limiter` and `origin_share_limiter` (anything with `allow(key) -> bool`) and `bot_verifier` (anything with `verify(token, *, remote_ip=None) -> bool`). New rate-limit backends register in `heed.security.rate_limiter_backends`, new bot providers in `heed.security.bot_verifier_providers`.
+Every piece is also injectable on `make_router(...)`: `rate_limiter`, `origin_rate_limiter` and `origin_share_limiter`, `origin_hard_limiter` (anything with `allow(key) -> bool`) and `bot_verifier` (anything with `verify(token, *, remote_ip=None) -> bool`). New rate-limit backends register in `heed.security.rate_limiter_backends`, new bot providers in `heed.security.bot_verifier_providers`.
 
 ## Production checklist
 

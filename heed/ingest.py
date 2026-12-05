@@ -428,6 +428,7 @@ def make_router(
     rate_limiter: Optional[RateLimiter] = None,
     origin_rate_limiter: Optional[RateLimiter] = None,
     origin_share_limiter: Optional[RateLimiter] = None,
+    origin_hard_limiter: Optional[RateLimiter] = None,
     bot_verifier: Optional[BotVerifier] = None,
     user_dependency: Optional[Callable[..., Any]] = None,
     resolve_sink: Optional[SinkResolver] = None,
@@ -445,7 +446,8 @@ def make_router(
     Hardening defaults come from ``config``; any piece can be injected instead:
     ``rate_limiter`` (per client IP), ``origin_rate_limiter`` (per Origin),
     ``origin_share_limiter`` (per Origin and IP bucket: what an over-limit origin still
-    admits from each bucket, see ``config.origin_fair_share_per_minute``) and
+    admits from each bucket, see ``config.origin_fair_share_per_minute``),
+    ``origin_hard_limiter`` (admitted reports per Origin, whatever the shares) and
     ``bot_verifier`` (by default built from ``config.bot_secret``, i.e. off until a
     secret is configured) and ``image_sanitizer`` (by default from
     ``config.screenshot_sanitizer``: re-encode with Pillow, else a pure-Python strip).
@@ -508,6 +510,16 @@ def make_router(
         origin_share_limiter = _limiter(
             cfg.origin_fair_share_per_minute, "origin-share"
         )
+    if origin_share_limiter is not None and origin_rate_limiter is None:
+        logger.warning(
+            "heed: an origin_share_limiter without an origin limit is never consulted"
+        )
+    if (
+        origin_hard_limiter is None
+        and origin_rate_limiter is not None
+        and cfg.origin_hard_limit_per_minute is not None
+    ):
+        origin_hard_limiter = _limiter(cfg.origin_hard_limit_per_minute, "origin-hard")
     verifier = bot_verifier or make_bot_verifier(
         cfg.bot_gate, cfg.bot_secret, expected_hostnames=cfg.bot_expected_hostnames
     )
@@ -712,33 +724,35 @@ def make_router(
 
         # Per-origin limit only counts submissions that passed the honeypot and the
         # bot gate, so spoofed-Origin junk cannot exhaust a real site's budget as
-        # cheaply. (Origin is a client-set header; see embedding-security.md.) Once the
-        # origin is over its limit, each IP bucket still gets its fair share (the share
-        # limiter), so a few addresses cannot lock a site's real visitors out: a
-        # request is refused only when both are exhausted.
+        # cheaply. (Origin is a client-set header; see embedding-security.md.) Over its
+        # limit, an origin still admits each IP bucket's fair share (the share
+        # limiter), so a few addresses cannot lock its real visitors out; the hard
+        # limiter caps what is admitted in all, however many buckets share it.
         if origin_rate_limiter is not None:
             origin_key = normalize_origin(origin) if origin else "-"
-            waits = [
-                await _off_loop("limiter", _limit_wait, origin_rate_limiter, origin_key)
-            ]
-            if origin_share_limiter is not None:
+            wait = await _off_loop(
+                "limiter", _limit_wait, origin_rate_limiter, origin_key
+            )
+            if wait > 0 and origin_share_limiter is not None:
                 bucket = rate_limit_key(
                     ip, ipv6_prefix=cfg.origin_fair_share_ipv6_prefix
                 )
-                waits.append(
-                    await _off_loop(
-                        "limiter",
-                        _limit_wait,
-                        origin_share_limiter,
-                        f"{origin_key}|{bucket}",
-                    )
+                wait = await _off_loop(
+                    "limiter",
+                    _limit_wait,
+                    origin_share_limiter,
+                    f"{origin_key}|{bucket}",
                 )
-            if min(waits) > 0:
+            if wait <= 0 and origin_hard_limiter is not None:
+                wait = await _off_loop(
+                    "limiter", _limit_wait, origin_hard_limiter, origin_key
+                )
+            if wait > 0:
                 raise _fail(
                     429,
                     "rate limit exceeded",
                     origin,
-                    **{"Retry-After": str(max(1, math.ceil(min(waits))))},
+                    **{"Retry-After": str(max(1, math.ceil(wait)))},
                 )
 
         try:

@@ -237,18 +237,44 @@ def test_a_flood_from_a_few_addresses_does_not_lock_other_visitors_out():
 def test_a_heavy_bucket_is_still_cut_off_once_the_origin_is_over_its_limit():
     client = _sharing_client()
     codes = [_post_from(client, "203.0.113.1").status_code for _ in range(8)]
-    assert codes[:4] == [200] * 4  # under the origin limit: no share applies
-    assert 429 in codes
+    # four under the origin limit, then the bucket's share of 2 (the 4 hits already
+    # counted do not spend it), then refused
+    assert codes == [200] * 6 + [429] * 2
     resp = _post_from(client, "203.0.113.1")
     assert resp.status_code == 429 and int(resp.headers["retry-after"]) >= 1
 
 
 def test_ipv6_addresses_of_one_prefix_share_one_fair_share():
     client = _sharing_client(origin_fair_share_ipv6_prefix=48)
-    for last in range(1, 7):  # six /64s of one /48 spend one share
+    for last in range(1, 8):  # seven /64s of one /48 spend one share
         _post_from(client, f"2001:db8:1:{last}::1")
     assert _post_from(client, "2001:db8:1:9::1").status_code == 429
     assert _post_from(client, "2001:db8:2::1").status_code == 200  # another /48
+
+
+def test_the_share_is_not_spent_while_the_origin_is_under_its_limit():
+    client = _sharing_client()
+    visitor = "203.0.113.7"
+    assert [_post_from(client, visitor).status_code for _ in range(2)] == [200, 200]
+    for ip in ("203.0.113.1", "203.0.113.2"):  # a flood fills the origin
+        for _ in range(6):
+            _post_from(client, ip)
+    assert _post_from(client, visitor).status_code == 200  # still has its full share
+    assert _post_from(client, visitor).status_code == 200
+    assert _post_from(client, visitor).status_code == 429
+
+
+def test_many_buckets_cannot_get_past_the_hard_ceiling():
+    client = _sharing_client(origin_hard_limit_per_minute=20)
+    codes = [_post_from(client, f"2001:db8:{n}::1").status_code for n in range(1, 60)]
+    assert codes.count(200) == 20  # not origin limit + 2 per bucket
+    resp = _post_from(client, "203.0.113.50")
+    assert resp.status_code == 429 and int(resp.headers["retry-after"]) >= 1
+
+
+def test_the_hard_ceiling_cannot_be_below_the_origin_limit():
+    with pytest.raises(ValueError, match="origin_hard_limit_per_minute"):
+        HeedConfig(origin_rate_limit_per_minute=600, origin_hard_limit_per_minute=10)
 
 
 def test_fair_share_none_keeps_the_origin_limit_strict():
