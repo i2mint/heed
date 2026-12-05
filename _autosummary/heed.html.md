@@ -433,7 +433,7 @@ The treatment applied to reports of `category`.
 * **Return type:**
   [`CategoryTreatment`](heed.sinks.github.html.md#heed.sinks.github.CategoryTreatment)
 
-### *class* heed.HeedConfig(\*, allowed_origins=None, handle_cors=True, cors_allow_credentials=False, cors_max_age_seconds=600, max_body_bytes=6000000, max_screenshot_bytes=5000000, screenshot_sanitizer='auto', max_screenshot_pixels=8500000, max_concurrent_reencodes=2, reencode_busy_wait_seconds=2.0, reencode_retry_after_seconds=5, max_field_bytes=100000, max_form_fields=16, rate_limit_per_minute=30, origin_rate_limit_per_minute=600, rate_limit_window_seconds=60.0, rate_limit_backend='memory', redis_url=None, redis_socket_timeout_seconds=0.5, rate_limit_max_keys=100000, trusted_proxies=list(), ipv6_rate_limit_prefix=64, limiter_threads=16, bot_verify_threads=8, reencode_threads=4, delivery_threads=8, bot_gate=None, bot_secret=None, bot_expected_hostnames=None, bot_token_field='bot_token', honeypot_field='hp_website', attachment_signing_key=None, attachment_url_ttl_seconds=None, attachment_previous_keys=list(), attachment_hosts=None, attachment_cache_control=None, accept_console=False, accept_network=False, mask_page_url=True, light_categories=<factory>)
+### *class* heed.HeedConfig(\*, allowed_origins=None, handle_cors=True, cors_allow_credentials=False, cors_max_age_seconds=600, max_body_bytes=6000000, max_screenshot_bytes=5000000, screenshot_sanitizer='auto', max_screenshot_pixels=8500000, max_concurrent_reencodes=2, reencode_busy_wait_seconds=2.0, reencode_retry_after_seconds=5, max_field_bytes=100000, max_form_fields=16, rate_limit_per_minute=30, origin_rate_limit_per_minute=600, origin_fair_share_per_minute=2, origin_fair_share_ipv6_prefix=56, origin_hard_limit_per_minute=6000, rate_limit_window_seconds=60.0, rate_limit_backend='memory', redis_url=None, redis_socket_timeout_seconds=0.5, rate_limit_max_keys=100000, trusted_proxies=list(), ipv6_rate_limit_prefix=64, limiter_threads=16, bot_verify_threads=8, reencode_threads=4, delivery_threads=8, bot_gate=None, bot_secret=None, bot_expected_hostnames=None, bot_token_field='bot_token', honeypot_field='hp_website', attachment_signing_key=None, attachment_url_ttl_seconds=None, attachment_previous_keys=list(), attachment_hosts=None, attachment_cache_control=None, accept_console=False, accept_network=False, mask_page_url=True, light_categories=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -933,7 +933,7 @@ once revoked. Pages with no such record are open, as ever.
 * **Return type:**
   `FastAPI`
 
-### heed.make_router(sink, \*, config=None, attachment_store=None, rate_limiter=None, origin_rate_limiter=None, bot_verifier=None, user_dependency=None, resolve_sink=None, moderator=None, holding_sink=None, image_sanitizer=None, redactor=<function redact_text>)
+### heed.make_router(sink, \*, config=None, attachment_store=None, rate_limiter=None, origin_rate_limiter=None, origin_share_limiter=None, origin_hard_limiter=None, bot_verifier=None, user_dependency=None, resolve_sink=None, moderator=None, holding_sink=None, image_sanitizer=None, redactor=<function redact_text>)
 
 Build a FastAPI APIRouter exposing `POST /report` (and its CORS preflight).
 
@@ -942,7 +942,10 @@ Provide `user_dependency` (a FastAPI dependency returning a user id or None) to
 bind identity when an auth layer like enlace_auth is present.
 
 Hardening defaults come from `config`; any piece can be injected instead:
-`rate_limiter` (per client IP), `origin_rate_limiter` (per Origin) and
+`rate_limiter` (per client IP), `origin_rate_limiter` (per Origin),
+`origin_share_limiter` (per Origin and IP bucket: what an over-limit origin still
+admits from each bucket, see `config.origin_fair_share_per_minute`),
+`origin_hard_limiter` (admitted reports per Origin, whatever the shares) and
 `bot_verifier` (by default built from `config.bot_secret`, i.e. off until a
 secret is configured) and `image_sanitizer` (by default from
 `config.screenshot_sanitizer`: re-encode with Pillow, else a pure-Python strip).

@@ -1149,6 +1149,8 @@ window.runMermaid = runMermaid;</script>
     <span class="n">attachment_store</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">MutableMapping</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">rate_limiter</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RateLimiter</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">origin_rate_limiter</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RateLimiter</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">origin_share_limiter</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RateLimiter</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">origin_hard_limiter</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RateLimiter</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">bot_verifier</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">BotVerifier</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">user_dependency</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">resolve_sink</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">SinkResolver</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1164,7 +1166,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    bind identity when an auth layer like enlace_auth is present.</span>
 
 <span class="sd">    Hardening defaults come from ``config``; any piece can be injected instead:</span>
-<span class="sd">    ``rate_limiter`` (per client IP), ``origin_rate_limiter`` (per Origin) and</span>
+<span class="sd">    ``rate_limiter`` (per client IP), ``origin_rate_limiter`` (per Origin),</span>
+<span class="sd">    ``origin_share_limiter`` (per Origin and IP bucket: what an over-limit origin still</span>
+<span class="sd">    admits from each bucket, see ``config.origin_fair_share_per_minute``),</span>
+<span class="sd">    ``origin_hard_limiter`` (admitted reports per Origin, whatever the shares) and</span>
 <span class="sd">    ``bot_verifier`` (by default built from ``config.bot_secret``, i.e. off until a</span>
 <span class="sd">    secret is configured) and ``image_sanitizer`` (by default from</span>
 <span class="sd">    ``config.screenshot_sanitizer``: re-encode with Pillow, else a pure-Python strip).</span>
@@ -1219,6 +1224,24 @@ window.runMermaid = runMermaid;</script>
     <span class="n">ip_limiter</span> <span class="o">=</span> <span class="n">rate_limiter</span> <span class="ow">or</span> <span class="n">_limiter</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">rate_limit_per_minute</span><span class="p">,</span> <span class="s2">"ip"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">origin_rate_limiter</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cfg</span><span class="o">.</span><span class="n">origin_rate_limit_per_minute</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">origin_rate_limiter</span> <span class="o">=</span> <span class="n">_limiter</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">origin_rate_limit_per_minute</span><span class="p">,</span> <span class="s2">"origin"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">origin_share_limiter</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="n">origin_rate_limiter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="n">cfg</span><span class="o">.</span><span class="n">origin_fair_share_per_minute</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="p">):</span>
+        <span class="n">origin_share_limiter</span> <span class="o">=</span> <span class="n">_limiter</span><span class="p">(</span>
+            <span class="n">cfg</span><span class="o">.</span><span class="n">origin_fair_share_per_minute</span><span class="p">,</span> <span class="s2">"origin-share"</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">origin_share_limiter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">origin_rate_limiter</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"heed: an origin_share_limiter without an origin limit is never consulted"</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">origin_hard_limiter</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="n">origin_rate_limiter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="n">cfg</span><span class="o">.</span><span class="n">origin_hard_limit_per_minute</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="p">):</span>
+        <span class="n">origin_hard_limiter</span> <span class="o">=</span> <span class="n">_limiter</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">origin_hard_limit_per_minute</span><span class="p">,</span> <span class="s2">"origin-hard"</span><span class="p">)</span>
     <span class="n">verifier</span> <span class="o">=</span> <span class="n">bot_verifier</span> <span class="ow">or</span> <span class="n">make_bot_verifier</span><span class="p">(</span>
         <span class="n">cfg</span><span class="o">.</span><span class="n">bot_gate</span><span class="p">,</span> <span class="n">cfg</span><span class="o">.</span><span class="n">bot_secret</span><span class="p">,</span> <span class="n">expected_hostnames</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">bot_expected_hostnames</span>
     <span class="p">)</span>
@@ -1423,10 +1446,36 @@ window.runMermaid = runMermaid;</script>
 
         <span class="c1"># Per-origin limit only counts submissions that passed the honeypot and the</span>
         <span class="c1"># bot gate, so spoofed-Origin junk cannot exhaust a real site's budget as</span>
-        <span class="c1"># cheaply. (Origin is a client-set header; see embedding-security.md.)</span>
+        <span class="c1"># cheaply. (Origin is a client-set header; see embedding-security.md.) Over its</span>
+        <span class="c1"># limit, an origin still admits each IP bucket's fair share (the share</span>
+        <span class="c1"># limiter), so a few addresses cannot lock its real visitors out; the hard</span>
+        <span class="c1"># limiter caps what is admitted in all, however many buckets share it.</span>
         <span class="k">if</span> <span class="n">origin_rate_limiter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">origin_key</span> <span class="o">=</span> <span class="n">normalize_origin</span><span class="p">(</span><span class="n">origin</span><span class="p">)</span> <span class="k">if</span> <span class="n">origin</span> <span class="k">else</span> <span class="s2">"-"</span>
-            <span class="k">await</span> <span class="n">_enforce_limit</span><span class="p">(</span><span class="n">origin_rate_limiter</span><span class="p">,</span> <span class="n">origin_key</span><span class="p">,</span> <span class="n">origin</span><span class="p">)</span>
+            <span class="n">wait</span> <span class="o">=</span> <span class="k">await</span> <span class="n">_off_loop</span><span class="p">(</span>
+                <span class="s2">"limiter"</span><span class="p">,</span> <span class="n">_limit_wait</span><span class="p">,</span> <span class="n">origin_rate_limiter</span><span class="p">,</span> <span class="n">origin_key</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">wait</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">origin_share_limiter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">bucket</span> <span class="o">=</span> <span class="n">rate_limit_key</span><span class="p">(</span>
+                    <span class="n">ip</span><span class="p">,</span> <span class="n">ipv6_prefix</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">origin_fair_share_ipv6_prefix</span>
+                <span class="p">)</span>
+                <span class="n">wait</span> <span class="o">=</span> <span class="k">await</span> <span class="n">_off_loop</span><span class="p">(</span>
+                    <span class="s2">"limiter"</span><span class="p">,</span>
+                    <span class="n">_limit_wait</span><span class="p">,</span>
+                    <span class="n">origin_share_limiter</span><span class="p">,</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">origin_key</span><span class="si">}</span><span class="s2">|</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="n">wait</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">origin_hard_limiter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">wait</span> <span class="o">=</span> <span class="k">await</span> <span class="n">_off_loop</span><span class="p">(</span>
+                    <span class="s2">"limiter"</span><span class="p">,</span> <span class="n">_limit_wait</span><span class="p">,</span> <span class="n">origin_hard_limiter</span><span class="p">,</span> <span class="n">origin_key</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="n">wait</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">_fail</span><span class="p">(</span>
+                    <span class="mi">429</span><span class="p">,</span>
+                    <span class="s2">"rate limit exceeded"</span><span class="p">,</span>
+                    <span class="n">origin</span><span class="p">,</span>
+                    <span class="o">**</span><span class="p">{</span><span class="s2">"Retry-After"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">wait</span><span class="p">)))},</span>
+                <span class="p">)</span>
 
         <span class="k">try</span><span class="p">:</span>
             <span class="n">submission</span> <span class="o">=</span> <span class="n">_submission_from_fields</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">cfg</span><span class="p">)</span>

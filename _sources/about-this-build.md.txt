@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-05 20:27 UTC** from commit <a href="https://github.com/i2mint/heed/commit/3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a"><code>3ac7ae4</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 20:40 UTC** from commit <a href="https://github.com/i2mint/heed/commit/a1f7ea312a62fbec041a80f55f03c7c646bd81fb"><code>a1f7ea3</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/heed/commit/3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a"><code>3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a</code></a> |
+| Commit | <a href="https://github.com/i2mint/heed/commit/a1f7ea312a62fbec041a80f55f03c7c646bd81fb"><code>a1f7ea312a62fbec041a80f55f03c7c646bd81fb</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>i2mint/heed</code> |
-| Run | <a href="https://github.com/i2mint/heed/actions/runs/47565314339">47565314339</a> |
+| Run | <a href="https://github.com/i2mint/heed/actions/runs/47566632336">47566632336</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a</code> (in the history of the built commit) |
+| Event commit | <code>a1f7ea312a62fbec041a80f55f03c7c646bd81fb</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -59,7 +59,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout 3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a
+git checkout a1f7ea312a62fbec041a80f55f03c7c646bd81fb
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

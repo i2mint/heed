@@ -1,4 +1,4 @@
-> built 2026-12-05 20:27 UTC from 3ac7ae4 (main) · heed-feedback 0.0.1. Details: build_info.json
+> built 2026-12-05 20:40 UTC from a1f7ea3 (main) · heed-feedback 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -65,7 +65,7 @@ pip install "heed-feedback[redis]"        # + rate limits shared across workers
 
 ## Running the ingest endpoint safely
 
-The `POST /report` endpoint is public, so it ships hardened: origin allow-list with CORS, streamed body/field/screenshot caps, strict input validation, per-IP and per-origin rate limits, a honeypot field, and an optional Turnstile/hCaptcha gate. Configure it in code or from `HEED_*` environment variables:
+The `POST /report` endpoint is public, so it ships hardened: origin allow-list with CORS, streamed body/field/screenshot caps, strict input validation, per-IP and per-origin rate limits (an origin over its limit sheds load fairly per IP, so a few addresses cannot lock its visitors out), a honeypot field, and an optional Turnstile/hCaptcha gate. Configure it in code or from `HEED_*` environment variables:
 
 ```python
 from heed import HeedConfig, StoreSink, make_app
@@ -402,7 +402,7 @@ infrastructure (the Redis URL) belong.
 | [`HeedConfig`](_autosummary/heed.config.html.md#heed.config.HeedConfig)(\*[, allowed_origins, ...])   | Knobs for the ingest endpoint.   |
 |-------------------------------------------------------------------------------------------|----------------------------------|
 
-### *class* heed.config.HeedConfig(\*, allowed_origins=None, handle_cors=True, cors_allow_credentials=False, cors_max_age_seconds=600, max_body_bytes=6000000, max_screenshot_bytes=5000000, screenshot_sanitizer='auto', max_screenshot_pixels=8500000, max_concurrent_reencodes=2, reencode_busy_wait_seconds=2.0, reencode_retry_after_seconds=5, max_field_bytes=100000, max_form_fields=16, rate_limit_per_minute=30, origin_rate_limit_per_minute=600, rate_limit_window_seconds=60.0, rate_limit_backend='memory', redis_url=None, redis_socket_timeout_seconds=0.5, rate_limit_max_keys=100000, trusted_proxies=list(), ipv6_rate_limit_prefix=64, limiter_threads=16, bot_verify_threads=8, reencode_threads=4, delivery_threads=8, bot_gate=None, bot_secret=None, bot_expected_hostnames=None, bot_token_field='bot_token', honeypot_field='hp_website', attachment_signing_key=None, attachment_url_ttl_seconds=None, attachment_previous_keys=list(), attachment_hosts=None, attachment_cache_control=None, accept_console=False, accept_network=False, mask_page_url=True, light_categories=<factory>)
+### *class* heed.config.HeedConfig(\*, allowed_origins=None, handle_cors=True, cors_allow_credentials=False, cors_max_age_seconds=600, max_body_bytes=6000000, max_screenshot_bytes=5000000, screenshot_sanitizer='auto', max_screenshot_pixels=8500000, max_concurrent_reencodes=2, reencode_busy_wait_seconds=2.0, reencode_retry_after_seconds=5, max_field_bytes=100000, max_form_fields=16, rate_limit_per_minute=30, origin_rate_limit_per_minute=600, origin_fair_share_per_minute=2, origin_fair_share_ipv6_prefix=56, origin_hard_limit_per_minute=6000, rate_limit_window_seconds=60.0, rate_limit_backend='memory', redis_url=None, redis_socket_timeout_seconds=0.5, rate_limit_max_keys=100000, trusted_proxies=list(), ipv6_rate_limit_prefix=64, limiter_threads=16, bot_verify_threads=8, reencode_threads=4, delivery_threads=8, bot_gate=None, bot_secret=None, bot_expected_hostnames=None, bot_token_field='bot_token', honeypot_field='hp_website', attachment_signing_key=None, attachment_url_ttl_seconds=None, attachment_previous_keys=list(), attachment_hosts=None, attachment_cache_control=None, accept_console=False, accept_network=False, mask_page_url=True, light_categories=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -959,7 +959,7 @@ The treatment applied to reports of `category`.
 * **Return type:**
   [`CategoryTreatment`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.CategoryTreatment)
 
-### *class* heed.HeedConfig(\*, allowed_origins=None, handle_cors=True, cors_allow_credentials=False, cors_max_age_seconds=600, max_body_bytes=6000000, max_screenshot_bytes=5000000, screenshot_sanitizer='auto', max_screenshot_pixels=8500000, max_concurrent_reencodes=2, reencode_busy_wait_seconds=2.0, reencode_retry_after_seconds=5, max_field_bytes=100000, max_form_fields=16, rate_limit_per_minute=30, origin_rate_limit_per_minute=600, rate_limit_window_seconds=60.0, rate_limit_backend='memory', redis_url=None, redis_socket_timeout_seconds=0.5, rate_limit_max_keys=100000, trusted_proxies=list(), ipv6_rate_limit_prefix=64, limiter_threads=16, bot_verify_threads=8, reencode_threads=4, delivery_threads=8, bot_gate=None, bot_secret=None, bot_expected_hostnames=None, bot_token_field='bot_token', honeypot_field='hp_website', attachment_signing_key=None, attachment_url_ttl_seconds=None, attachment_previous_keys=list(), attachment_hosts=None, attachment_cache_control=None, accept_console=False, accept_network=False, mask_page_url=True, light_categories=<factory>)
+### *class* heed.HeedConfig(\*, allowed_origins=None, handle_cors=True, cors_allow_credentials=False, cors_max_age_seconds=600, max_body_bytes=6000000, max_screenshot_bytes=5000000, screenshot_sanitizer='auto', max_screenshot_pixels=8500000, max_concurrent_reencodes=2, reencode_busy_wait_seconds=2.0, reencode_retry_after_seconds=5, max_field_bytes=100000, max_form_fields=16, rate_limit_per_minute=30, origin_rate_limit_per_minute=600, origin_fair_share_per_minute=2, origin_fair_share_ipv6_prefix=56, origin_hard_limit_per_minute=6000, rate_limit_window_seconds=60.0, rate_limit_backend='memory', redis_url=None, redis_socket_timeout_seconds=0.5, rate_limit_max_keys=100000, trusted_proxies=list(), ipv6_rate_limit_prefix=64, limiter_threads=16, bot_verify_threads=8, reencode_threads=4, delivery_threads=8, bot_gate=None, bot_secret=None, bot_expected_hostnames=None, bot_token_field='bot_token', honeypot_field='hp_website', attachment_signing_key=None, attachment_url_ttl_seconds=None, attachment_previous_keys=list(), attachment_hosts=None, attachment_cache_control=None, accept_console=False, accept_network=False, mask_page_url=True, light_categories=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1459,7 +1459,7 @@ once revoked. Pages with no such record are open, as ever.
 * **Return type:**
   `FastAPI`
 
-### heed.make_router(sink, \*, config=None, attachment_store=None, rate_limiter=None, origin_rate_limiter=None, bot_verifier=None, user_dependency=None, resolve_sink=None, moderator=None, holding_sink=None, image_sanitizer=None, redactor=<function redact_text>)
+### heed.make_router(sink, \*, config=None, attachment_store=None, rate_limiter=None, origin_rate_limiter=None, origin_share_limiter=None, origin_hard_limiter=None, bot_verifier=None, user_dependency=None, resolve_sink=None, moderator=None, holding_sink=None, image_sanitizer=None, redactor=<function redact_text>)
 
 Build a FastAPI APIRouter exposing `POST /report` (and its CORS preflight).
 
@@ -1468,7 +1468,10 @@ Provide `user_dependency` (a FastAPI dependency returning a user id or None) to
 bind identity when an auth layer like enlace_auth is present.
 
 Hardening defaults come from `config`; any piece can be injected instead:
-`rate_limiter` (per client IP), `origin_rate_limiter` (per Origin) and
+`rate_limiter` (per client IP), `origin_rate_limiter` (per Origin),
+`origin_share_limiter` (per Origin and IP bucket: what an over-limit origin still
+admits from each bucket, see `config.origin_fair_share_per_minute`),
+`origin_hard_limiter` (admitted reports per Origin, whatever the shares) and
 `bot_verifier` (by default built from `config.bot_secret`, i.e. off until a
 secret is configured) and `image_sanitizer` (by default from
 `config.screenshot_sanitizer`: re-encode with Pillow, else a pure-Python strip).
@@ -2018,7 +2021,7 @@ script and receives its reports.
 * **Return type:**
   `FastAPI`
 
-### heed.ingest.make_router(sink, \*, config=None, attachment_store=None, rate_limiter=None, origin_rate_limiter=None, bot_verifier=None, user_dependency=None, resolve_sink=None, moderator=None, holding_sink=None, image_sanitizer=None, redactor=<function redact_text>)
+### heed.ingest.make_router(sink, \*, config=None, attachment_store=None, rate_limiter=None, origin_rate_limiter=None, origin_share_limiter=None, origin_hard_limiter=None, bot_verifier=None, user_dependency=None, resolve_sink=None, moderator=None, holding_sink=None, image_sanitizer=None, redactor=<function redact_text>)
 
 Build a FastAPI APIRouter exposing `POST /report` (and its CORS preflight).
 
@@ -2027,7 +2030,10 @@ Provide `user_dependency` (a FastAPI dependency returning a user id or None) to
 bind identity when an auth layer like enlace_auth is present.
 
 Hardening defaults come from `config`; any piece can be injected instead:
-`rate_limiter` (per client IP), `origin_rate_limiter` (per Origin) and
+`rate_limiter` (per client IP), `origin_rate_limiter` (per Origin),
+`origin_share_limiter` (per Origin and IP bucket: what an over-limit origin still
+admits from each bucket, see `config.origin_fair_share_per_minute`),
+`origin_hard_limiter` (admitted reports per Origin, whatever the shares) and
 `bot_verifier` (by default built from `config.bot_secret`, i.e. off until a
 secret is configured) and `image_sanitizer` (by default from
 `config.screenshot_sanitizer`: re-encode with Pillow, else a pure-Python strip).
@@ -4370,7 +4376,7 @@ overrides them.
 
 # About this build
 
-This documentation was built on **2026-12-05 20:27 UTC** from commit <a href="https://github.com/i2mint/heed/commit/3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a"><code>3ac7ae4</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 20:40 UTC** from commit <a href="https://github.com/i2mint/heed/commit/a1f7ea312a62fbec041a80f55f03c7c646bd81fb"><code>a1f7ea3</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4379,7 +4385,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/heed/commit/3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a"><code>3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a</code></a> |
+| Commit              | <a href="https://github.com/i2mint/heed/commit/a1f7ea312a62fbec041a80f55f03c7c646bd81fb"><code>a1f7ea312a62fbec041a80f55f03c7c646bd81fb</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -4390,9 +4396,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/heed</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47565314339">47565314339</a>          |
+| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47566632336">47566632336</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a</code> (in the history of the built commit) |
+| Event commit | <code>a1f7ea312a62fbec041a80f55f03c7c646bd81fb</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4423,7 +4429,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout 3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a
+git checkout a1f7ea312a62fbec041a80f55f03c7c646bd81fb
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

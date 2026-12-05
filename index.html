@@ -400,7 +400,7 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"heed
 </section>
 <section id="running-the-ingest-endpoint-safely">
 <h2>Running the ingest endpoint safely<a class="headerlink" href="#running-the-ingest-endpoint-safely" title="Link to this heading">#</a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/report</span></code> endpoint is public, so it ships hardened: origin allow-list with CORS, streamed body/field/screenshot caps, strict input validation, per-IP and per-origin rate limits, a honeypot field, and an optional Turnstile/hCaptcha gate. Configure it in code or from <code class="docutils literal notranslate"><span class="pre">HEED_*</span></code> environment variables:</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/report</span></code> endpoint is public, so it ships hardened: origin allow-list with CORS, streamed body/field/screenshot caps, strict input validation, per-IP and per-origin rate limits (an origin over its limit sheds load fairly per IP, so a few addresses cannot lock its visitors out), a honeypot field, and an optional Turnstile/hCaptcha gate. Configure it in code or from <code class="docutils literal notranslate"><span class="pre">HEED_*</span></code> environment variables:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">heed</span><span class="w"> </span><span class="kn">import</span> <span class="n">HeedConfig</span><span class="p">,</span> <span class="n">StoreSink</span><span class="p">,</span> <span class="n">make_app</span>
 
 <span class="n">config</span> <span class="o">=</span> <span class="n">HeedConfig</span><span class="o">.</span><span class="n">from_env</span><span class="p">()</span>   <span class="c1"># e.g. HEED_ALLOWED_ORIGINS=https://myapp.example</span>
@@ -460,7 +460,7 @@ sink interface, and the spectrum of approaches with pros/cons.</p></li>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 20:27 UTC from <a href="https://github.com/i2mint/heed/commit/3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a">3ac7ae4</a> (main) · heed-feedback 0.0.1 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 20:40 UTC from <a href="https://github.com/i2mint/heed/commit/a1f7ea312a62fbec041a80f55f03c7c646bd81fb">a1f7ea3</a> (main) · heed-feedback 0.0.1 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               

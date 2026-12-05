@@ -49,7 +49,7 @@ script and receives its reports.
 * **Return type:**
   `FastAPI`
 
-### heed.ingest.make_router(sink, \*, config=None, attachment_store=None, rate_limiter=None, origin_rate_limiter=None, bot_verifier=None, user_dependency=None, resolve_sink=None, moderator=None, holding_sink=None, image_sanitizer=None, redactor=<function redact_text>)
+### heed.ingest.make_router(sink, \*, config=None, attachment_store=None, rate_limiter=None, origin_rate_limiter=None, origin_share_limiter=None, origin_hard_limiter=None, bot_verifier=None, user_dependency=None, resolve_sink=None, moderator=None, holding_sink=None, image_sanitizer=None, redactor=<function redact_text>)
 
 Build a FastAPI APIRouter exposing `POST /report` (and its CORS preflight).
 
@@ -58,7 +58,10 @@ Provide `user_dependency` (a FastAPI dependency returning a user id or None) to
 bind identity when an auth layer like enlace_auth is present.
 
 Hardening defaults come from `config`; any piece can be injected instead:
-`rate_limiter` (per client IP), `origin_rate_limiter` (per Origin) and
+`rate_limiter` (per client IP), `origin_rate_limiter` (per Origin),
+`origin_share_limiter` (per Origin and IP bucket: what an over-limit origin still
+admits from each bucket, see `config.origin_fair_share_per_minute`),
+`origin_hard_limiter` (admitted reports per Origin, whatever the shares) and
 `bot_verifier` (by default built from `config.bot_secret`, i.e. off until a
 secret is configured) and `image_sanitizer` (by default from
 `config.screenshot_sanitizer`: re-encode with Pillow, else a pure-Python strip).
