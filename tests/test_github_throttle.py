@@ -68,3 +68,47 @@ def test_the_endpoint_answers_a_throttled_report_with_a_retryable_503():
     assert again.status_code == 503
     assert int(again.headers["Retry-After"]) >= 1
     assert len(made) == 1
+
+
+def test_a_refusal_by_the_hour_window_does_not_eat_the_minute_budget():
+    clock = _Clock()
+    sink, made = _sink(clock, max_creates_per_minute=2, max_creates_per_hour=2)
+    assert [sink.submit(_report()).ok for _ in range(2)] == [True, True]
+    for _ in range(5):  # refused by both: nothing is taken
+        assert not sink.submit(_report()).ok
+    clock.now += 61  # minute window free again, hour window still full
+    assert not sink.submit(_report()).ok
+    clock.now += 3600
+    assert sink.submit(_report()).ok and sink.submit(_report()).ok
+
+
+def test_sinks_can_share_one_budget():
+    from heed.sinks.github import CreateThrottle
+
+    clock = _Clock()
+    shared = CreateThrottle([(1, 60.0)], clock=clock)
+    first, _ = _sink(clock, throttle=shared)
+    second, _ = _sink(clock, throttle=shared)
+    assert first.submit(_report()).ok and not second.submit(_report()).ok
+
+
+def test_githubs_own_rate_limit_refusal_becomes_a_retryable_failure():
+    class Refused(Exception):
+        status = 403
+        headers = {"retry-after": "30"}
+
+    def create(**kw):
+        raise Refused()
+
+    res = GitHubIssuesSink(create).submit(_report())
+    assert not res.ok and res.retry_after == 30
+
+
+def test_other_errors_still_raise():
+    import pytest
+
+    def create(**kw):
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError):
+        GitHubIssuesSink(create).submit(_report())
