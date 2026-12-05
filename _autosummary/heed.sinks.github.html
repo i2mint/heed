@@ -429,10 +429,13 @@ embed it in the body; base64 data-URIs do not render.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#heed.sinks.github.DEFAULT_STATUS_LABELS" title="heed.sinks.github.DEFAULT_STATUS_LABELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_STATUS_LABELS</span></code></a></p></td>
 <td><p>Issue labels a maintainer applies to move an item along; the board reads them back.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#heed.sinks.github.MAX_BOARD_PAGES" title="heed.sinks.github.MAX_BOARD_PAGES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_BOARD_PAGES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.sinks.github.DEFAULT_MAX_CREATES_PER_MINUTE" title="heed.sinks.github.DEFAULT_MAX_CREATES_PER_MINUTE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_MAX_CREATES_PER_MINUTE</span></code></a></p></td>
+<td><p>GitHub's secondary limits on content creation are 80 requests a minute and 500 an hour per account (docs.github.com, &quot;Rate limits for the REST API&quot;).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.sinks.github.MAX_BOARD_PAGES" title="heed.sinks.github.MAX_BOARD_PAGES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_BOARD_PAGES</span></code></a></p></td>
 <td><p>The most pages (of 100 issues) one board read will fetch.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#heed.sinks.github.DEFAULT_PUBLIC_LABEL" title="heed.sinks.github.DEFAULT_PUBLIC_LABEL"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_PUBLIC_LABEL</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.sinks.github.DEFAULT_PUBLIC_LABEL" title="heed.sinks.github.DEFAULT_PUBLIC_LABEL"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_PUBLIC_LABEL</span></code></a></p></td>
 <td><p>A maintainer adds this label to put an item on the public board.</p></td>
 </tr>
 </tbody>
@@ -459,7 +462,10 @@ embed it in the body; base64 data-URIs do not render.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#heed.sinks.github.CategoryTreatment" title="heed.sinks.github.CategoryTreatment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CategoryTreatment</span></code></a>([labels, title_prefix, detail])</p></td>
 <td><p>What one category of report becomes as a GitHub issue.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#heed.sinks.github.GitHubIssuesSink" title="heed.sinks.github.GitHubIssuesSink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GitHubIssuesSink</span></code></a>(create_issue, *[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.sinks.github.CreateThrottle" title="heed.sinks.github.CreateThrottle"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CreateThrottle</span></code></a>(limits, *[, clock])</p></td>
+<td><p>Sliding windows over issue creations: take one from every window, or none.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.sinks.github.GitHubIssuesSink" title="heed.sinks.github.GitHubIssuesSink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GitHubIssuesSink</span></code></a>(create_issue, *[, ...])</p></td>
 <td><p>Route a report to a GitHub issue via an injected <code class="docutils literal notranslate"><span class="pre">create_issue</span></code> callable.</p></td>
 </tr>
 </tbody>
@@ -474,6 +480,43 @@ embed it in the body; base64 data-URIs do not render.</p>
 the browser/console/network dump or a screenshot, which say nothing about a wish.</p>
 <dl class="field-list simple">
 </dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="heed.sinks.github.CreateThrottle">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">heed.sinks.github.</span></span><span class="sig-name descname"><span class="pre">CreateThrottle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">limits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">monotonic&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/sinks/github.html#CreateThrottle"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.sinks.github.CreateThrottle" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Sliding windows over issue creations: take one from every window, or none.</p>
+<p><code class="docutils literal notranslate"><span class="pre">limits</span></code> is <code class="docutils literal notranslate"><span class="pre">((max,</span> <span class="pre">window_seconds),</span> <span class="pre">...)</span></code>. Nothing is consumed from any
+window unless all have room, so a refusal by the longer window does not eat the
+shorter one’s budget. Thread-safe. Share one instance among sinks that use the
+same GitHub token so they share a budget.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">CreateThrottle</span><span class="p">(((</span><span class="mi">2</span><span class="p">,</span> <span class="mf">60.0</span><span class="p">),),</span> <span class="n">clock</span><span class="o">=</span><span class="nb">iter</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">61</span><span class="p">])</span><span class="o">.</span><span class="fm">__next__</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="n">acquire</span><span class="p">()</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
+<span class="go">[0.0, 0.0, 58.0]</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="heed.sinks.github.CreateThrottle.acquire">
+<span class="sig-name descname"><span class="pre">acquire</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/sinks/github.html#CreateThrottle.acquire"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.sinks.github.CreateThrottle.acquire" title="Link to this definition">#</a></dt>
+<dd><p>0 after taking a creation, else seconds until one is free (nothing taken).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="heed.sinks.github.DEFAULT_MAX_CREATES_PER_MINUTE">
+<span class="sig-prename descclassname"><span class="pre">heed.sinks.github.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_MAX_CREATES_PER_MINUTE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">60</span></span><a class="headerlink" href="#heed.sinks.github.DEFAULT_MAX_CREATES_PER_MINUTE" title="Link to this definition">#</a></dt>
+<dd><p>GitHub’s secondary limits on content creation are 80 requests a minute and 500 an
+hour per account (docs.github.com, “Rate limits for the REST API”). The sink stays
+under them with headroom, since the same token may be used elsewhere.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -491,7 +534,7 @@ title of an unmoderated report must not reach a public page by default.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="heed.sinks.github.GitHubIssuesSink">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">heed.sinks.github.</span></span><span class="sig-name descname"><span class="pre">GitHubIssuesSink</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">create_issue</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_map</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">screenshot_url</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">treatments</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">list_issues</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">public_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'public'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">status_labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allowed_report_labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/sinks/github.html#GitHubIssuesSink"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.sinks.github.GitHubIssuesSink" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">heed.sinks.github.</span></span><span class="sig-name descname"><span class="pre">GitHubIssuesSink</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">create_issue</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_map</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">screenshot_url</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">treatments</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">list_issues</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">public_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'public'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">status_labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allowed_report_labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_creates_per_minute</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">60</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_creates_per_hour</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">400</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">monotonic&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">throttle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/sinks/github.html#GitHubIssuesSink"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.sinks.github.GitHubIssuesSink" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="heed.sinks.base.html#heed.sinks.base.BaseSink" title="heed.sinks.base.BaseSink"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseSink</span></code></a></p>
 <p>Route a report to a GitHub issue via an injected <code class="docutils literal notranslate"><span class="pre">create_issue</span></code> callable.</p>
 <p><code class="docutils literal notranslate"><span class="pre">treatments</span></code> says, per category, the labels, a title prefix and how much context
@@ -626,6 +669,11 @@ from, and who asked.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.github.CategoryTreatment"><code class="docutils literal notranslate"><span class="pre">CategoryTreatment</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.github.CreateThrottle"><code class="docutils literal notranslate"><span class="pre">CreateThrottle</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.github.CreateThrottle.acquire"><code class="docutils literal notranslate"><span class="pre">CreateThrottle.acquire()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.github.DEFAULT_MAX_CREATES_PER_MINUTE"><code class="docutils literal notranslate"><span class="pre">DEFAULT_MAX_CREATES_PER_MINUTE</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.github.DEFAULT_PUBLIC_LABEL"><code class="docutils literal notranslate"><span class="pre">DEFAULT_PUBLIC_LABEL</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.github.DEFAULT_STATUS_LABELS"><code class="docutils literal notranslate"><span class="pre">DEFAULT_STATUS_LABELS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.github.GitHubIssuesSink"><code class="docutils literal notranslate"><span class="pre">GitHubIssuesSink</span></code></a><ul class="nav section-nav flex-column">

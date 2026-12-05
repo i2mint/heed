@@ -16,7 +16,7 @@ Import the sink you need, or look one up by short name via [`get_sink_class()`](
 | [`Sink`](#heed.sinks.Sink)(\*args, \*\*kwargs)                          | Anything that can receive a report.                                       |
 |----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
 | [`BaseSink`](#heed.sinks.BaseSink)()                                        | Convenience base giving no-op defaults for the optional sink methods.     |
-| [`SinkResult`](#heed.sinks.SinkResult)(\*, ok[, external_ref, url, detail])   | Outcome of routing a report to a sink.                                    |
+| [`SinkResult`](#heed.sinks.SinkResult)(\*, ok[, external_ref, url, ...])      | Outcome of routing a report to a sink.                                    |
 | [`DupCandidate`](#heed.sinks.DupCandidate)(\*, external_ref[, score, title])    | A possible duplicate of an incoming report.                               |
 | [`StoreSink`](#heed.sinks.StoreSink)(store)                                  | Persist each report as JSON into a dol-style store keyed by report id.    |
 | [`GitHubIssuesSink`](#heed.sinks.GitHubIssuesSink)(create_issue, \*[, ...])         | Route a report to a GitHub issue via an injected `create_issue` callable. |
@@ -115,7 +115,7 @@ A possible duplicate of an incoming report.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* heed.sinks.GitHubIssuesSink(create_issue, , label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=())
+### *class* heed.sinks.GitHubIssuesSink(create_issue, \*, label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=(), max_creates_per_minute=60, max_creates_per_hour=400, clock=<built-in function monotonic>, throttle=None)
 
 Bases: [`BaseSink`](heed.sinks.base.html.md#heed.sinks.base.BaseSink)
 
@@ -152,7 +152,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Anything that can receive a report. `submit` is the only required method.
 
-### *class* heed.sinks.SinkResult(, ok, external_ref=None, url=None, detail=None)
+### *class* heed.sinks.SinkResult(, ok, external_ref=None, url=None, detail=None, retry_after=None)
 
 Bases: `BaseModel`
 
@@ -161,6 +161,13 @@ Outcome of routing a report to a sink.
 #### model_config *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[ConfigDict]* *= {}*
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+#### retry_after *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Set with `ok=False` when the sink took nothing \*because it is over a limit it
+keeps for its destination\*: the seconds after which the same report may be
+sent again. The ingest endpoint answers it as a retryable 503, not as a
+lost report.
 
 ### *class* heed.sinks.StoreSink(store)
 

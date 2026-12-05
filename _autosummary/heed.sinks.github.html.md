@@ -14,10 +14,11 @@ embed it in the body; base64 data-URIs do not render.
 
 ### Module Attributes
 
-| [`DEFAULT_STATUS_LABELS`](#heed.sinks.github.DEFAULT_STATUS_LABELS)   | Issue labels a maintainer applies to move an item along; the board reads them back.   |
-|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| [`MAX_BOARD_PAGES`](#heed.sinks.github.MAX_BOARD_PAGES)         | The most pages (of 100 issues) one board read will fetch.                             |
-| [`DEFAULT_PUBLIC_LABEL`](#heed.sinks.github.DEFAULT_PUBLIC_LABEL)    | A maintainer adds this label to put an item on the public board.                      |
+| [`DEFAULT_STATUS_LABELS`](#heed.sinks.github.DEFAULT_STATUS_LABELS)          | Issue labels a maintainer applies to move an item along; the board reads them back.                                                                   |
+|---------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DEFAULT_MAX_CREATES_PER_MINUTE`](#heed.sinks.github.DEFAULT_MAX_CREATES_PER_MINUTE) | GitHub's secondary limits on content creation are 80 requests a minute and 500 an hour per account (docs.github.com, "Rate limits for the REST API"). |
+| [`MAX_BOARD_PAGES`](#heed.sinks.github.MAX_BOARD_PAGES)                | The most pages (of 100 issues) one board read will fetch.                                                                                             |
+| [`DEFAULT_PUBLIC_LABEL`](#heed.sinks.github.DEFAULT_PUBLIC_LABEL)           | A maintainer adds this label to put an item on the public board.                                                                                      |
 
 ### Functions
 
@@ -28,9 +29,10 @@ embed it in the body; base64 data-URIs do not render.
 
 ### Classes
 
-| [`CategoryTreatment`](#heed.sinks.github.CategoryTreatment)([labels, title_prefix, detail])   | What one category of report becomes as a GitHub issue.                    |
-|------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
-| [`GitHubIssuesSink`](#heed.sinks.github.GitHubIssuesSink)(create_issue, \*[, ...])           | Route a report to a GitHub issue via an injected `create_issue` callable. |
+| [`CategoryTreatment`](#heed.sinks.github.CategoryTreatment)([labels, title_prefix, detail])   | What one category of report becomes as a GitHub issue.                     |
+|------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
+| [`CreateThrottle`](#heed.sinks.github.CreateThrottle)(limits, \*[, clock])                 | Sliding windows over issue creations: take one from every window, or none. |
+| [`GitHubIssuesSink`](#heed.sinks.github.GitHubIssuesSink)(create_issue, \*[, ...])           | Route a report to a GitHub issue via an injected `create_issue` callable.  |
 
 ### *class* heed.sinks.github.CategoryTreatment(labels=None, title_prefix='', detail=None)
 
@@ -41,6 +43,36 @@ What one category of report becomes as a GitHub issue.
 `detail="light"` is the feature-request intake: the idea and who asked, without
 the browser/console/network dump or a screenshot, which say nothing about a wish.
 
+### *class* heed.sinks.github.CreateThrottle(limits, \*, clock=<built-in function monotonic>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Sliding windows over issue creations: take one from every window, or none.
+
+`limits` is `((max, window_seconds), ...)`. Nothing is consumed from any
+window unless all have room, so a refusal by the longer window does not eat the
+shorter one’s budget. Thread-safe. Share one instance among sinks that use the
+same GitHub token so they share a budget.
+
+```pycon
+>>> t = CreateThrottle(((2, 60.0),), clock=iter([0, 1, 2, 61]).__next__)
+>>> [t.acquire() for _ in range(3)]
+[0.0, 0.0, 58.0]
+```
+
+#### acquire()
+
+0 after taking a creation, else seconds until one is free (nothing taken).
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### heed.sinks.github.DEFAULT_MAX_CREATES_PER_MINUTE *= 60*
+
+GitHub’s secondary limits on content creation are 80 requests a minute and 500 an
+hour per account (docs.github.com, “Rate limits for the REST API”). The sink stays
+under them with headroom, since the same token may be used elsewhere.
+
 ### heed.sinks.github.DEFAULT_PUBLIC_LABEL *= 'public'*
 
 A maintainer adds this label to put an item on the public board. Opt-in, because the
@@ -50,7 +82,7 @@ title of an unmoderated report must not reach a public page by default.
 
 Issue labels a maintainer applies to move an item along; the board reads them back.
 
-### *class* heed.sinks.github.GitHubIssuesSink(create_issue, , label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=())
+### *class* heed.sinks.github.GitHubIssuesSink(create_issue, \*, label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=(), max_creates_per_minute=60, max_creates_per_hour=400, clock=<built-in function monotonic>, throttle=None)
 
 Bases: [`BaseSink`](heed.sinks.base.html.md#heed.sinks.base.BaseSink)
 

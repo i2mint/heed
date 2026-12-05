@@ -431,7 +431,7 @@ destinations are added by writing a sink, never by editing a dispatcher.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#heed.sinks.base.Sink" title="heed.sinks.base.Sink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sink</span></code></a>(*args, **kwargs)</p></td>
 <td><p>Anything that can receive a report.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#heed.sinks.base.SinkResult" title="heed.sinks.base.SinkResult"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkResult</span></code></a>(*, ok[, external_ref, url, detail])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.sinks.base.SinkResult" title="heed.sinks.base.SinkResult"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkResult</span></code></a>(*, ok[, external_ref, url, ...])</p></td>
 <td><p>Outcome of routing a report to a sink.</p></td>
 </tr>
 </tbody>
@@ -501,7 +501,7 @@ destinations are added by writing a sink, never by editing a dispatcher.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="heed.sinks.base.SinkResult">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">heed.sinks.base.</span></span><span class="sig-name descname"><span class="pre">SinkResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ok</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">external_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detail</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/sinks/base.html#SinkResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.sinks.base.SinkResult" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">heed.sinks.base.</span></span><span class="sig-name descname"><span class="pre">SinkResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ok</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">external_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detail</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">retry_after</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/sinks/base.html#SinkResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.sinks.base.SinkResult" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
 <p>Outcome of routing a report to a sink.</p>
 <dl class="field-list simple">
@@ -510,6 +510,15 @@ destinations are added by writing a sink, never by editing a dispatcher.</p>
 <dt class="sig sig-object py" id="heed.sinks.base.SinkResult.model_config">
 <span class="sig-name descname"><span class="pre">model_config</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.ClassVar" title="(in Python v3.15)"><span class="pre">ClassVar</span></a><span class="p"><span class="pre">[</span></span><span class="pre">ConfigDict</span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></span><a class="headerlink" href="#heed.sinks.base.SinkResult.model_config" title="Link to this definition">#</a></dt>
 <dd><p>Configuration for the model, should be a dictionary conforming to [<code class="code docutils literal notranslate"><span class="pre">ConfigDict</span></code>][pydantic.config.ConfigDict].</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="heed.sinks.base.SinkResult.retry_after">
+<span class="sig-name descname"><span class="pre">retry_after</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#heed.sinks.base.SinkResult.retry_after" title="Link to this definition">#</a></dt>
+<dd><p>Set with <code class="docutils literal notranslate"><span class="pre">ok=False</span></code> when the sink took nothing *because it is over a limit it
+keeps for its destination*: the seconds after which the same report may be
+sent again. The ingest endpoint answers it as a retryable 503, not as a
+lost report.</p>
 </dd></dl>
 
 </dd></dl>
@@ -576,6 +585,7 @@ destinations are added by writing a sink, never by editing a dispatcher.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.base.Sink"><code class="docutils literal notranslate"><span class="pre">Sink</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.base.SinkResult"><code class="docutils literal notranslate"><span class="pre">SinkResult</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.base.SinkResult.model_config"><code class="docutils literal notranslate"><span class="pre">SinkResult.model_config</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.sinks.base.SinkResult.retry_after"><code class="docutils literal notranslate"><span class="pre">SinkResult.retry_after</span></code></a></li>
 </ul>
 </li>
 </ul>

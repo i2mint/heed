@@ -130,7 +130,7 @@ True
 | [`NetEntry`](#heed.NetEntry)(\*, method, url[, status, ...])          | One captured network entry (opt-in; metadata only, never bodies).              |
 | [`Sink`](#heed.Sink)(\*args, \*\*kwargs)                          | Anything that can receive a report.                                            |
 | [`BaseSink`](#heed.BaseSink)()                                        | Convenience base giving no-op defaults for the optional sink methods.          |
-| [`SinkResult`](#heed.SinkResult)(\*, ok[, external_ref, url, detail])   | Outcome of routing a report to a sink.                                         |
+| [`SinkResult`](#heed.SinkResult)(\*, ok[, external_ref, url, ...])      | Outcome of routing a report to a sink.                                         |
 | [`StoreSink`](#heed.StoreSink)(store)                                  | Persist each report as JSON into a dol-style store keyed by report id.         |
 | [`GitHubIssuesSink`](#heed.GitHubIssuesSink)(create_issue, \*[, ...])         | Route a report to a GitHub issue via an injected `create_issue` callable.      |
 | [`CategorySink`](#heed.CategorySink)(sinks, \*, default)                  | Route by `report.category`; unlisted categories go to `default`.               |
@@ -402,7 +402,7 @@ the status becomes `triaged` (a report already closed is left as it is).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### *class* heed.GitHubIssuesSink(create_issue, , label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=())
+### *class* heed.GitHubIssuesSink(create_issue, \*, label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=(), max_creates_per_minute=60, max_creates_per_hour=400, clock=<built-in function monotonic>, throttle=None)
 
 Bases: [`BaseSink`](heed.sinks.base.html.md#heed.sinks.base.BaseSink)
 
@@ -588,7 +588,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Anything that can receive a report. `submit` is the only required method.
 
-### *class* heed.SinkResult(, ok, external_ref=None, url=None, detail=None)
+### *class* heed.SinkResult(, ok, external_ref=None, url=None, detail=None, retry_after=None)
 
 Bases: `BaseModel`
 
@@ -597,6 +597,13 @@ Outcome of routing a report to a sink.
 #### model_config *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[ConfigDict]* *= {}*
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+#### retry_after *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Set with `ok=False` when the sink took nothing \*because it is over a limit it
+keeps for its destination\*: the seconds after which the same report may be
+sent again. The ingest endpoint answers it as a retryable 503, not as a
+lost report.
 
 ### *class* heed.SiteverifyBotVerifier(secret, \*, verify_url='https://challenges.cloudflare.com/turnstile/v0/siteverify', expected_hostnames=None, timeout=5.0, max_token_chars=4096, http_post=<function \_urllib_post_form>)
 

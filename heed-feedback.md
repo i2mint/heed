@@ -1,4 +1,4 @@
-> built 2026-12-05 20:40 UTC from a1f7ea3 (main) · heed-feedback 0.0.1. Details: build_info.json
+> built 2026-12-05 23:53 UTC from e887b25 (main) · heed-feedback 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -656,7 +656,7 @@ True
 | [`NetEntry`](_autosummary/heed.html.md#heed.NetEntry)(\*, method, url[, status, ...])          | One captured network entry (opt-in; metadata only, never bodies).              |
 | [`Sink`](_autosummary/heed.html.md#heed.Sink)(\*args, \*\*kwargs)                          | Anything that can receive a report.                                            |
 | [`BaseSink`](_autosummary/heed.html.md#heed.BaseSink)()                                        | Convenience base giving no-op defaults for the optional sink methods.          |
-| [`SinkResult`](_autosummary/heed.html.md#heed.SinkResult)(\*, ok[, external_ref, url, detail])   | Outcome of routing a report to a sink.                                         |
+| [`SinkResult`](_autosummary/heed.html.md#heed.SinkResult)(\*, ok[, external_ref, url, ...])      | Outcome of routing a report to a sink.                                         |
 | [`StoreSink`](_autosummary/heed.html.md#heed.StoreSink)(store)                                  | Persist each report as JSON into a dol-style store keyed by report id.         |
 | [`GitHubIssuesSink`](_autosummary/heed.html.md#heed.GitHubIssuesSink)(create_issue, \*[, ...])         | Route a report to a GitHub issue via an injected `create_issue` callable.      |
 | [`CategorySink`](_autosummary/heed.html.md#heed.CategorySink)(sinks, \*, default)                  | Route by `report.category`; unlisted categories go to `default`.               |
@@ -928,7 +928,7 @@ the status becomes `triaged` (a report already closed is left as it is).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### *class* heed.GitHubIssuesSink(create_issue, , label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=())
+### *class* heed.GitHubIssuesSink(create_issue, \*, label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=(), max_creates_per_minute=60, max_creates_per_hour=400, clock=<built-in function monotonic>, throttle=None)
 
 Bases: [`BaseSink`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.BaseSink)
 
@@ -1114,7 +1114,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Anything that can receive a report. `submit` is the only required method.
 
-### *class* heed.SinkResult(, ok, external_ref=None, url=None, detail=None)
+### *class* heed.SinkResult(, ok, external_ref=None, url=None, detail=None, retry_after=None)
 
 Bases: `BaseModel`
 
@@ -1123,6 +1123,13 @@ Outcome of routing a report to a sink.
 #### model_config *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[ConfigDict]* *= {}*
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+#### retry_after *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Set with `ok=False` when the sink took nothing \*because it is over a limit it
+keeps for its destination\*: the seconds after which the same report may be
+sent again. The ingest endpoint answers it as a retryable 503, not as a
+lost report.
 
 ### *class* heed.SiteverifyBotVerifier(secret, \*, verify_url='https://challenges.cloudflare.com/turnstile/v0/siteverify', expected_hostnames=None, timeout=5.0, max_token_chars=4096, http_post=<function \_urllib_post_form>)
 
@@ -3330,11 +3337,11 @@ destinations are added by writing a sink, never by editing a dispatcher.
 
 ### Classes
 
-| [`BaseSink`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.BaseSink)()                                      | Convenience base giving no-op defaults for the optional sink methods.   |
-|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`DupCandidate`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.DupCandidate)(\*, external_ref[, score, title])  | A possible duplicate of an incoming report.                             |
-| [`Sink`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.Sink)(\*args, \*\*kwargs)                        | Anything that can receive a report.                                     |
-| [`SinkResult`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.SinkResult)(\*, ok[, external_ref, url, detail]) | Outcome of routing a report to a sink.                                  |
+| [`BaseSink`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.BaseSink)()                                     | Convenience base giving no-op defaults for the optional sink methods.   |
+|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| [`DupCandidate`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.DupCandidate)(\*, external_ref[, score, title]) | A possible duplicate of an incoming report.                             |
+| [`Sink`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.Sink)(\*args, \*\*kwargs)                       | Anything that can receive a report.                                     |
+| [`SinkResult`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.SinkResult)(\*, ok[, external_ref, url, ...])   | Outcome of routing a report to a sink.                                  |
 
 ### *class* heed.sinks.base.BaseSink
 
@@ -3379,7 +3386,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Anything that can receive a report. `submit` is the only required method.
 
-### *class* heed.sinks.base.SinkResult(, ok, external_ref=None, url=None, detail=None)
+### *class* heed.sinks.base.SinkResult(, ok, external_ref=None, url=None, detail=None, retry_after=None)
 
 Bases: `BaseModel`
 
@@ -3388,6 +3395,13 @@ Outcome of routing a report to a sink.
 #### model_config *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[ConfigDict]* *= {}*
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+#### retry_after *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Set with `ok=False` when the sink took nothing \*because it is over a limit it
+keeps for its destination\*: the seconds after which the same report may be
+sent again. The ingest endpoint answers it as a retryable 503, not as a
+lost report.
 
 
 # _autosummary/heed.sinks.category.html.md
@@ -3480,10 +3494,11 @@ embed it in the body; base64 data-URIs do not render.
 
 ### Module Attributes
 
-| [`DEFAULT_STATUS_LABELS`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.DEFAULT_STATUS_LABELS)   | Issue labels a maintainer applies to move an item along; the board reads them back.   |
-|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| [`MAX_BOARD_PAGES`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.MAX_BOARD_PAGES)         | The most pages (of 100 issues) one board read will fetch.                             |
-| [`DEFAULT_PUBLIC_LABEL`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.DEFAULT_PUBLIC_LABEL)    | A maintainer adds this label to put an item on the public board.                      |
+| [`DEFAULT_STATUS_LABELS`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.DEFAULT_STATUS_LABELS)          | Issue labels a maintainer applies to move an item along; the board reads them back.                                                                   |
+|---------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DEFAULT_MAX_CREATES_PER_MINUTE`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.DEFAULT_MAX_CREATES_PER_MINUTE) | GitHub's secondary limits on content creation are 80 requests a minute and 500 an hour per account (docs.github.com, "Rate limits for the REST API"). |
+| [`MAX_BOARD_PAGES`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.MAX_BOARD_PAGES)                | The most pages (of 100 issues) one board read will fetch.                                                                                             |
+| [`DEFAULT_PUBLIC_LABEL`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.DEFAULT_PUBLIC_LABEL)           | A maintainer adds this label to put an item on the public board.                                                                                      |
 
 ### Functions
 
@@ -3494,9 +3509,10 @@ embed it in the body; base64 data-URIs do not render.
 
 ### Classes
 
-| [`CategoryTreatment`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.CategoryTreatment)([labels, title_prefix, detail])   | What one category of report becomes as a GitHub issue.                    |
-|------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
-| [`GitHubIssuesSink`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.GitHubIssuesSink)(create_issue, \*[, ...])           | Route a report to a GitHub issue via an injected `create_issue` callable. |
+| [`CategoryTreatment`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.CategoryTreatment)([labels, title_prefix, detail])   | What one category of report becomes as a GitHub issue.                     |
+|------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
+| [`CreateThrottle`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.CreateThrottle)(limits, \*[, clock])                 | Sliding windows over issue creations: take one from every window, or none. |
+| [`GitHubIssuesSink`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.GitHubIssuesSink)(create_issue, \*[, ...])           | Route a report to a GitHub issue via an injected `create_issue` callable.  |
 
 ### *class* heed.sinks.github.CategoryTreatment(labels=None, title_prefix='', detail=None)
 
@@ -3507,6 +3523,36 @@ What one category of report becomes as a GitHub issue.
 `detail="light"` is the feature-request intake: the idea and who asked, without
 the browser/console/network dump or a screenshot, which say nothing about a wish.
 
+### *class* heed.sinks.github.CreateThrottle(limits, \*, clock=<built-in function monotonic>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Sliding windows over issue creations: take one from every window, or none.
+
+`limits` is `((max, window_seconds), ...)`. Nothing is consumed from any
+window unless all have room, so a refusal by the longer window does not eat the
+shorter one’s budget. Thread-safe. Share one instance among sinks that use the
+same GitHub token so they share a budget.
+
+```pycon
+>>> t = CreateThrottle(((2, 60.0),), clock=iter([0, 1, 2, 61]).__next__)
+>>> [t.acquire() for _ in range(3)]
+[0.0, 0.0, 58.0]
+```
+
+#### acquire()
+
+0 after taking a creation, else seconds until one is free (nothing taken).
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### heed.sinks.github.DEFAULT_MAX_CREATES_PER_MINUTE *= 60*
+
+GitHub’s secondary limits on content creation are 80 requests a minute and 500 an
+hour per account (docs.github.com, “Rate limits for the REST API”). The sink stays
+under them with headroom, since the same token may be used elsewhere.
+
 ### heed.sinks.github.DEFAULT_PUBLIC_LABEL *= 'public'*
 
 A maintainer adds this label to put an item on the public board. Opt-in, because the
@@ -3516,7 +3562,7 @@ title of an unmoderated report must not reach a public page by default.
 
 Issue labels a maintainer applies to move an item along; the board reads them back.
 
-### *class* heed.sinks.github.GitHubIssuesSink(create_issue, , label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=())
+### *class* heed.sinks.github.GitHubIssuesSink(create_issue, \*, label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=(), max_creates_per_minute=60, max_creates_per_hour=400, clock=<built-in function monotonic>, throttle=None)
 
 Bases: [`BaseSink`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.BaseSink)
 
@@ -3604,7 +3650,7 @@ Import the sink you need, or look one up by short name via [`get_sink_class()`](
 | [`Sink`](_autosummary/heed.sinks.html.md#heed.sinks.Sink)(\*args, \*\*kwargs)                          | Anything that can receive a report.                                       |
 |----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
 | [`BaseSink`](_autosummary/heed.sinks.html.md#heed.sinks.BaseSink)()                                        | Convenience base giving no-op defaults for the optional sink methods.     |
-| [`SinkResult`](_autosummary/heed.sinks.html.md#heed.sinks.SinkResult)(\*, ok[, external_ref, url, detail])   | Outcome of routing a report to a sink.                                    |
+| [`SinkResult`](_autosummary/heed.sinks.html.md#heed.sinks.SinkResult)(\*, ok[, external_ref, url, ...])      | Outcome of routing a report to a sink.                                    |
 | [`DupCandidate`](_autosummary/heed.sinks.html.md#heed.sinks.DupCandidate)(\*, external_ref[, score, title])    | A possible duplicate of an incoming report.                               |
 | [`StoreSink`](_autosummary/heed.sinks.html.md#heed.sinks.StoreSink)(store)                                  | Persist each report as JSON into a dol-style store keyed by report id.    |
 | [`GitHubIssuesSink`](_autosummary/heed.sinks.html.md#heed.sinks.GitHubIssuesSink)(create_issue, \*[, ...])         | Route a report to a GitHub issue via an injected `create_issue` callable. |
@@ -3703,7 +3749,7 @@ A possible duplicate of an incoming report.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* heed.sinks.GitHubIssuesSink(create_issue, , label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=())
+### *class* heed.sinks.GitHubIssuesSink(create_issue, \*, label_map=None, screenshot_url=None, treatments=None, list_issues=None, public_label='public', status_labels=None, allowed_report_labels=(), max_creates_per_minute=60, max_creates_per_hour=400, clock=<built-in function monotonic>, throttle=None)
 
 Bases: [`BaseSink`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.BaseSink)
 
@@ -3740,7 +3786,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Anything that can receive a report. `submit` is the only required method.
 
-### *class* heed.sinks.SinkResult(, ok, external_ref=None, url=None, detail=None)
+### *class* heed.sinks.SinkResult(, ok, external_ref=None, url=None, detail=None, retry_after=None)
 
 Bases: `BaseModel`
 
@@ -3749,6 +3795,13 @@ Outcome of routing a report to a sink.
 #### model_config *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[ConfigDict]* *= {}*
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+#### retry_after *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Set with `ok=False` when the sink took nothing \*because it is over a limit it
+keeps for its destination\*: the seconds after which the same report may be
+sent again. The ingest endpoint answers it as a retryable 503, not as a
+lost report.
 
 ### *class* heed.sinks.StoreSink(store)
 
@@ -4376,7 +4429,7 @@ overrides them.
 
 # About this build
 
-This documentation was built on **2026-12-05 20:40 UTC** from commit <a href="https://github.com/i2mint/heed/commit/a1f7ea312a62fbec041a80f55f03c7c646bd81fb"><code>a1f7ea3</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 23:53 UTC** from commit <a href="https://github.com/i2mint/heed/commit/e887b25dc04c295c9441e0e728ac24a376869a17"><code>e887b25</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4385,7 +4438,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/heed/commit/a1f7ea312a62fbec041a80f55f03c7c646bd81fb"><code>a1f7ea312a62fbec041a80f55f03c7c646bd81fb</code></a> |
+| Commit              | <a href="https://github.com/i2mint/heed/commit/e887b25dc04c295c9441e0e728ac24a376869a17"><code>e887b25dc04c295c9441e0e728ac24a376869a17</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -4396,9 +4449,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/heed</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47566632336">47566632336</a>          |
+| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47584669733">47584669733</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>a1f7ea312a62fbec041a80f55f03c7c646bd81fb</code> (in the history of the built commit) |
+| Event commit | <code>e887b25dc04c295c9441e0e728ac24a376869a17</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4429,7 +4482,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout a1f7ea312a62fbec041a80f55f03c7c646bd81fb
+git checkout e887b25dc04c295c9441e0e728ac24a376869a17
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -9,11 +9,11 @@ destinations are added by writing a sink, never by editing a dispatcher.
 
 ### Classes
 
-| [`BaseSink`](#heed.sinks.base.BaseSink)()                                      | Convenience base giving no-op defaults for the optional sink methods.   |
-|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`DupCandidate`](#heed.sinks.base.DupCandidate)(\*, external_ref[, score, title])  | A possible duplicate of an incoming report.                             |
-| [`Sink`](#heed.sinks.base.Sink)(\*args, \*\*kwargs)                        | Anything that can receive a report.                                     |
-| [`SinkResult`](#heed.sinks.base.SinkResult)(\*, ok[, external_ref, url, detail]) | Outcome of routing a report to a sink.                                  |
+| [`BaseSink`](#heed.sinks.base.BaseSink)()                                     | Convenience base giving no-op defaults for the optional sink methods.   |
+|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| [`DupCandidate`](#heed.sinks.base.DupCandidate)(\*, external_ref[, score, title]) | A possible duplicate of an incoming report.                             |
+| [`Sink`](#heed.sinks.base.Sink)(\*args, \*\*kwargs)                       | Anything that can receive a report.                                     |
+| [`SinkResult`](#heed.sinks.base.SinkResult)(\*, ok[, external_ref, url, ...])   | Outcome of routing a report to a sink.                                  |
 
 ### *class* heed.sinks.base.BaseSink
 
@@ -58,7 +58,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Anything that can receive a report. `submit` is the only required method.
 
-### *class* heed.sinks.base.SinkResult(, ok, external_ref=None, url=None, detail=None)
+### *class* heed.sinks.base.SinkResult(, ok, external_ref=None, url=None, detail=None, retry_after=None)
 
 Bases: `BaseModel`
 
@@ -67,3 +67,10 @@ Outcome of routing a report to a sink.
 #### model_config *: [ClassVar](https://docs.python.org/3/library/typing.html#typing.ClassVar)[ConfigDict]* *= {}*
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+#### retry_after *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Set with `ok=False` when the sink took nothing \*because it is over a limit it
+keeps for its destination\*: the seconds after which the same report may be
+sent again. The ingest endpoint answers it as a retryable 503, not as a
+lost report.

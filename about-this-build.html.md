@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-12-05 20:40 UTC** from commit <a href="https://github.com/i2mint/heed/commit/a1f7ea312a62fbec041a80f55f03c7c646bd81fb"><code>a1f7ea3</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 23:53 UTC** from commit <a href="https://github.com/i2mint/heed/commit/e887b25dc04c295c9441e0e728ac24a376869a17"><code>e887b25</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,7 +11,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/heed/commit/a1f7ea312a62fbec041a80f55f03c7c646bd81fb"><code>a1f7ea312a62fbec041a80f55f03c7c646bd81fb</code></a> |
+| Commit              | <a href="https://github.com/i2mint/heed/commit/e887b25dc04c295c9441e0e728ac24a376869a17"><code>e887b25dc04c295c9441e0e728ac24a376869a17</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -22,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/heed</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47566632336">47566632336</a>          |
+| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47584669733">47584669733</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>a1f7ea312a62fbec041a80f55f03c7c646bd81fb</code> (in the history of the built commit) |
+| Event commit | <code>e887b25dc04c295c9441e0e728ac24a376869a17</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,7 +55,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout a1f7ea312a62fbec041a80f55f03c7c646bd81fb
+git checkout e887b25dc04c295c9441e0e728ac24a376869a17
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

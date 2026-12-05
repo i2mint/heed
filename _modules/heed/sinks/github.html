@@ -730,7 +730,11 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">deque</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
@@ -793,12 +797,87 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"wontfix"</span><span class="p">:</span> <span class="n">Status</span><span class="o">.</span><span class="n">declined</span><span class="p">,</span>
 <span class="p">}</span>
 
+<span class="c1">#: GitHub's secondary limits on content creation are 80 requests a minute and 500 an</span>
+<span class="c1">#: hour per account (docs.github.com, "Rate limits for the REST API"). The sink stays</span>
+<span class="c1">#: under them with headroom, since the same token may be used elsewhere.</span>
+<span class="n">DEFAULT_MAX_CREATES_PER_MINUTE</span> <span class="o">=</span> <span class="mi">60</span>
+<span class="n">DEFAULT_MAX_CREATES_PER_HOUR</span> <span class="o">=</span> <span class="mi">400</span>
+
 <span class="c1">#: The most pages (of 100 issues) one board read will fetch.</span>
 <span class="n">MAX_BOARD_PAGES</span> <span class="o">=</span> <span class="mi">10</span>
 
 <span class="c1">#: A maintainer adds this label to put an item on the public board. Opt-in, because the</span>
 <span class="c1">#: title of an unmoderated report must not reach a public page by default.</span>
 <span class="n">DEFAULT_PUBLIC_LABEL</span> <span class="o">=</span> <span class="s2">"public"</span>
+
+
+<div class="viewcode-block" id="CreateThrottle">
+<a class="viewcode-back" href="../../../_autosummary/heed.sinks.github.html#heed.CreateThrottle">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CreateThrottle</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Sliding windows over issue creations: take one from every window, or none.</span>
+
+<span class="sd">    ``limits`` is ``((max, window_seconds), ...)``. Nothing is consumed from any</span>
+<span class="sd">    window unless all have room, so a refusal by the longer window does not eat the</span>
+<span class="sd">    shorter one's budget. Thread-safe. Share one instance among sinks that use the</span>
+<span class="sd">    same GitHub token so they share a budget.</span>
+
+<span class="sd">    &gt;&gt;&gt; t = CreateThrottle(((2, 60.0),), clock=iter([0, 1, 2, 61]).__next__)</span>
+<span class="sd">    &gt;&gt;&gt; [t.acquire() for _ in range(3)]</span>
+<span class="sd">    [0.0, 0.0, 58.0]</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">limits</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]],</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_windows</span> <span class="o">=</span> <span class="p">[(</span><span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">w</span><span class="p">),</span> <span class="n">deque</span><span class="p">())</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">limits</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_clock</span> <span class="o">=</span> <span class="n">clock</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+
+<div class="viewcode-block" id="CreateThrottle.acquire">
+<a class="viewcode-back" href="../../../_autosummary/heed.sinks.github.html#heed.CreateThrottle.acquire">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">acquire</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""0 after taking a creation, else seconds until one is free (nothing taken)."""</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+            <span class="n">now</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_clock</span><span class="p">()</span>
+            <span class="n">wait</span> <span class="o">=</span> <span class="mf">0.0</span>
+            <span class="k">for</span> <span class="n">limit</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">hits</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_windows</span><span class="p">:</span>
+                <span class="k">while</span> <span class="n">hits</span> <span class="ow">and</span> <span class="n">hits</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">now</span> <span class="o">-</span> <span class="n">window</span><span class="p">:</span>
+                    <span class="n">hits</span><span class="o">.</span><span class="n">popleft</span><span class="p">()</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">hits</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="p">:</span>
+                    <span class="n">wait</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">wait</span><span class="p">,</span> <span class="n">hits</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">hits</span><span class="p">)</span> <span class="o">-</span> <span class="n">limit</span><span class="p">]</span> <span class="o">+</span> <span class="n">window</span> <span class="o">-</span> <span class="n">now</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">wait</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">wait</span>
+            <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">hits</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_windows</span><span class="p">:</span>
+                <span class="n">hits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">now</span><span class="p">)</span>
+            <span class="k">return</span> <span class="mf">0.0</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_retry_after_of</span><span class="p">(</span><span class="n">error</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Seconds GitHub asks us to wait, if ``error`` is its rate-limit refusal.</span>
+
+<span class="sd">    A 403 or 429 carrying ``retry-after`` or an exhausted ``x-ratelimit-remaining``</span>
+<span class="sd">    (ghapi keeps the response headers on the exception, as ``headers`` or ``fp``).</span>
+<span class="sd">    """</span>
+    <span class="n">headers</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="s2">"headers"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span>
+        <span class="nb">getattr</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="s2">"fp"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s2">"headers"</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="p">)</span>
+    <span class="n">status</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="s2">"code"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">headers</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">403</span><span class="p">,</span> <span class="mi">429</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">get</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">headers</span><span class="p">,</span> <span class="s2">"get"</span><span class="p">,</span> <span class="k">lambda</span> <span class="o">*</span><span class="n">_</span><span class="p">:</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">get</span><span class="p">(</span><span class="s2">"retry-after"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">get</span><span class="p">(</span><span class="s2">"retry-after"</span><span class="p">)))</span>
+        <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">get</span><span class="p">(</span><span class="s2">"x-ratelimit-remaining"</span><span class="p">))</span> <span class="o">==</span> <span class="s2">"0"</span> <span class="ow">and</span> <span class="n">get</span><span class="p">(</span><span class="s2">"x-ratelimit-reset"</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">get</span><span class="p">(</span><span class="s2">"x-ratelimit-reset"</span><span class="p">))</span> <span class="o">-</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">())</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="kc">None</span>
 
 
 <div class="viewcode-block" id="GitHubIssuesSink">
@@ -825,8 +904,27 @@ window.runMermaid = runMermaid;</script>
         <span class="n">public_label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_PUBLIC_LABEL</span><span class="p">,</span>
         <span class="n">status_labels</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Status</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">allowed_report_labels</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+        <span class="n">max_creates_per_minute</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">DEFAULT_MAX_CREATES_PER_MINUTE</span><span class="p">,</span>
+        <span class="n">max_creates_per_hour</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">DEFAULT_MAX_CREATES_PER_HOUR</span><span class="p">,</span>
+        <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">,</span>
+        <span class="n">throttle</span><span class="p">:</span> <span class="n">CreateThrottle</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_create_issue</span> <span class="o">=</span> <span class="n">create_issue</span>
+        <span class="c1"># What the destination can take is the sink's to know (the per-origin limits</span>
+        <span class="c1"># cap a site, not the account behind this token): over a limit the sink takes</span>
+        <span class="c1"># nothing and says when to retry. In-memory, so per process: with several</span>
+        <span class="c1"># workers or sinks on one token, divide the limits or share one ``throttle``.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_throttle</span> <span class="o">=</span> <span class="n">throttle</span> <span class="ow">or</span> <span class="n">CreateThrottle</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="p">(</span>
+                    <span class="p">(</span><span class="n">max_creates_per_minute</span><span class="p">,</span> <span class="mf">60.0</span><span class="p">),</span>
+                    <span class="p">(</span><span class="n">max_creates_per_hour</span><span class="p">,</span> <span class="mf">3600.0</span><span class="p">),</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">n</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="p">],</span>
+            <span class="n">clock</span><span class="o">=</span><span class="n">clock</span><span class="p">,</span>
+        <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_allowed_report_labels</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">_fold</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">allowed_report_labels</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_screenshot_url</span> <span class="o">=</span> <span class="n">screenshot_url</span>
         <span class="c1"># ``label_map`` is the labels-only spelling and, as before, replaces the whole</span>
@@ -862,6 +960,13 @@ window.runMermaid = runMermaid;</script>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">submit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">report</span><span class="p">:</span> <span class="n">Report</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SinkResult</span><span class="p">:</span>
+        <span class="n">wait</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_throttle</span><span class="o">.</span><span class="n">acquire</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">wait</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">SinkResult</span><span class="p">(</span>
+                <span class="n">ok</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">detail</span><span class="o">=</span><span class="s2">"over the GitHub issue-creation limit; retry shortly"</span><span class="p">,</span>
+                <span class="n">retry_after</span><span class="o">=</span><span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">wait</span><span class="p">),</span>
+            <span class="p">)</span>
         <span class="n">treatment</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">treatment</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">category</span><span class="p">)</span>
         <span class="n">labels</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">treatment</span><span class="o">.</span><span class="n">labels</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span>
             <span class="n">label</span>
@@ -874,11 +979,21 @@ window.runMermaid = runMermaid;</script>
         <span class="c1"># data that nothing references would be retained for no reason.</span>
         <span class="n">url</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_screenshot_url</span><span class="p">(</span><span class="n">report</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_screenshot_url</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="n">body</span> <span class="o">=</span> <span class="n">render_issue_body</span><span class="p">(</span><span class="n">report</span><span class="p">,</span> <span class="n">screenshot_url</span><span class="o">=</span><span class="n">url</span><span class="p">,</span> <span class="n">light</span><span class="o">=</span><span class="n">light</span><span class="p">)</span>
-        <span class="n">issue</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_create_issue</span><span class="p">(</span>
-            <span class="n">title</span><span class="o">=</span><span class="n">neutralise_refs</span><span class="p">(</span><span class="n">treatment</span><span class="o">.</span><span class="n">title_prefix</span> <span class="o">+</span> <span class="n">report</span><span class="o">.</span><span class="n">title</span><span class="p">),</span>
-            <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
-            <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">issue</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_create_issue</span><span class="p">(</span>
+                <span class="n">title</span><span class="o">=</span><span class="n">neutralise_refs</span><span class="p">(</span><span class="n">treatment</span><span class="o">.</span><span class="n">title_prefix</span> <span class="o">+</span> <span class="n">report</span><span class="o">.</span><span class="n">title</span><span class="p">),</span>
+                <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
+                <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - only GitHub's own refusal is caught</span>
+            <span class="n">retry</span> <span class="o">=</span> <span class="n">_retry_after_of</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">retry</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span>
+            <span class="k">return</span> <span class="n">SinkResult</span><span class="p">(</span>
+                <span class="n">ok</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">detail</span><span class="o">=</span><span class="s2">"GitHub refused the request as rate limited; retry shortly"</span><span class="p">,</span>
+                <span class="n">retry_after</span><span class="o">=</span><span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">retry</span><span class="p">),</span>
+            <span class="p">)</span>
         <span class="n">number</span> <span class="o">=</span> <span class="n">issue</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"number"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">SinkResult</span><span class="p">(</span>
             <span class="n">ok</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>

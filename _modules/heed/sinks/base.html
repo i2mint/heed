@@ -741,7 +741,12 @@ window.runMermaid = runMermaid;</script>
     <span class="n">ok</span><span class="p">:</span> <span class="nb">bool</span>
     <span class="n">external_ref</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># e.g. issue number, store key</span>
     <span class="n">url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># e.g. issue URL</span>
-    <span class="n">detail</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+    <span class="n">detail</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1">#: Set with ``ok=False`` when the sink took nothing *because it is over a limit it</span>
+    <span class="c1">#: keeps for its destination*: the seconds after which the same report may be</span>
+    <span class="c1">#: sent again. The ingest endpoint answers it as a retryable 503, not as a</span>
+    <span class="c1">#: lost report.</span>
+    <span class="n">retry_after</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
 
 
 

@@ -9,6 +9,7 @@ heed.sinks.github
    .. autosummary::
    
       DEFAULT_STATUS_LABELS
+      DEFAULT_MAX_CREATES_PER_MINUTE
       MAX_BOARD_PAGES
       DEFAULT_PUBLIC_LABEL
    
@@ -25,5 +26,6 @@ heed.sinks.github
    .. autosummary::
    
       CategoryTreatment
+      CreateThrottle
       GitHubIssuesSink
    
