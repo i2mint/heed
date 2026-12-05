@@ -1,4 +1,4 @@
-> built 2026-12-03 10:02 UTC from 6e669f1 (main) · heed-feedback 0.0.1. Details: build_info.json
+> built 2026-12-05 20:27 UTC from 3ac7ae4 (main) · heed-feedback 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -4370,7 +4370,7 @@ overrides them.
 
 # About this build
 
-This documentation was built on **2026-12-03 10:02 UTC** from commit <a href="https://github.com/i2mint/heed/commit/6e669f18be51b1659f3e17a8dd5282f89f28d5fd"><code>6e669f1</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 20:27 UTC** from commit <a href="https://github.com/i2mint/heed/commit/3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a"><code>3ac7ae4</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4379,7 +4379,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/heed/commit/6e669f18be51b1659f3e17a8dd5282f89f28d5fd"><code>6e669f18be51b1659f3e17a8dd5282f89f28d5fd</code></a> |
+| Commit              | <a href="https://github.com/i2mint/heed/commit/3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a"><code>3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -4390,15 +4390,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/heed</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47081746082">47081746082</a>          |
+| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47565314339">47565314339</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>6e669f18be51b1659f3e17a8dd5282f89f28d5fd</code> (in the history of the built commit) |
+| Event commit | <code>3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -4423,8 +4423,8 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout 6e669f18be51b1659f3e17a8dd5282f89f28d5fd
-pip install "epythet==0.2.25"
+git checkout 3ac7ae41d93dc4b3b7385ef3c02c51e9a75a094a
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
