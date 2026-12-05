@@ -51,7 +51,8 @@ Every knob is a keyword of `HeedConfig` and can also come from a `HEED_<NAME>` e
 | `origin_hard_limit_per_minute` | 6000 | Reports an origin may have admitted per window whatever the shares (must be at least the origin limit); `None` disables. |
 | `origin_fair_share_ipv6_prefix` | `56` | IPv6 clients share one fair share per prefix. |
 | `rate_limit_backend` | `"memory"` | `"memory"` (per process) or `"redis"` (shared). |
-| `rate_limit_max_keys` | 100 000 | Keys an in-memory limiter (or the Redis limiter's fallback) tracks before evicting the least recently seen. |
+| `rate_limit_max_keys` | 100 000 | Keys an in-memory limiter (or the Redis limiter's fallback) tracks before evicting the least recently seen. An evicted key starts over with a fresh share, so a flood of about this many distinct IP buckets resets everyone's fair share: it bounds memory, not abuse. Behind it stand the origin's hard limit and the sink's own limit below. |
+| `GitHubIssuesSink(max_creates_per_minute=60, max_creates_per_hour=400)` | 60 / 400 | GitHub's secondary limits on content creation (80 a minute, 500 an hour per account). Over either, the sink creates nothing and the endpoint answers `503` with `Retry-After`, so the widget can retry; `None` switches a window off. Counted per process: with several workers on one token, divide the limits among them. |
 | `redis_socket_timeout_seconds` | 0.5 | Connect/read timeout of the Redis limiter; past it the in-memory fallback decides. |
 | `redis_url` | `None` | Required for the Redis backend, e.g. `redis://localhost:6379/0`. |
 | `ipv6_rate_limit_prefix` | `64` | IPv6 clients share one per-IP bucket per prefix. |

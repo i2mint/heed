@@ -13,7 +13,9 @@ embed it in the body; base64 data-URIs do not render.
 
 from __future__ import annotations
 
+import math
 import re
+import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -23,6 +25,7 @@ from pydantic import TypeAdapter
 
 from heed.base import Category, Report, Status
 from heed.board import PublicItem
+from heed.security import InMemoryRateLimiter
 from heed.sinks.base import BaseSink, SinkResult
 
 # A callable that creates an issue and returns the GitHub API's issue dict.
@@ -73,6 +76,12 @@ DEFAULT_STATUS_LABELS: dict[str, Status] = {
     "wontfix": Status.declined,
 }
 
+#: GitHub's secondary limits on content creation are 80 requests a minute and 500 an
+#: hour per account (docs.github.com, "Rate limits for the REST API"). The sink stays
+#: under them with headroom, since the same token may be used elsewhere.
+DEFAULT_MAX_CREATES_PER_MINUTE = 60
+DEFAULT_MAX_CREATES_PER_HOUR = 400
+
 #: The most pages (of 100 issues) one board read will fetch.
 MAX_BOARD_PAGES = 10
 
@@ -103,8 +112,23 @@ class GitHubIssuesSink(BaseSink):
         public_label: str = DEFAULT_PUBLIC_LABEL,
         status_labels: Mapping[str, Status] | None = None,
         allowed_report_labels: Iterable[str] = (),
+        max_creates_per_minute: int | None = DEFAULT_MAX_CREATES_PER_MINUTE,
+        max_creates_per_hour: int | None = DEFAULT_MAX_CREATES_PER_HOUR,
+        clock: Callable[[], float] = time.monotonic,
     ):
         self._create_issue = create_issue
+        # What the destination can take is the sink's to know (the per-origin limits
+        # cap a site, not the account behind this token): over a limit the sink takes
+        # nothing and says when to retry. In-memory, so per process: with several
+        # workers sharing one token, divide the limits among them.
+        self._throttles = [
+            InMemoryRateLimiter(max_per_window=n, window_seconds=w, clock=clock)
+            for n, w in (
+                (max_creates_per_minute, 60.0),
+                (max_creates_per_hour, 3600.0),
+            )
+            if n is not None
+        ]
         self._allowed_report_labels = frozenset(_fold(x) for x in allowed_report_labels)
         self._screenshot_url = screenshot_url
         # ``label_map`` is the labels-only spelling and, as before, replaces the whole
@@ -136,7 +160,22 @@ class GitHubIssuesSink(BaseSink):
         """The treatment applied to reports of ``category``."""
         return self._treatments[Category(category)]
 
+    def _throttle_wait(self) -> float:
+        """Take one issue creation from every window: 0, or seconds until it is free."""
+        for limiter in self._throttles:
+            wait = limiter.acquire("create")
+            if wait > 0:
+                return wait
+        return 0.0
+
     def submit(self, report: Report) -> SinkResult:
+        wait = self._throttle_wait()
+        if wait > 0:
+            return SinkResult(
+                ok=False,
+                detail="over the GitHub issue-creation limit; retry shortly",
+                retry_after=math.ceil(wait),
+            )
         treatment = self.treatment(report.category)
         labels = list(treatment.labels) + [
             label
