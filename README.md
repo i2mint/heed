@@ -95,6 +95,26 @@ The backend serves the widget too, so a site adds one tag:
 
 Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, screenshots and their masking, pinning a build with SRI, events, theming and CSP notes: [`widget/README.md`](widget/README.md).
 
+## Feedback from inside a conversation (MCP connectors)
+
+A person using your MCP connector in Claude says "no, that's wrong" or "that's exactly it". Give the connector one more tool and that becomes a report, with the person's yes:
+
+```python
+from heed.connector import mk_feedback_tool, FEEDBACK_INSTRUCTIONS
+from py2mcp import mk_mcp_server
+
+feedback = mk_feedback_tool(server="my-connector", version="1.2.0")   # reports under ~/.local/share/heed/feedback/my-connector
+mcp = mk_mcp_server([*my_tools, feedback], instructions=MY_RULES + FEEDBACK_INSTRUCTIONS)
+```
+
+Or, from `'module:function'` refs, `"heed.connector:give_feedback"`, configured by `HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`, `HEED_FEEDBACK_DIR`, `HEED_FEEDBACK_CONSENT`, `HEED_FEEDBACK_OPERATOR`.
+
+- **Kinds:** `correction`, `problem`, `praise`, `idea`, `question`. A report is labelled `feedback:<kind>` and `via:assistant`.
+- **Consent per item:** by default the server asks the person itself through their client (MCP elicitation); a client that cannot ask, or a person who does not answer in time, gets a preview instead: the exact text and a `confirm` token, which a second call needs before anything is sent. `consent="none"` sends at once, for a deployment whose users agreed to it.
+- **Context, kept small:** a connector sees no conversation, only the calls made to it. The report carries the server and its version, the caller from the verified OAuth token, the transport session when there is one, and, if the server feeds a `RecentCalls` buffer from its usage logger (`py2mcp.usage.UsageLogger(RecentCalls(), include_args=False)` keeps nothing on disk), the last few tool calls (names and outcomes, never arguments). Text is masked (e-mail addresses, tokens) before the person sees it.
+- **Same pipeline as the widget:** the report goes through `process_submission` into any sink (files by default; `GitHubIssuesSink`, `CategorySink`), and the queue's triage and dedup (`heed.mcp`) apply.
+- **For a monitoring loop:** `heed-feedback scores REPORT_DIR` prints one score line per report (JSON lines: `name`, `value` -1/0/+1, `label`, `annotator_kind: HUMAN`, system, version, tool, a keyed hash of the caller), never the text.
+
 ## Review pages: media with a comment thread under it
 
 Publish a video, audio takes or images and get a link; whoever has it watches, reads the comments and adds their own (a name per comment, optionally pinned to a moment in the media), without an account:
