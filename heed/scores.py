@@ -162,7 +162,11 @@ def stored_reports(store: Mapping[str, str]) -> Iterator[Report]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """``heed-feedback scores DIR [--salt S] [--all]``: score lines as JSON lines."""
+    """``heed-feedback scores DIR [--salt-file F] [--all]``: score lines as JSON lines.
+
+    The key comes from ``$HEED_SCORES_SALT`` or a file, never the command line (it
+    would land in shell history and the process list).
+    """
     from heed.storage import make_report_store
 
     parser = argparse.ArgumentParser(
@@ -172,16 +176,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("rootdir", help="a report directory")
     parser.add_argument(
-        "--salt", default=None, help=f"key for the hashes (default ${SALT_ENV})"
+        "--salt-file", default=None, help=f"file holding the key (default ${SALT_ENV})"
     )
     parser.add_argument(
         "--all", action="store_true", help="also widget reports (value null)"
     )
     args = parser.parse_args(argv)
     store = make_report_store(args.rootdir)
-    lines = score_lines(
-        stored_reports(store), salt=args.salt, assistant_only=not args.all
-    )
+    salt = None
+    if args.salt_file:
+        with open(args.salt_file, encoding="utf-8") as f:
+            salt = f.read().strip()
+    lines = score_lines(stored_reports(store), salt=salt, assistant_only=not args.all)
     for line in lines:
         sys.stdout.write(json.dumps(line, ensure_ascii=False) + "\n")
     return 0

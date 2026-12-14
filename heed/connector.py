@@ -67,6 +67,8 @@ Feedback becomes score lines for a monitoring loop with :func:`heed.scores.score
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -340,6 +342,7 @@ class _FeedbackDesk:
         elicit_timeout_s: float = DEFAULT_ELICIT_TIMEOUT_S,
         include_caller: Optional[bool] = None,
         retention_days: Optional[float] = DEFAULT_RETENTION_DAYS,
+        destination: Optional[str] = None,
     ):
         if consent not in CONSENT_MODES:
             raise ValueError(f"consent must be one of {CONSENT_MODES}, got {consent!r}")
@@ -349,6 +352,8 @@ class _FeedbackDesk:
         self.consent = consent
         self.recent_calls, self.caller, self.redactor = recent_calls, caller, redactor
         self.operator = operator
+        self.destination = destination or _destination_of(sink)
+        self._key = secrets.token_bytes(16)  # tags callers in memory, never stored raw
         self.ttl_s, self.clock = ttl_s, clock
         self.max_pending, self.max_pending_per_caller = (
             max_pending,
@@ -432,8 +437,8 @@ class _FeedbackDesk:
             "title": title,
             "body": body,
             "caller": stored_caller,
-            "requested_by": caller,  # who may confirm; never stored with the report
-            "sent_as": _sent_as(stored_caller, session, self.server),
+            "requested_by": self._tag(caller),  # a keyed hash: caps and rate limits
+            "sent_as": _sent_as(stored_caller, session, self.server, self.destination),
             "context": {k: v for k, v in context.items() if v},
         }
         self._submission(item, consent="preview")  # refused now, not after the yes
@@ -449,10 +454,15 @@ class _FeedbackDesk:
 
     # -- the three outcomes -------------------------------------------------------
 
-    def preview(self, item: dict, *, token: Optional[str] = None) -> dict:
+    def preview(
+        self, item: dict, *, token: Optional[str] = None, caller: Optional[str] = None
+    ) -> dict:
         self._expire()
         token = token or secrets.token_urlsafe(16)
-        self._pending[token] = json.dumps({"at": self.clock(), "item": item})
+        owner = _owner_tag(token, caller)
+        self._pending[token] = json.dumps(
+            {"at": self.clock(), "owner": owner, "item": item}
+        )
         self._cap_pending(item.get("requested_by"))
         return {
             "status": "preview",
@@ -466,7 +476,8 @@ class _FeedbackDesk:
             "next": (
                 f"Nothing was sent. Show the person the title, the text and the "
                 f"'sent as' line above exactly as written, say it goes to "
-                f"{self.operator}, and ask whether to send it. Only after a clear "
+                f"{self.operator} and will be {self.destination}, and ask whether "
+                f"to send it. Only after a clear "
                 f"yes, call give_feedback again with confirm='{token}' (other "
                 f"arguments are then ignored). If they want changes, call "
                 f"give_feedback again without confirm to get a new preview."
@@ -479,9 +490,9 @@ class _FeedbackDesk:
         raw = self._pending.get(token)
         if raw is None:
             return None
-        item = json.loads(raw)["item"]
-        owner = item.get("requested_by")
-        if owner and caller and owner != caller:  # someone else's preview
+        entry = json.loads(raw)
+        owner, item = entry.get("owner"), entry["item"]
+        if owner and caller and owner != _owner_tag(token, caller):  # not theirs
             return None
         try:
             del self._pending[token]
@@ -523,6 +534,12 @@ class _FeedbackDesk:
 
     # -- housekeeping -------------------------------------------------------------
 
+    def _tag(self, caller: Optional[str]) -> Optional[str]:
+        """A keyed hash of ``caller`` for in-process bookkeeping (``None`` for none)."""
+        if not caller:
+            return None
+        return hmac.new(self._key, caller.encode(), hashlib.sha256).hexdigest()[:24]
+
     def _entries(self) -> list[tuple[str, float, Optional[str]]]:
         out = []
         for token in list(self._pending):
@@ -555,6 +572,10 @@ class _FeedbackDesk:
             return None
         count, window_s = self.rate_limit
         now, key = self.clock(), caller or ""
+        for other in [
+            k for k, d in self._sent_at.items() if d and d[-1] < now - window_s
+        ]:
+            del self._sent_at[other]  # nothing recent: forget the caller
         sent = self._sent_at.setdefault(key, deque())
         while sent and sent[0] < now - window_s:
             sent.popleft()
@@ -598,7 +619,7 @@ class _FeedbackDesk:
                 }
             answer = self.send(item, consent="preview")
             if not answer["sent"]:  # keep it, so a retry needs no new preview
-                self.preview(item, token=str(confirm))
+                self.preview(item, token=str(confirm), caller=self.caller())
                 answer["confirm"] = str(confirm)
             return answer
         try:
@@ -619,7 +640,8 @@ class _FeedbackDesk:
                     "sent": False,
                     "note": "The person chose not to send it. Nothing was sent.",
                 }
-        return self.preview(item)  # preview mode, or no elicitation in this client
+        # preview mode, or no elicitation in this client
+        return self.preview(item, caller=self.caller())
 
 
 class _Labelled:
@@ -703,10 +725,33 @@ async def _elicit(
     return getattr(result, "action", None)
 
 
-def _sent_as(caller: Optional[str], session: Optional[str], server: str) -> str:
+def _sent_as(
+    caller: Optional[str], session: Optional[str], server: str, destination: str
+) -> str:
     who = f"your sign-in name ({caller})" if caller else "no name"
     tail = ", a technical session id" if session else ""
-    return f"Sent with {who}, the connector's name ({server}) and version{tail}."
+    return (
+        f"Sent with {who}, the connector's name ({server}) and version{tail}; "
+        f"it will be {destination}."
+    )
+
+
+def _destination_of(sink: Optional[Sink]) -> str:
+    """How the preview says where a report ends up, from the sink's kind."""
+    if sink is None or isinstance(sink, StoreSink):
+        return "kept in a private store"
+    if type(sink).__name__ == "GitHubIssuesSink":
+        return (
+            "posted as a GitHub issue, readable by anyone if the repository is public"
+        )
+    return "passed to the system this connector's operator chose"
+
+
+def _owner_tag(token: str, caller: Optional[str]) -> Optional[str]:
+    """Who may confirm a preview, keyed by its own token: not readable without it."""
+    if not caller:
+        return None
+    return hmac.new(token.encode(), caller.encode(), hashlib.sha256).hexdigest()
 
 
 def _reports(store: Mapping[str, str]) -> Iterator[tuple[str, Report]]:
@@ -846,6 +891,7 @@ def mk_feedback_tool(
     elicit_timeout_s: float = DEFAULT_ELICIT_TIMEOUT_S,
     include_caller: Optional[bool] = None,
     retention_days: Optional[float] = DEFAULT_RETENTION_DAYS,
+    destination: Optional[str] = None,
 ):
     """A ``give_feedback`` tool for an MCP server, as an async function.
 
@@ -868,7 +914,9 @@ def mk_feedback_tool(
         pending: where previews wait for their yes (token -> JSON). Default: this
             process's memory. With several workers or replicas, pass a store they
             share (a ``dol`` store on a shared folder, redis), or a confirm that
-            lands on another worker finds nothing.
+            lands on another worker finds nothing. It holds the draft text (and
+            the caller's name when ``include_caller``) for up to ``ttl_s``: keep
+            it private (a folder only the server can read).
         clock: time source (tests).
         submit: the pipeline (default :func:`heed.pipeline.process_submission`).
         pipeline_options: more keywords for the pipeline: ``moderator``,
@@ -884,6 +932,10 @@ def mk_feedback_tool(
             named feedback is not wanted, e.g. a client's staff, unless they were told.
         retention_days: delete reports older than this from the default store at each
             send (``None`` keeps them; a sink you pass keeps its own policy).
+        destination: how the preview says where the report ends up. Default from
+            the sink: "kept in a private store", or, for ``GitHubIssuesSink``,
+            "posted as a GitHub issue, readable by anyone if the repository is
+            public".
 
     Use :func:`feedback_instructions` with the same ``consent`` for the server's
     instructions.
@@ -906,6 +958,7 @@ def mk_feedback_tool(
         elicit_timeout_s=elicit_timeout_s,
         include_caller=include_caller,
         retention_days=retention_days,
+        destination=destination,
     )
     tool = _make_tool(lambda: desk, name=name, consent=consent)
     tool.desk = desk  # for tests and for a host that wants the pending count

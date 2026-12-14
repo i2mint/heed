@@ -224,7 +224,9 @@ def test_score_lines_from_stored_feedback(tmp_path, capsys):
     assert lines[0]["label"] == "correction" and lines[0]["annotator_kind"] == "HUMAN"
     assert lines[0]["capture"] == "explicit"
     assert lines[0]["caller"] and "ana" not in json.dumps(lines)
-    assert scores_main([str(tmp_path), "--salt", "k"]) == 0
+    key = tmp_path.parent / "salt.txt"
+    key.write_text("k\n")
+    assert scores_main([str(tmp_path), "--salt-file", str(key)]) == 0
     printed = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
     assert [p["report_id"] for p in printed] == [line["report_id"] for line in lines]
 
@@ -508,3 +510,32 @@ def test_heed_submodules_still_resolve_as_attributes():
     assert heed.sinks.store.StoreSink is StoreSink
     with pytest.raises(AttributeError):
         heed.no_such_thing
+
+
+def test_the_preview_says_where_the_report_goes():
+    class GitHubIssuesSink:  # stands in for heed.sinks.github's, by name
+        def submit(self, report):
+            return SinkResult(ok=True)
+
+    public = mk_feedback_tool(GitHubIssuesSink(), server="demo", consent="preview")
+    preview = run(public(kind="idea", summary="x"))
+    assert "GitHub issue" in preview["will_send"]["sent_as"]
+    assert "GitHub issue" in preview["next"]
+    private = mk_feedback_tool(StoreSink({}), server="demo", consent="preview")
+    assert "private store" in run(private(kind="idea", summary="x"))["next"]
+
+
+def test_no_raw_caller_is_kept_in_pending_or_rate_memory():
+    pending = {}
+    tool = mk_feedback_tool(
+        StoreSink({}),
+        server="demo",
+        consent="preview",
+        pending=pending,
+        caller=lambda: "ana@x.org",
+        include_caller=False,
+    )
+    preview = run(tool(kind="idea", summary="x"))
+    assert "ana@x.org" not in json.dumps(pending)
+    assert run(tool(confirm=preview["confirm"]))["status"] == "sent"
+    assert "ana@x.org" not in repr(tool.desk._sent_at)
