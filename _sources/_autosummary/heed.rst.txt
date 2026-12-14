@@ -53,6 +53,13 @@
       triage
       find_duplicates
       mark_duplicate
+      mk_feedback_tool
+      give_feedback
+      feedback_instructions
+      reports_of
+      forget
+      prune
+      score_lines
    
    .. rubric:: Classes
 
@@ -89,6 +96,7 @@
       Triage
       Severity
       FeedbackQueue
+      RecentCalls
    
 .. rubric:: Modules
 
@@ -99,15 +107,18 @@
    base
    board
    config
+   connector
    dedup
    images
    ingest
    mcp
+   pipeline
    queue
    redact
    review
    review_access
    routing
+   scores
    security
    serving
    sinks

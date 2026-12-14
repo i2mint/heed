@@ -1,4 +1,4 @@
-> built 2026-12-05 23:53 UTC from e887b25 (main) · heed-feedback 0.0.1. Details: build_info.json
+> built 2026-12-14 16:48 UTC from cc653c3 (main) · heed-feedback 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -100,6 +100,29 @@ The backend serves the widget too, so a site adds one tag:
 ```
 
 Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, screenshots and their masking, pinning a build with SRI, events, theming and CSP notes: [`widget/README.md`]().
+
+## Feedback from inside a conversation (MCP connectors)
+
+A person using your MCP connector in Claude says “no, that’s wrong” or “that’s exactly it”. Give the connector one more tool and that becomes a report, with the person’s yes (`pip install heed-feedback[mcp]`):
+
+```python
+from heed.connector import mk_feedback_tool, feedback_instructions
+from py2mcp import mk_mcp_server
+
+feedback = mk_feedback_tool(server="my-connector", version="1.2.0")   # reports under ~/.local/share/heed/feedback/my-connector
+mcp = mk_mcp_server([*my_tools, feedback], instructions=MY_RULES + feedback_instructions())
+```
+
+Or, from `'module:function'` refs, `"heed.connector:give_feedback"`, configured by `HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`, `HEED_FEEDBACK_DIR`, `HEED_FEEDBACK_CONSENT`, `HEED_FEEDBACK_OPERATOR`, `HEED_FEEDBACK_INCLUDE_CALLER`, `HEED_FEEDBACK_RETENTION_DAYS`.
+
+- **Kinds:** `correction`, `problem`, `praise`, `idea`, `question`. A report is labelled `feedback:<kind>` and `via:assistant` (with `GitHubIssuesSink`, list them in `allowed_report_labels`, or the tracker drops them).
+- **Consent per item:** by default the server asks the person itself through their client (MCP elicitation); a client that cannot ask, or a person who does not answer in time, gets a preview instead: the exact text, the name it is sent under, and a `confirm` token, which a second call needs before anything is sent. `consent="none"` sends at once, only what the person asked to pass on; the tool’s description and `feedback_instructions("none")` then say so. A preview’s yes is the assistant’s report of the person’s answer, and the stored text says which kind of yes it got. Previews wait in this process’s memory: with several workers or replicas, pass `pending=` a store they share.
+- **Context, kept small:** a connector sees no conversation, only the calls made to it. The report carries the server and its version, the caller from the verified OAuth token (by default only into a store of your own: a sink you pass, such as an issue tracker, gets no name unless `include_caller=True`), the transport session when there is one, and, if the server feeds a `RecentCalls` buffer from its usage logger (`py2mcp.usage.UsageLogger(RecentCalls(), include_args=False)` keeps nothing on disk), the last few tool calls (names and outcomes, never arguments). Text is masked (e-mail addresses, tokens) before the person sees it.
+- **Same pipeline as the widget:** the report goes through `heed.pipeline.process_submission` into any sink (files by default; `GitHubIssuesSink`, `CategorySink`), with your moderator if you pass `pipeline_options={"moderator": ..., "holding_sink": ...}`, and the queue’s triage and dedup (`heed.mcp`) apply. One caller may send 30 items an hour (`rate_limit=`). Assistant-written text is quoted in the body, so it cannot pose as the report’s own fields.
+- **Retention, access, erasure:** the default store deletes reports older than `retention_days` (365) at each send; `reports_of(store, caller)` and `forget(store, caller)` answer a person’s access and erasure requests. A sink you pass (an issue tracker) keeps its own policy, and `forget`/`reports_of` cannot reach it: with `GitHubIssuesSink` on a public repository the person’s words are published, and the preview says so (`destination=` sets that wording).
+- **For a monitoring loop:** `HEED_SCORES_SALT=<secret> heed-feedback scores REPORT_DIR` prints one score line per report (JSON lines: `name`, `value` -1/0/+1, `label`, `annotator_kind: HUMAN`, system, version, tool, keyed hashes of the caller and session), never the text. The salt is required: an unkeyed hash of an e-mail is reversible by anyone with a list of names, and whoever holds the key can still re-identify people (pseudonymous, not anonymous).
+
+**Before you deploy** (facts, not legal advice). These reports hold a person’s name (their sign-in e-mail) and their words, so the GDPR applies. The organisation whose people use the connector, which decides why feedback is collected, is the controller. Whoever hosts it for them is usually their processor, under a data processing agreement, and becomes a controller for any use of its own, such as improving a product across clients, so keep that to aggregates. The controller needs a line in its record of processing, a short notice the users see before they use the tool, a retention period, and a way to answer access and erasure requests (above). The person’s yes on each item is a safeguard, not the legal basis: at work consent is rarely freely given, so the basis is usually legitimate interest, and the dialog is best not called “consent”. A note a person writes and chooses to send is, on the better reading, not monitoring; a per-person trail of tool calls, or full conversation logs joined to a person, can be, and in France that needs the works council (CSE) consulted and staff informed before it starts. Where named feedback is not needed, set `include_caller=False`.
 
 ## Review pages: media with a comment thread under it
 
@@ -432,6 +455,267 @@ optional knob (e.g. `HEED_ORIGIN_RATE_LIMIT_PER_MINUTE=none`).
   [`HeedConfig`](_autosummary/heed.config.html.md#heed.config.HeedConfig)
 
 
+# _autosummary/heed.connector.html.md
+
+# heed.connector
+
+Feedback from inside an assistant conversation: one tool any MCP connector adds.
+
+A person using a connector in Claude (claude.ai, Claude Desktop, Claude Code) says
+“wait, that’s not right”, or “that’s exactly what I needed”. The assistant calls
+`give_feedback`; the person sees the exact text that would be sent, and the name it
+is sent under, and says yes or no; on yes it becomes a heed [`Report`](_autosummary/heed.base.html.md#heed.base.Report),
+through the same pipeline as a widget report
+([`heed.pipeline.process_submission()`](_autosummary/heed.pipeline.html.md#heed.pipeline.process_submission): validation, then your moderator if you pass
+one in `pipeline_options`, then the sink). Each caller may send `rate_limit` items
+an hour (per process).
+
+Add it to a py2mcp / FastMCP server in one line:
+
+```default
+from heed.connector import mk_feedback_tool, feedback_instructions
+tools = [*my_tools, mk_feedback_tool(server="my-connector", version="1.2.0")]
+mcp = mk_mcp_server(tools, instructions=MY_RULES + feedback_instructions())
+```
+
+or, from `'module:function'` refs, `"heed.connector:give_feedback"` (configured by
+`HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_DIR`, `HEED_FEEDBACK_CONSENT`).
+
+**Consent, per item** (`consent=`):
+
+- `"elicit"` (default): the server asks the person itself (MCP elicitation), so the
+  yes comes from the client’s own dialog, not from the assistant. This works over a
+  connection that still lets the server send requests (protocols before 2026-07-28).
+  On 2026-07-28 connections, the only ones where claude.ai shows such forms, asking
+  needs the input-required pattern (the tool returns a request and is called again),
+  which this module does not do yet (heed#109). There, as with a client that cannot
+  ask or a person who does not answer within `elicit_timeout_s`, the tool falls
+  back to `"preview"`. Nothing is ever sent without a yes.
+- `"preview"` (works in every client): the first call returns the exact text and a
+  `confirm` token and sends nothing; the assistant shows the text and asks; a second
+  call with that token sends what was shown, and only that (the pending item is kept
+  server-side, so the text cannot change between the yes and the send). The yes is the
+  assistant’s report of the person’s answer: weaker than `"elicit"`.
+- `"none"`: sends at once. Only for a deployment whose users agreed to it.
+
+**Context, kept small on purpose.** A connector never sees the conversation: only the
+calls made to it. The report carries the server, its version, the MCP session (when the
+transport has one: claude.ai sends no conversation id, and its old transport session
+was shared across a person’s chats, so treat it as a hint), the caller from the
+verified OAuth token (the one reliable identity), and, when the server
+feeds a [`RecentCalls`](_autosummary/heed.connector.html.md#heed.connector.RecentCalls) buffer from its usage logger, the last few tool calls of
+that session or caller (tool name, outcome, latency, never arguments or results). The
+person’s own words are included only as the assistant quotes them in `user_words`,
+and are shown in the preview like everything else. Text is masked with
+[`heed.redact.redact_text()`](_autosummary/heed.redact.html.md#heed.redact.redact_text) (e-mail addresses, tokens) *before* the preview. The
+preview also says whose name it is sent under (`include_caller=False` attaches none)
+and that a technical session id goes with it; nothing else is stored.
+
+**Retention.** Reports in the default store older than `retention_days` (365 by
+default) are deleted at each send; [`reports_of()`](_autosummary/heed.connector.html.md#heed.connector.reports_of) and [`forget()`](_autosummary/heed.connector.html.md#heed.connector.forget) find and delete
+one person’s reports (access and erasure requests). A deploying operator is the
+controller of this data: see the README’s “Before you deploy”.
+
+Feedback becomes score lines for a monitoring loop with [`heed.scores.score_lines()`](_autosummary/heed.scores.html.md#heed.scores.score_lines).
+
+```pycon
+>>> import asyncio
+>>> store = {}
+>>> tool = mk_feedback_tool(StoreSink(store), server="demo", consent="preview")
+>>> preview = asyncio.run(tool(kind="correction", summary="Wrong page count",
+...     what_happened="Said the report has 12 pages", expected="It has 15"))
+>>> preview["status"], len(store)
+('preview', 0)
+>>> sent = asyncio.run(tool(confirm=preview["confirm"]))
+>>> sent["status"], len(store)
+('sent', 1)
+```
+
+### Module Attributes
+
+| [`KINDS`](_autosummary/heed.connector.html.md#heed.connector.KINDS)                               | kind -> (heed category, score value).                                                                                                                                                                                                                                                                |
+|--------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`FEEDBACK_INSTRUCTIONS`](_autosummary/heed.connector.html.md#heed.connector.FEEDBACK_INSTRUCTIONS)               | The instructions for the default consent mode (`"elicit"`).                                                                                                                                                                                                                                          |
+| [`RECENT_CALLS`](_autosummary/heed.connector.html.md#heed.connector.RECENT_CALLS)                        | a server feeds it from its usage logger.                                                                                                                                                                                                                                                             |
+| [`give_feedback`](_autosummary/heed.connector.html.md#heed.connector.give_feedback)([kind, summary, ...]) | The tool for `'module:function'` refs (`"heed.connector:give_feedback"`), configured from the environment (`HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`, `HEED_FEEDBACK_CONSENT`, `HEED_FEEDBACK_OPERATOR`, `HEED_FEEDBACK_DIR`, `HEED_FEEDBACK_INCLUDE_CALLER`, `HEED_FEEDBACK_RETENTION_DAYS`). |
+
+### Functions
+
+| [`default_feedback_dir`](_autosummary/heed.connector.html.md#heed.connector.default_feedback_dir)(server)                    | Where reports go by default: `$XDG_DATA_HOME/heed/feedback/<server>`.                                                                                                                                                                                                                                |
+|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`feedback_instructions`](_autosummary/heed.connector.html.md#heed.connector.feedback_instructions)([consent])                | Lines for the connector's `instructions`: when to offer the tool, and how.                                                                                                                                                                                                                           |
+| [`forget`](_autosummary/heed.connector.html.md#heed.connector.forget)(store, caller)                           | Delete every report filed under `caller` (an erasure request); the count.                                                                                                                                                                                                                            |
+| [`give_feedback`](_autosummary/heed.connector.html.md#heed.connector.give_feedback)([kind, summary, ...])             | The tool for `'module:function'` refs (`"heed.connector:give_feedback"`), configured from the environment (`HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`, `HEED_FEEDBACK_CONSENT`, `HEED_FEEDBACK_OPERATOR`, `HEED_FEEDBACK_DIR`, `HEED_FEEDBACK_INCLUDE_CALLER`, `HEED_FEEDBACK_RETENTION_DAYS`). |
+| [`mk_feedback_tool`](_autosummary/heed.connector.html.md#heed.connector.mk_feedback_tool)([sink, version, consent, ...]) | A `give_feedback` tool for an MCP server, as an async function.                                                                                                                                                                                                                                      |
+| [`prune`](_autosummary/heed.connector.html.md#heed.connector.prune)(store, \*, older_than_days[, now])        | Delete reports created more than `older_than_days` ago; the count.                                                                                                                                                                                                                                   |
+| [`reports_of`](_autosummary/heed.connector.html.md#heed.connector.reports_of)(store, caller)                       | Every report filed under `caller` (an access request), as JSON-ready dicts.                                                                                                                                                                                                                          |
+
+### Classes
+
+| [`Context`](_autosummary/heed.connector.html.md#heed.connector.Context)()                            | Stand-in so the tool can be called as a plain function without fastmcp.   |
+|---------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [`RecentCalls`](_autosummary/heed.connector.html.md#heed.connector.RecentCalls)(\*[, per_key, max_keys]) | The last tool calls per MCP session and per caller, in memory only.       |
+
+### *class* heed.connector.Context
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Stand-in so the tool can be called as a plain function without fastmcp.
+
+### heed.connector.FEEDBACK_INSTRUCTIONS *= '\\n\\n\*\*Feedback.\*\* When the person says an answer is wrong ("no, that\\'s not right", "that\\'s not what I asked"), that something failed, or that something was exactly right, offer to pass it on with \`give_feedback\`: kind \`correction\`, \`problem\`, \`praise\`, \`idea\` or \`question\`. Write what happened and what was expected in plain words; put the person\\'s own words in \`user_words\` only if they agree to share them; never include client names, personal details or document content they did not ask to share. Nothing is sent without the person\\'s yes: their app may ask them directly; otherwise the call returns a preview: show the person the exact text and the line saying who it is sent as, and ask. Call again with the \`confirm\` token only after a clear yes.'*
+
+The instructions for the default consent mode (`"elicit"`).
+
+### heed.connector.KINDS *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Category](_autosummary/heed.base.html.md#heed.base.Category), [int](https://docs.python.org/3/builtins/functions.html#int)]]* *= {'correction': (Category.bug, -1), 'idea': (Category.feature, 0), 'praise': (Category.other, 1), 'problem': (Category.bug, -1), 'question': (Category.question, 0)}*
+
+kind -> (heed category, score value). The value is what a monitoring loop counts:
+-1 something was wrong, +1 something was right, 0 an idea or a question.
+
+### heed.connector.RECENT_CALLS *= <heed.connector.RecentCalls object>*
+
+a server feeds it from its usage logger.
+
+* **Type:**
+  The calls the default tool attaches
+
+### *class* heed.connector.RecentCalls(, per_key=20, max_keys=1000)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The last tool calls per MCP session and per caller, in memory only.
+
+A sink for `py2mcp.usage.UsageLogger` records (any callable taking a dict).
+Keeps the tool name, outcome, latency and counts; never arguments, results or
+error text. `UsageLogger(RecentCalls(), name=..., include_args=False)` writes
+nothing to disk at all; to keep a usage log too, give the logger a sink that calls
+both. (extraction candidate: py2mcp, beside `usage.py`.)
+
+```pycon
+>>> recent = RecentCalls(per_key=2)
+>>> for tool in ("a", "b", "c"):
+...     recent({"event": "tool_call", "session": "s1", "tool": tool,
+...             "args": {"secret": 1}, "outcome": "ok"})
+>>> [c["tool"] for c in recent.recent(session="s1")]
+['b', 'c']
+>>> "args" in recent.recent(session="s1")[0]
+False
+```
+
+#### recent(, session=None, caller=None, limit=8, exclude=())
+
+The last `limit` calls of `session` (else `caller`), oldest first.
+
+Each call carries `"by"`: `"session"` or `"caller"`, the key it was
+found under (calls found by caller may come from another conversation).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### heed.connector.default_feedback_dir(server)
+
+Where reports go by default: `$XDG_DATA_HOME/heed/feedback/<server>`.
+
+A package data directory, never the current directory or an app folder.
+
+```pycon
+>>> str(default_feedback_dir("demo")).endswith("heed/feedback/demo")
+True
+```
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### heed.connector.feedback_instructions(consent='elicit')
+
+Lines for the connector’s `instructions`: when to offer the tool, and how.
+
+The wording follows the consent mode, so the assistant never tells the person
+something the server does not do.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### heed.connector.forget(store, caller)
+
+Delete every report filed under `caller` (an erasure request); the count.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+### *async* heed.connector.give_feedback(kind='correction', summary='', what_happened='', expected='', user_words='', about_tool='', rating=0, capture='explicit', confirm='', ctx=None)
+
+The tool for `'module:function'` refs (`"heed.connector:give_feedback"`),
+configured from the environment (`HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`,
+`HEED_FEEDBACK_CONSENT`, `HEED_FEEDBACK_OPERATOR`, `HEED_FEEDBACK_DIR`,
+`HEED_FEEDBACK_INCLUDE_CALLER`, `HEED_FEEDBACK_RETENTION_DAYS`).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### heed.connector.mk_feedback_tool(sink=None, \*, server, version='', consent='elicit', recent_calls=None, caller=<function \_token_caller>, redactor=<function redact_text>, operator='the team that maintains this connector', name='give_feedback', ttl_s=1800, pending=None, clock=<built-in function time>, submit=None, pipeline_options=None, rate_limit=(30, 3600.0), elicit_timeout_s=120.0, include_caller=None, retention_days=365, destination=None)
+
+A `give_feedback` tool for an MCP server, as an async function.
+
+* **Parameters:**
+  * **sink** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Sink`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.Sink)]) – where reports go (any heed sink: `StoreSink`, `GitHubIssuesSink`,
+    `CategorySink`). Default: report files under
+    [`default_feedback_dir()`](_autosummary/heed.connector.html.md#heed.connector.default_feedback_dir) (or `$HEED_FEEDBACK_DIR`), created on the
+    first send.
+  * **server** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the connector’s name, stamped on every report.
+  * **version** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the connector’s version, stamped on every report.
+  * **consent** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"elicit"` (default), `"preview"` or `"none"` (see the module).
+  * **recent_calls** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`RecentCalls`](_autosummary/heed.connector.html.md#heed.connector.RecentCalls)]) – a [`RecentCalls`](_autosummary/heed.connector.html.md#heed.connector.RecentCalls) the server’s usage logger feeds; its last
+    calls for the session or caller are attached (names and outcomes only).
+  * **caller** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – who is calling; default the verified OAuth token’s e-mail or subject.
+  * **redactor** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – masks text before the preview (default
+    [`heed.redact.redact_text()`](_autosummary/heed.redact.html.md#heed.redact.redact_text)).
+  * **operator** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – how the preview names who receives the feedback.
+  * **name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the tool’s name.
+  * **ttl_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – how long a preview waits for its yes.
+  * **pending** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – where previews wait for their yes (token -> JSON). Default: this
+    process’s memory. With several workers or replicas, pass a store they
+    share (a `dol` store on a shared folder, redis), or a confirm that
+    lands on another worker finds nothing. It holds the draft text (and
+    the caller’s name when `include_caller`) for up to `ttl_s`: keep
+    it private (a folder only the server can read).
+  * **clock** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`float`](https://docs.python.org/3/builtins/functions.html#float)]) – time source (tests).
+  * **submit** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]) – the pipeline (default [`heed.pipeline.process_submission()`](_autosummary/heed.pipeline.html.md#heed.pipeline.process_submission)).
+  * **pipeline_options** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]) – more keywords for the pipeline: `moderator`,
+    `holding_sink`, `config` (see [`heed.pipeline.process_submission()`](_autosummary/heed.pipeline.html.md#heed.pipeline.process_submission)).
+  * **rate_limit** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]) – `(items, seconds)` one caller may send (per process), or
+    `None`.
+  * **elicit_timeout_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – how long to wait for the person’s answer to the client’s
+    dialog before falling back to a preview.
+  * **include_caller** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool)]) – store the caller’s sign-in name with each report (the
+    preview says so). Default: only in a [`StoreSink`](_autosummary/heed.sinks.store.html.md#heed.sinks.store.StoreSink)
+    (a private store); a sink you pass that may be read more widely (an
+    issue tracker) gets no name unless you say `True`. Turn it off where
+    named feedback is not wanted, e.g. a client’s staff, unless they were told.
+  * **retention_days** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]) – delete reports older than this from the default store at each
+    send (`None` keeps them; a sink you pass keeps its own policy).
+  * **destination** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – how the preview says where the report ends up. Default from
+    the sink: “kept in a private store”, or, for `GitHubIssuesSink`,
+    “posted as a GitHub issue, readable by anyone if the repository is
+    public”.
+
+Use [`feedback_instructions()`](_autosummary/heed.connector.html.md#heed.connector.feedback_instructions) with the same `consent` for the server’s
+instructions.
+
+### heed.connector.prune(store, , older_than_days, now=None)
+
+Delete reports created more than `older_than_days` ago; the count.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+### heed.connector.reports_of(store, caller)
+
+Every report filed under `caller` (an access request), as JSON-ready dicts.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+
 # _autosummary/heed.dedup.html.md
 
 # heed.dedup
@@ -579,6 +863,15 @@ Public API (Phase 1):
     find_duplicates, mark_duplicate (retrieval + optional confirmation;
     marking is explicit, never a silent merge); FeedbackQueue (list / get /
     triage / dedup / create / close; `heed.mcp` serves it over MCP)
+  <br/>
+  Assistant mk_feedback_tool, give_feedback, RecentCalls, FEEDBACK_INSTRUCTIONS,
+  : feedback_instructions, reports_of, forget, prune
+    (feedback from inside a conversation: a tool any FastMCP / py2mcp
+    connector adds, with consent per item, see `heed.connector`);
+    score_lines (feedback as score lines for a monitoring loop)
+
+Names are imported on first use (PEP 562), so `import heed.connector` or
+`import heed.base` does not load the web server stack.
 
 ### Example
 
@@ -594,52 +887,59 @@ True
 
 ### Functions
 
-| [`make_attachment_app`](_autosummary/heed.html.md#heed.make_attachment_app)(attachment_store, ...)         | A standalone app serving only the attachment route (no docs, no OpenAPI): run it on the dedicated attachment origin.                                         |
-|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`make_attachment_router`](_autosummary/heed.html.md#heed.make_attachment_router)(attachment_store, \*)       | A router serving `GET {path}/{ref}` from `attachment_store`, read-only.                                                                                      |
-| [`make_widget_router`](_autosummary/heed.html.md#heed.make_widget_router)(\*[, asset_dir])                | A router serving the built widget at `GET /widget/{name}`.                                                                                                   |
-| [`widget_contract`](_autosummary/heed.html.md#heed.widget_contract)([config])                          | What the widget sends and the limits it must respect (from heed's SSOT).                                                                                     |
-| [`screenshot_url_resolver`](_autosummary/heed.html.md#heed.screenshot_url_resolver)(base_url, signer, \*)      | A `GitHubIssuesSink(screenshot_url=...)` callable: the report's first image attachment as a (signed) URL under `base_url`, or None.                          |
-| [`new_report_id`](_autosummary/heed.html.md#heed.new_report_id)()                                    | Return a fresh opaque report id (uuid4 hex).                                                                                                                 |
-| [`github_sink_from_token`](_autosummary/heed.html.md#heed.github_sink_from_token)(repo, token, \*\*kwargs)    | Build a GitHubIssuesSink that creates issues in `repo` ('owner/name').                                                                                       |
-| [`roadmap`](_autosummary/heed.html.md#heed.roadmap)(items)                                     | Items still to come, started first; most-voted first within each stage.                                                                                      |
-| [`changelog`](_autosummary/heed.html.md#heed.changelog)(items)                                   | Shipped items, newest first (undated ones last).                                                                                                             |
-| [`process_submission`](_autosummary/heed.html.md#heed.process_submission)(submission, sink, \*[, ...])    | Enrich `submission` into a Report, store any screenshot, and route to `sink`.                                                                                |
-| [`make_router`](_autosummary/heed.html.md#heed.make_router)(sink, \*[, config, ...])               | Build a FastAPI APIRouter exposing `POST /report` (and its CORS preflight).                                                                                  |
-| [`make_app`](_autosummary/heed.html.md#heed.make_app)(sink, \*[, config, ...])                  | A standalone FastAPI app serving the heed router under `prefix`.                                                                                             |
-| [`make_rate_limiter`](_autosummary/heed.html.md#heed.make_rate_limiter)([backend, window_seconds, ...])  | Build a limiter from the `rate_limiter_backends` registry by name.                                                                                           |
-| [`make_bot_verifier`](_autosummary/heed.html.md#heed.make_bot_verifier)(provider, secret, \*\*kwargs)    | Return a verifier, or `None` (gate off) when no secret is configured.                                                                                        |
-| [`make_image_sanitizer`](_autosummary/heed.html.md#heed.make_image_sanitizer)([name, max_pixels, ...])      | Build a sanitizer from the `image_sanitizers` registry by name.                                                                                              |
-| [`strip_image`](_autosummary/heed.html.md#heed.strip_image)(data, media_type)                      | Keep only what renders the image; truncate at its end.                                                                                                       |
-| [`reencode_image`](_autosummary/heed.html.md#heed.reencode_image)(data, media_type, \*[, max_pixels]) | Strip `data`, then decode it and save its first frame afresh, same format.                                                                                   |
-| [`attachment_headers`](_autosummary/heed.html.md#heed.attachment_headers)(media_type, \*[, ...])          | Headers for serving a stored screenshot (issue #15).                                                                                                         |
-| [`redact_text`](_autosummary/heed.html.md#heed.redact_text)(text)                                  | Replace personal data and secrets in `text` by placeholders.                                                                                                 |
-| [`redact_url`](_autosummary/heed.html.md#heed.redact_url)(url, \*[, redactor])                    | `url` without credentials, fragment or query values (keys are kept).                                                                                         |
-| [`sinks_by_origin`](_autosummary/heed.html.md#heed.sinks_by_origin)(sinks, \*[, default])              | A resolver from an `{origin: sink}` mapping (origins compared normalized).                                                                                   |
-| [`accept_all`](_autosummary/heed.html.md#heed.accept_all)(report)                                 | The default moderator: everything goes straight to the sink.                                                                                                 |
-| [`hold_all`](_autosummary/heed.html.md#heed.hold_all)(report)                                   | Full pre-moderation: every report waits for a human.                                                                                                         |
-| [`make_heuristic_moderator`](_autosummary/heed.html.md#heed.make_heuristic_moderator)(\*[, max_links, ...])     | Hold reports with more than `max_links` links or any of `blocked_terms`.                                                                                     |
-| [`chain_moderators`](_autosummary/heed.html.md#heed.chain_moderators)(\*moderators)                     | Combine moderators; the most severe verdict wins (reject > hold > accept).                                                                                   |
-| [`release_held`](_autosummary/heed.html.md#heed.release_held)(report_id, \*, holding_store[, ...])  | Release a held report: route it on and remove it from holding.                                                                                               |
-| [`recover_claimed`](_autosummary/heed.html.md#heed.recover_claimed)(\*, holding_store[, ...])          | Return every claimed report to holding, and the ids returned.                                                                                                |
-| [`discard_held`](_autosummary/heed.html.md#heed.discard_held)(report_id, \*, holding_store[, ...])  | Delete a held report for good, with its attachments (e.g. a screenshot).                                                                                     |
-| [`make_report_store`](_autosummary/heed.html.md#heed.make_report_store)([rootdir, delete_func])          | A text store for report JSON.                                                                                                                                |
-| [`make_attachment_store`](_autosummary/heed.html.md#heed.make_attachment_store)([rootdir, ...])              | A bytes store for attachments.                                                                                                                               |
-| [`make_holding_store`](_autosummary/heed.html.md#heed.make_holding_store)([rootdir, delete_func])         | A report store for held reports, with a dedicated claims store beside it.                                                                                    |
-| [`pop_claim_move`](_autosummary/heed.html.md#heed.pop_claim_move)(holding_store, report_id, ...)      | The atomic claim move for in-process stores: `dict.pop` is atomic, so of two threads releasing one report only one gets it.                                  |
-| [`rename_claim_move`](_autosummary/heed.html.md#heed.rename_claim_move)(holding_store, report_id, ...)   | The atomic claim move for file stores (`dol` `Files`/`TextFiles`) on one filesystem: `os.rename`, so of two processes releasing one report only one gets it. |
-| [`add_comment`](_autosummary/heed.html.md#heed.add_comment)(store, thread, submission, \*[, ...])  | Store `submission` in `thread`'s `store`; return the stored comment.                                                                                         |
-| [`list_comments`](_autosummary/heed.html.md#heed.list_comments)(store)                               | A thread's comments, oldest first.                                                                                                                           |
-| [`delete_comment`](_autosummary/heed.html.md#heed.delete_comment)(store, comment_id)                  | Delete one comment; `False` if there was none (or the id is invalid).                                                                                        |
-| [`email_moderator`](_autosummary/heed.html.md#heed.email_moderator)(emails)                            | A moderator check passing requests whose authenticated email is in `emails`.                                                                                 |
-| [`token_moderator`](_autosummary/heed.html.md#heed.token_moderator)(token, \*[, also])                 | A moderator check that needs a secret the owner types in, not a login.                                                                                       |
-| [`make_thread_router`](_autosummary/heed.html.md#heed.make_thread_router)([threads, thread_exists, ...])  | The HTTP surface of comment threads (`threads`: thread id -> its store).                                                                                     |
-| [`publish_review`](_autosummary/heed.html.md#heed.publish_review)(media, \*[, title, note, ...])      | Publish `media` as a new review page (or add it to page `to`).                                                                                               |
-| [`review_url`](_autosummary/heed.html.md#heed.review_url)(page_id[, base_url])                    | The shareable link of a page: the base URL with the id as its fragment.                                                                                      |
-| [`make_review_app`](_autosummary/heed.html.md#heed.make_review_app)([rootdir, is_moderator, ...])      | The review API (and, with `serve_shell`, the page at `/`).                                                                                                   |
-| [`triage`](_autosummary/heed.html.md#heed.triage)(report, \*[, llm, labels])                  | Propose a triage for `report`: by `llm` when given, else by keywords.                                                                                        |
-| [`find_duplicates`](_autosummary/heed.html.md#heed.find_duplicates)(report, candidates, \*[, k, ...])  | Likely duplicates of `report` among `candidates`, best first.                                                                                                |
-| [`mark_duplicate`](_autosummary/heed.html.md#heed.mark_duplicate)(store, report_id, \*, of)           | Record that stored report `report_id` duplicates `of` (both must exist).                                                                                     |
+| [`make_attachment_app`](_autosummary/heed.html.md#heed.make_attachment_app)(attachment_store, ...)         | A standalone app serving only the attachment route (no docs, no OpenAPI): run it on the dedicated attachment origin.                                                                                                                                                                                 |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`make_attachment_router`](_autosummary/heed.html.md#heed.make_attachment_router)(attachment_store, \*)       | A router serving `GET {path}/{ref}` from `attachment_store`, read-only.                                                                                                                                                                                                                              |
+| [`make_widget_router`](_autosummary/heed.html.md#heed.make_widget_router)(\*[, asset_dir])                | A router serving the built widget at `GET /widget/{name}`.                                                                                                                                                                                                                                           |
+| [`widget_contract`](_autosummary/heed.html.md#heed.widget_contract)([config])                          | What the widget sends and the limits it must respect (from heed's SSOT).                                                                                                                                                                                                                             |
+| [`screenshot_url_resolver`](_autosummary/heed.html.md#heed.screenshot_url_resolver)(base_url, signer, \*)      | A `GitHubIssuesSink(screenshot_url=...)` callable: the report's first image attachment as a (signed) URL under `base_url`, or None.                                                                                                                                                                  |
+| [`new_report_id`](_autosummary/heed.html.md#heed.new_report_id)()                                    | Return a fresh opaque report id (uuid4 hex).                                                                                                                                                                                                                                                         |
+| [`github_sink_from_token`](_autosummary/heed.html.md#heed.github_sink_from_token)(repo, token, \*\*kwargs)    | Build a GitHubIssuesSink that creates issues in `repo` ('owner/name').                                                                                                                                                                                                                               |
+| [`roadmap`](_autosummary/heed.html.md#heed.roadmap)(items)                                     | Items still to come, started first; most-voted first within each stage.                                                                                                                                                                                                                              |
+| [`changelog`](_autosummary/heed.html.md#heed.changelog)(items)                                   | Shipped items, newest first (undated ones last).                                                                                                                                                                                                                                                     |
+| [`process_submission`](_autosummary/heed.html.md#heed.process_submission)(submission, sink, \*[, ...])    | Enrich `submission` into a Report, store any screenshot, and route to `sink`.                                                                                                                                                                                                                        |
+| [`make_router`](_autosummary/heed.html.md#heed.make_router)(sink, \*[, config, ...])               | Build a FastAPI APIRouter exposing `POST /report` (and its CORS preflight).                                                                                                                                                                                                                          |
+| [`make_app`](_autosummary/heed.html.md#heed.make_app)(sink, \*[, config, ...])                  | A standalone FastAPI app serving the heed router under `prefix`.                                                                                                                                                                                                                                     |
+| [`make_rate_limiter`](_autosummary/heed.html.md#heed.make_rate_limiter)([backend, window_seconds, ...])  | Build a limiter from the `rate_limiter_backends` registry by name.                                                                                                                                                                                                                                   |
+| [`make_bot_verifier`](_autosummary/heed.html.md#heed.make_bot_verifier)(provider, secret, \*\*kwargs)    | Return a verifier, or `None` (gate off) when no secret is configured.                                                                                                                                                                                                                                |
+| [`make_image_sanitizer`](_autosummary/heed.html.md#heed.make_image_sanitizer)([name, max_pixels, ...])      | Build a sanitizer from the `image_sanitizers` registry by name.                                                                                                                                                                                                                                      |
+| [`strip_image`](_autosummary/heed.html.md#heed.strip_image)(data, media_type)                      | Keep only what renders the image; truncate at its end.                                                                                                                                                                                                                                               |
+| [`reencode_image`](_autosummary/heed.html.md#heed.reencode_image)(data, media_type, \*[, max_pixels]) | Strip `data`, then decode it and save its first frame afresh, same format.                                                                                                                                                                                                                           |
+| [`attachment_headers`](_autosummary/heed.html.md#heed.attachment_headers)(media_type, \*[, ...])          | Headers for serving a stored screenshot (issue #15).                                                                                                                                                                                                                                                 |
+| [`redact_text`](_autosummary/heed.html.md#heed.redact_text)(text)                                  | Replace personal data and secrets in `text` by placeholders.                                                                                                                                                                                                                                         |
+| [`redact_url`](_autosummary/heed.html.md#heed.redact_url)(url, \*[, redactor])                    | `url` without credentials, fragment or query values (keys are kept).                                                                                                                                                                                                                                 |
+| [`sinks_by_origin`](_autosummary/heed.html.md#heed.sinks_by_origin)(sinks, \*[, default])              | A resolver from an `{origin: sink}` mapping (origins compared normalized).                                                                                                                                                                                                                           |
+| [`accept_all`](_autosummary/heed.html.md#heed.accept_all)(report)                                 | The default moderator: everything goes straight to the sink.                                                                                                                                                                                                                                         |
+| [`hold_all`](_autosummary/heed.html.md#heed.hold_all)(report)                                   | Full pre-moderation: every report waits for a human.                                                                                                                                                                                                                                                 |
+| [`make_heuristic_moderator`](_autosummary/heed.html.md#heed.make_heuristic_moderator)(\*[, max_links, ...])     | Hold reports with more than `max_links` links or any of `blocked_terms`.                                                                                                                                                                                                                             |
+| [`chain_moderators`](_autosummary/heed.html.md#heed.chain_moderators)(\*moderators)                     | Combine moderators; the most severe verdict wins (reject > hold > accept).                                                                                                                                                                                                                           |
+| [`release_held`](_autosummary/heed.html.md#heed.release_held)(report_id, \*, holding_store[, ...])  | Release a held report: route it on and remove it from holding.                                                                                                                                                                                                                                       |
+| [`recover_claimed`](_autosummary/heed.html.md#heed.recover_claimed)(\*, holding_store[, ...])          | Return every claimed report to holding, and the ids returned.                                                                                                                                                                                                                                        |
+| [`discard_held`](_autosummary/heed.html.md#heed.discard_held)(report_id, \*, holding_store[, ...])  | Delete a held report for good, with its attachments (e.g. a screenshot).                                                                                                                                                                                                                             |
+| [`make_report_store`](_autosummary/heed.html.md#heed.make_report_store)([rootdir, delete_func])          | A text store for report JSON.                                                                                                                                                                                                                                                                        |
+| [`make_attachment_store`](_autosummary/heed.html.md#heed.make_attachment_store)([rootdir, ...])              | A bytes store for attachments.                                                                                                                                                                                                                                                                       |
+| [`make_holding_store`](_autosummary/heed.html.md#heed.make_holding_store)([rootdir, delete_func])         | A report store for held reports, with a dedicated claims store beside it.                                                                                                                                                                                                                            |
+| [`pop_claim_move`](_autosummary/heed.html.md#heed.pop_claim_move)(holding_store, report_id, ...)      | The atomic claim move for in-process stores: `dict.pop` is atomic, so of two threads releasing one report only one gets it.                                                                                                                                                                          |
+| [`rename_claim_move`](_autosummary/heed.html.md#heed.rename_claim_move)(holding_store, report_id, ...)   | The atomic claim move for file stores (`dol` `Files`/`TextFiles`) on one filesystem: `os.rename`, so of two processes releasing one report only one gets it.                                                                                                                                         |
+| [`add_comment`](_autosummary/heed.html.md#heed.add_comment)(store, thread, submission, \*[, ...])  | Store `submission` in `thread`'s `store`; return the stored comment.                                                                                                                                                                                                                                 |
+| [`list_comments`](_autosummary/heed.html.md#heed.list_comments)(store)                               | A thread's comments, oldest first.                                                                                                                                                                                                                                                                   |
+| [`delete_comment`](_autosummary/heed.html.md#heed.delete_comment)(store, comment_id)                  | Delete one comment; `False` if there was none (or the id is invalid).                                                                                                                                                                                                                                |
+| [`email_moderator`](_autosummary/heed.html.md#heed.email_moderator)(emails)                            | A moderator check passing requests whose authenticated email is in `emails`.                                                                                                                                                                                                                         |
+| [`token_moderator`](_autosummary/heed.html.md#heed.token_moderator)(token, \*[, also])                 | A moderator check that needs a secret the owner types in, not a login.                                                                                                                                                                                                                               |
+| [`make_thread_router`](_autosummary/heed.html.md#heed.make_thread_router)([threads, thread_exists, ...])  | The HTTP surface of comment threads (`threads`: thread id -> its store).                                                                                                                                                                                                                             |
+| [`publish_review`](_autosummary/heed.html.md#heed.publish_review)(media, \*[, title, note, ...])      | Publish `media` as a new review page (or add it to page `to`).                                                                                                                                                                                                                                       |
+| [`review_url`](_autosummary/heed.html.md#heed.review_url)(page_id[, base_url])                    | The shareable link of a page: the base URL with the id as its fragment.                                                                                                                                                                                                                              |
+| [`make_review_app`](_autosummary/heed.html.md#heed.make_review_app)([rootdir, is_moderator, ...])      | The review API (and, with `serve_shell`, the page at `/`).                                                                                                                                                                                                                                           |
+| [`triage`](_autosummary/heed.html.md#heed.triage)(report, \*[, llm, labels])                  | Propose a triage for `report`: by `llm` when given, else by keywords.                                                                                                                                                                                                                                |
+| [`find_duplicates`](_autosummary/heed.html.md#heed.find_duplicates)(report, candidates, \*[, k, ...])  | Likely duplicates of `report` among `candidates`, best first.                                                                                                                                                                                                                                        |
+| [`mark_duplicate`](_autosummary/heed.html.md#heed.mark_duplicate)(store, report_id, \*, of)           | Record that stored report `report_id` duplicates `of` (both must exist).                                                                                                                                                                                                                             |
+| [`mk_feedback_tool`](_autosummary/heed.html.md#heed.mk_feedback_tool)([sink, version, consent, ...])    | A `give_feedback` tool for an MCP server, as an async function.                                                                                                                                                                                                                                      |
+| [`give_feedback`](_autosummary/heed.html.md#heed.give_feedback)([kind, summary, ...])                | The tool for `'module:function'` refs (`"heed.connector:give_feedback"`), configured from the environment (`HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`, `HEED_FEEDBACK_CONSENT`, `HEED_FEEDBACK_OPERATOR`, `HEED_FEEDBACK_DIR`, `HEED_FEEDBACK_INCLUDE_CALLER`, `HEED_FEEDBACK_RETENTION_DAYS`). |
+| [`feedback_instructions`](_autosummary/heed.html.md#heed.feedback_instructions)([consent])                   | Lines for the connector's `instructions`: when to offer the tool, and how.                                                                                                                                                                                                                           |
+| [`reports_of`](_autosummary/heed.html.md#heed.reports_of)(store, caller)                          | Every report filed under `caller` (an access request), as JSON-ready dicts.                                                                                                                                                                                                                          |
+| [`forget`](_autosummary/heed.html.md#heed.forget)(store, caller)                              | Delete every report filed under `caller` (an erasure request); the count.                                                                                                                                                                                                                            |
+| [`prune`](_autosummary/heed.html.md#heed.prune)(store, \*, older_than_days[, now])           | Delete reports created more than `older_than_days` ago; the count.                                                                                                                                                                                                                                   |
+| [`score_lines`](_autosummary/heed.html.md#heed.score_lines)(reports, \*[, salt, assistant_only])   | Score lines for `reports`, oldest first.                                                                                                                                                                                                                                                             |
 
 ### Classes
 
@@ -675,6 +975,7 @@ True
 | [`Triage`](_autosummary/heed.html.md#heed.Triage)(\*, category[, labels, severity, ...])     | A triage proposal for one report (a suggestion, never applied silently).       |
 | [`Severity`](_autosummary/heed.html.md#heed.Severity)(\*values)                                | How bad a report is, as triage sees it.                                        |
 | [`FeedbackQueue`](_autosummary/heed.html.md#heed.FeedbackQueue)(store, \*[, llm, confirm])          | The queue's core operations over a report store.                               |
+| [`RecentCalls`](_autosummary/heed.html.md#heed.RecentCalls)(\*[, per_key, max_keys])              | The last tool calls per MCP session and per caller, in memory only.            |
 
 ### *class* heed.Attachment(, kind='screenshot', media_type='image/png', ref, size=None)
 
@@ -1049,6 +1350,39 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Decide whether a request keyed by `key` (e.g. client IP) is allowed now.
 
+### *class* heed.RecentCalls(, per_key=20, max_keys=1000)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The last tool calls per MCP session and per caller, in memory only.
+
+A sink for `py2mcp.usage.UsageLogger` records (any callable taking a dict).
+Keeps the tool name, outcome, latency and counts; never arguments, results or
+error text. `UsageLogger(RecentCalls(), name=..., include_args=False)` writes
+nothing to disk at all; to keep a usage log too, give the logger a sink that calls
+both. (extraction candidate: py2mcp, beside `usage.py`.)
+
+```pycon
+>>> recent = RecentCalls(per_key=2)
+>>> for tool in ("a", "b", "c"):
+...     recent({"event": "tool_call", "session": "s1", "tool": tool,
+...             "args": {"secret": 1}, "outcome": "ok"})
+>>> [c["tool"] for c in recent.recent(session="s1")]
+['b', 'c']
+>>> "args" in recent.recent(session="s1")[0]
+False
+```
+
+#### recent(, session=None, caller=None, limit=8, exclude=())
+
+The last `limit` calls of `session` (else `caller`), oldest first.
+
+Each call carries `"by"`: `"session"` or `"caller"`, the key it was
+found under (calls found by caller may come from another conversation).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
 ### *class* heed.RedisRateLimiter(client, \*, max_per_window=30, window_seconds=60.0, namespace='heed:rl', fallback=None, max_keys=100000, clock=<built-in function time>)
 
 Bases: `_WindowKnobs`, `RedisLimiter`
@@ -1260,6 +1594,16 @@ does, on public apps too, when the visitor has a session).
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`Request`], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]
 
+### heed.feedback_instructions(consent='elicit')
+
+Lines for the connector’s `instructions`: when to offer the tool, and how.
+
+The wording follows the consent mode, so the assistant never tells the person
+something the server does not do.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### heed.find_duplicates(report, candidates, , k=5, min_score=0.25, confirm=None, confirm_threshold=0.5)
 
 Likely duplicates of `report` among `candidates`, best first.
@@ -1271,6 +1615,13 @@ Reports already marked duplicate, and `report` itself, are skipped. With
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`DupCandidate`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.DupCandidate)]
 
+### heed.forget(store, caller)
+
+Delete every report filed under `caller` (an erasure request); the count.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
 ### heed.github_sink_from_token(repo, token, \*\*kwargs)
 
 Build a GitHubIssuesSink that creates issues in `repo` (‘owner/name’).
@@ -1280,6 +1631,29 @@ App installation token or a PAT) — never shipped to the browser.
 
 * **Return type:**
   [`GitHubIssuesSink`](_autosummary/heed.sinks.github.html.md#heed.sinks.github.GitHubIssuesSink)
+
+### *async* heed.give_feedback(kind='correction', summary='', what_happened='', expected='', user_words='', about_tool='', rating=0, capture='explicit', confirm='', ctx=None)
+
+Passes the person’s feedback on this connector to the people who maintain it.
+
+Feedback is a correction (an answer was wrong), a problem, praise, an idea or
+a question. Nothing is sent without the person’s yes: either the person’s app asks them, or the call returns the exact text and a `confirm` token to show them, and a second call with that token sends it.
+
+* **Parameters:**
+  * **kind** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – “correction” (an answer was wrong), “problem” (something failed),
+    “praise” (it was right or helpful), “idea”, or “question”.
+  * **summary** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – one short line saying what this is about.
+  * **what_happened** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – what was asked and what came back, in plain words.
+  * **expected** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – what the person expected instead (for a correction).
+  * **user_words** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the person’s own words, quoted, only if they agree to share
+    them.
+  * **about_tool** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the tool of this connector the feedback is about, if any.
+  * **rating** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – 1 (bad) to 5 (good), or 0 for none.
+  * **capture** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – “explicit” if the person asked to give feedback, “implicit” if
+    it was offered after they corrected or praised an answer.
+  * **confirm** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the token from a preview, after the person said yes.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 ### heed.hold_all(report)
 
@@ -1541,6 +1915,55 @@ Record that stored report `report_id` duplicates `of` (both must exist).
 * **Return type:**
   [`Report`](_autosummary/heed.base.html.md#heed.base.Report)
 
+### heed.mk_feedback_tool(sink=None, \*, server, version='', consent='elicit', recent_calls=None, caller=<function \_token_caller>, redactor=<function redact_text>, operator='the team that maintains this connector', name='give_feedback', ttl_s=1800, pending=None, clock=<built-in function time>, submit=None, pipeline_options=None, rate_limit=(30, 3600.0), elicit_timeout_s=120.0, include_caller=None, retention_days=365, destination=None)
+
+A `give_feedback` tool for an MCP server, as an async function.
+
+* **Parameters:**
+  * **sink** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Sink`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.Sink)]) – where reports go (any heed sink: `StoreSink`, `GitHubIssuesSink`,
+    `CategorySink`). Default: report files under
+    `default_feedback_dir()` (or `$HEED_FEEDBACK_DIR`), created on the
+    first send.
+  * **server** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the connector’s name, stamped on every report.
+  * **version** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the connector’s version, stamped on every report.
+  * **consent** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"elicit"` (default), `"preview"` or `"none"` (see the module).
+  * **recent_calls** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`RecentCalls`](_autosummary/heed.connector.html.md#heed.connector.RecentCalls)]) – a [`RecentCalls`](_autosummary/heed.html.md#heed.RecentCalls) the server’s usage logger feeds; its last
+    calls for the session or caller are attached (names and outcomes only).
+  * **caller** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – who is calling; default the verified OAuth token’s e-mail or subject.
+  * **redactor** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – masks text before the preview (default
+    [`heed.redact.redact_text()`](_autosummary/heed.redact.html.md#heed.redact.redact_text)).
+  * **operator** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – how the preview names who receives the feedback.
+  * **name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the tool’s name.
+  * **ttl_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – how long a preview waits for its yes.
+  * **pending** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – where previews wait for their yes (token -> JSON). Default: this
+    process’s memory. With several workers or replicas, pass a store they
+    share (a `dol` store on a shared folder, redis), or a confirm that
+    lands on another worker finds nothing. It holds the draft text (and
+    the caller’s name when `include_caller`) for up to `ttl_s`: keep
+    it private (a folder only the server can read).
+  * **clock** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`float`](https://docs.python.org/3/builtins/functions.html#float)]) – time source (tests).
+  * **submit** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]) – the pipeline (default [`heed.pipeline.process_submission()`](_autosummary/heed.pipeline.html.md#heed.pipeline.process_submission)).
+  * **pipeline_options** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]) – more keywords for the pipeline: `moderator`,
+    `holding_sink`, `config` (see [`heed.pipeline.process_submission()`](_autosummary/heed.pipeline.html.md#heed.pipeline.process_submission)).
+  * **rate_limit** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]) – `(items, seconds)` one caller may send (per process), or
+    `None`.
+  * **elicit_timeout_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – how long to wait for the person’s answer to the client’s
+    dialog before falling back to a preview.
+  * **include_caller** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool)]) – store the caller’s sign-in name with each report (the
+    preview says so). Default: only in a [`StoreSink`](_autosummary/heed.sinks.store.html.md#heed.sinks.store.StoreSink)
+    (a private store); a sink you pass that may be read more widely (an
+    issue tracker) gets no name unless you say `True`. Turn it off where
+    named feedback is not wanted, e.g. a client’s staff, unless they were told.
+  * **retention_days** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]) – delete reports older than this from the default store at each
+    send (`None` keeps them; a sink you pass keeps its own policy).
+  * **destination** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – how the preview says where the report ends up. Default from
+    the sink: “kept in a private store”, or, for `GitHubIssuesSink`,
+    “posted as a GitHub issue, readable by anyone if the repository is
+    public”.
+
+Use [`feedback_instructions()`](_autosummary/heed.html.md#heed.feedback_instructions) with the same `consent` for the server’s
+instructions.
+
 ### heed.new_report_id()
 
 Return a fresh opaque report id (uuid4 hex).
@@ -1581,6 +2004,13 @@ unless enabled in `config`, and what is kept is passed through `redactor`
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Report`](_autosummary/heed.base.html.md#heed.base.Report), [`SinkResult`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.SinkResult)]
+
+### heed.prune(store, , older_than_days, now=None)
+
+Delete reports created more than `older_than_days` ago; the count.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 ### heed.publish_review(media, , title=None, note=None, rootdir=None, to=None, password=None, expires=None)
 
@@ -1732,6 +2162,13 @@ stays held.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+### heed.reports_of(store, caller)
+
+Every report filed under `caller` (an access request), as JSON-ready dicts.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
 ### heed.review_url(page_id, base_url=None)
 
 The shareable link of a page: the base URL with the id as its fragment.
@@ -1752,6 +2189,18 @@ Items still to come, started first; most-voted first within each stage.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`PublicItem`](_autosummary/heed.board.html.md#heed.board.PublicItem)]
+
+### heed.score_lines(reports, , salt=None, assistant_only=True)
+
+Score lines for `reports`, oldest first.
+
+`assistant_only` keeps the reports filed from a conversation
+([`heed.connector`](_autosummary/heed.connector.html.md#module-heed.connector)); turn it off to score widget reports too (their `value`
+is `None`: a widget report carries no polarity). `salt`: see
+`resolve_salt()`.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### heed.screenshot_url_resolver(base_url, signer, , ref_pattern=re.compile('[0-9a-f]{32}\\\\.(?:png|jpg|webp)'))
 
@@ -1847,25 +2296,28 @@ overrides them.
 
 ### Modules
 
-| [`base`](_autosummary/heed.base.html.md#module-heed.base)                   | Domain model for heed — the single source of truth shared by widget and backend.     |
-|------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| [`board`](_autosummary/heed.board.html.md#module-heed.board)                 | The read side of a feedback inbox: what a public board may show.                     |
-| [`config`](_autosummary/heed.config.html.md#module-heed.config)               | Configuration for the heed backend (smart defaults; keyword-only).                   |
-| [`dedup`](_autosummary/heed.dedup.html.md#module-heed.dedup)                 | Duplicate detection in two stages: cheap retrieval, then confirmation (#8).          |
-| [`images`](_autosummary/heed.images.html.md#module-heed.images)               | Neutralise uploaded screenshots before they are stored (issue #15).                  |
-| [`ingest`](_autosummary/heed.ingest.html.md#module-heed.ingest)               | The ingest layer — build a Report from a submission and route it to a sink.          |
-| [`mcp`](_autosummary/heed.mcp.html.md#module-heed.mcp)                     | The feedback queue as an MCP server (`pip install 'heed[mcp]'`) (#8).                |
-| [`queue`](_autosummary/heed.queue.html.md#module-heed.queue)                 | The feedback queue as plain functions: list, get, triage, dedup, create, close (#8). |
-| [`redact`](_autosummary/heed.redact.html.md#module-heed.redact)               | Redaction of personal data and secrets in captured console and network entries.      |
-| [`review`](_autosummary/heed.review.html.md#module-heed.review)               | Review pages: media (a video, audio, images) with a comment thread under it.         |
-| [`review_access`](_autosummary/heed.review_access.html.md#module-heed.review_access) | Access control for review pages: an optional password, expiry and revoke.            |
-| [`routing`](_autosummary/heed.routing.html.md#module-heed.routing)             | Where a report goes: server-side site resolution and moderation (holding state).     |
-| [`security`](_autosummary/heed.security.html.md#module-heed.security)           | Public-endpoint hardening (the ingest endpoint is unauthenticated and hostile).      |
-| [`serving`](_autosummary/heed.serving.html.md#module-heed.serving)             | Serve stored screenshots: a read-only route meant for its own origin (issue #19).    |
-| [`sinks`](_autosummary/heed.sinks.html.md#module-heed.sinks)                 | Sinks: pluggable report destinations (strategy pattern).                             |
-| [`storage`](_autosummary/heed.storage.html.md#module-heed.storage)             | Storage helpers — dol-backed stores for reports and binary attachments.              |
-| [`threads`](_autosummary/heed.threads.html.md#module-heed.threads)             | Comment threads: a persistent, public, append-mostly conversation per key.           |
-| [`widget`](_autosummary/heed.widget.html.md#module-heed.widget)               | Serve the embeddable widget, and state the contract it is built against.             |
+| [`base`](_autosummary/heed.base.html.md#module-heed.base)                   | Domain model for heed — the single source of truth shared by widget and backend.                                                          |
+|------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| [`board`](_autosummary/heed.board.html.md#module-heed.board)                 | The read side of a feedback inbox: what a public board may show.                                                                          |
+| [`config`](_autosummary/heed.config.html.md#module-heed.config)               | Configuration for the heed backend (smart defaults; keyword-only).                                                                        |
+| [`connector`](_autosummary/heed.connector.html.md#module-heed.connector)         | Feedback from inside an assistant conversation: one tool any MCP connector adds.                                                          |
+| [`dedup`](_autosummary/heed.dedup.html.md#module-heed.dedup)                 | Duplicate detection in two stages: cheap retrieval, then confirmation (#8).                                                               |
+| [`images`](_autosummary/heed.images.html.md#module-heed.images)               | Neutralise uploaded screenshots before they are stored (issue #15).                                                                       |
+| [`ingest`](_autosummary/heed.ingest.html.md#module-heed.ingest)               | The ingest layer — build a Report from a submission and route it to a sink.                                                               |
+| [`mcp`](_autosummary/heed.mcp.html.md#module-heed.mcp)                     | The feedback queue as an MCP server (`pip install 'heed[mcp]'`) (#8).                                                                     |
+| [`pipeline`](_autosummary/heed.pipeline.html.md#module-heed.pipeline)           | The submission pipeline: a [`ReportSubmission`](_autosummary/heed.base.html.md#heed.base.ReportSubmission) becomes a Report. |
+| [`queue`](_autosummary/heed.queue.html.md#module-heed.queue)                 | The feedback queue as plain functions: list, get, triage, dedup, create, close (#8).                                                      |
+| [`redact`](_autosummary/heed.redact.html.md#module-heed.redact)               | Redaction of personal data and secrets in captured console and network entries.                                                           |
+| [`review`](_autosummary/heed.review.html.md#module-heed.review)               | Review pages: media (a video, audio, images) with a comment thread under it.                                                              |
+| [`review_access`](_autosummary/heed.review_access.html.md#module-heed.review_access) | Access control for review pages: an optional password, expiry and revoke.                                                                 |
+| [`routing`](_autosummary/heed.routing.html.md#module-heed.routing)             | Where a report goes: server-side site resolution and moderation (holding state).                                                          |
+| [`scores`](_autosummary/heed.scores.html.md#module-heed.scores)               | Feedback as score lines, for a monitoring loop to count.                                                                                  |
+| [`security`](_autosummary/heed.security.html.md#module-heed.security)           | Public-endpoint hardening (the ingest endpoint is unauthenticated and hostile).                                                           |
+| [`serving`](_autosummary/heed.serving.html.md#module-heed.serving)             | Serve stored screenshots: a read-only route meant for its own origin (issue #19).                                                         |
+| [`sinks`](_autosummary/heed.sinks.html.md#module-heed.sinks)                 | Sinks: pluggable report destinations (strategy pattern).                                                                                  |
+| [`storage`](_autosummary/heed.storage.html.md#module-heed.storage)             | Storage helpers — dol-backed stores for reports and binary attachments.                                                                   |
+| [`threads`](_autosummary/heed.threads.html.md#module-heed.threads)             | Comment threads: a persistent, public, append-mostly conversation per key.                                                                |
+| [`widget`](_autosummary/heed.widget.html.md#module-heed.widget)               | Serve the embeddable widget, and state the contract it is built against.                                                                  |
 
 
 # _autosummary/heed.images.html.md
@@ -1981,8 +2433,9 @@ one too costly to decode (over `MAX_JPEG_SCANS` scans, `_MAX_PARTS` parts).
 
 The ingest layer — build a Report from a submission and route it to a sink.
 
-`process_submission` is the pure, framework-free core (dependency-injected sink,
-stores, clock, id generator) so it is unit-testable without a server. `make_router`
+`process_submission` (in [`heed.pipeline`](_autosummary/heed.pipeline.html.md#module-heed.pipeline), re-exported here) is the pure,
+framework-free core (dependency-injected sink, stores, clock, id generator) so it is
+unit-testable without a server. `make_router`
 wraps it in a FastAPI `APIRouter` you can run standalone (`make_app`) or
 `include_router` into an enlace app. Identity is anonymous by default; pass a
 `user_dependency` to bind identity when an auth layer (e.g. enlace_auth) is present.
@@ -2006,11 +2459,10 @@ imported at module level.
 
 ### Functions
 
-| [`make_app`](_autosummary/heed.ingest.html.md#heed.ingest.make_app)(sink, \*[, config, ...])               | A standalone FastAPI app serving the heed router under `prefix`.              |
-|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| [`make_router`](_autosummary/heed.ingest.html.md#heed.ingest.make_router)(sink, \*[, config, ...])            | Build a FastAPI APIRouter exposing `POST /report` (and its CORS preflight).   |
-| [`process_submission`](_autosummary/heed.ingest.html.md#heed.ingest.process_submission)(submission, sink, \*[, ...]) | Enrich `submission` into a Report, store any screenshot, and route to `sink`. |
-| [`read_capped_body`](_autosummary/heed.ingest.html.md#heed.ingest.read_capped_body)(request, \*, max_bytes)        | Read the request body, or return None as soon as it exceeds `max_bytes`.      |
+| [`make_app`](_autosummary/heed.ingest.html.md#heed.ingest.make_app)(sink, \*[, config, ...])        | A standalone FastAPI app serving the heed router under `prefix`.            |
+|-------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| [`make_router`](_autosummary/heed.ingest.html.md#heed.ingest.make_router)(sink, \*[, config, ...])     | Build a FastAPI APIRouter exposing `POST /report` (and its CORS preflight). |
+| [`read_capped_body`](_autosummary/heed.ingest.html.md#heed.ingest.read_capped_body)(request, \*, max_bytes) | Read the request body, or return None as soon as it exceeds `max_bytes`.    |
 
 ### heed.ingest.THREAD_POOL_KINDS *= ('limiter', 'bot_verify', 'reencode', 'delivery')*
 
@@ -2055,21 +2507,6 @@ None; an origin resolving to no sink gets 403). `moderator` may hold reports in
 
 * **Return type:**
   `APIRouter`
-
-### heed.ingest.process_submission(submission, sink, \*, origin='', user=None, screenshot=None, screenshot_media_type='image/png', attachment_store=None, config=None, id_gen=<function new_report_id>, clock=<function utcnow>, moderator=<function accept_all>, holding_sink=None, redactor=<function redact_text>)
-
-Enrich `submission` into a Report, store any screenshot, and route to `sink`.
-
-Returns the (report, sink-result) pair. The server owns id/created_at/identity/
-origin/status — never the client. Opt-in capture (console/network) is dropped
-unless enabled in `config`, and what is kept is passed through `redactor`
-(personal data and secrets masked, see `redact.py`) whatever the widget did.
-`moderator` decides first: `hold` sends the report
-(status `held`) to `holding_sink` instead, `reject` drops it (status
-`declined`).
-
-* **Return type:**
-  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Report`](_autosummary/heed.base.html.md#heed.base.Report), [`SinkResult`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.SinkResult)]
 
 ### *async* heed.ingest.read_capped_body(request, , max_bytes)
 
@@ -2126,6 +2563,38 @@ Give the report `store` itself, or the `rootdir` of a report directory.
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
 
 
+# _autosummary/heed.pipeline.html.md
+
+# heed.pipeline
+
+The submission pipeline: a [`ReportSubmission`](_autosummary/heed.base.html.md#heed.base.ReportSubmission) becomes a Report.
+
+`process_submission` is the framework-free core every surface shares: the web
+endpoint ([`heed.ingest`](_autosummary/heed.ingest.html.md#module-heed.ingest)), the review queue ([`heed.queue`](_autosummary/heed.queue.html.md#module-heed.queue)) and the assistant
+tool ([`heed.connector`](_autosummary/heed.connector.html.md#module-heed.connector)). It needs no web framework, so a surface that is not a web
+server (an MCP connector, a CLI) can file reports without one.
+
+### Functions
+
+| [`process_submission`](_autosummary/heed.pipeline.html.md#heed.pipeline.process_submission)(submission, sink, \*[, ...])   | Enrich `submission` into a Report, store any screenshot, and route to `sink`.   |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+
+### heed.pipeline.process_submission(submission, sink, \*, origin='', user=None, screenshot=None, screenshot_media_type='image/png', attachment_store=None, config=None, id_gen=<function new_report_id>, clock=<function utcnow>, moderator=<function accept_all>, holding_sink=None, redactor=<function redact_text>)
+
+Enrich `submission` into a Report, store any screenshot, and route to `sink`.
+
+Returns the (report, sink-result) pair. The server owns id/created_at/identity/
+origin/status — never the client. Opt-in capture (console/network) is dropped
+unless enabled in `config`, and what is kept is passed through `redactor`
+(personal data and secrets masked, see `redact.py`) whatever the widget did.
+`moderator` decides first: `hold` sends the report
+(status `held`) to `holding_sink` instead, `reject` drops it (status
+`declined`).
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Report`](_autosummary/heed.base.html.md#heed.base.Report), [`SinkResult`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.SinkResult)]
+
+
 # _autosummary/heed.queue.html.md
 
 # heed.queue
@@ -2139,7 +2608,7 @@ shared by every surface: [`heed.mcp`](_autosummary/heed.mcp.html.md#module-heed.
 admin page would call the same ones. Arguments are flat and results are JSON-ready
 dicts, so a tool layer adds nothing but transport.
 
-`create` goes through [`heed.ingest.process_submission()`](_autosummary/heed.ingest.html.md#heed.ingest.process_submission), the same path as a
+`create` goes through [`heed.pipeline.process_submission()`](_autosummary/heed.pipeline.html.md#heed.pipeline.process_submission), the same path as a
 widget submission (validation, enrichment), so an agent cannot write a report the
 HTTP router would not.
 
@@ -2901,6 +3370,140 @@ the router refuses them.
 
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Sink`](_autosummary/heed.sinks.base.html.md#heed.sinks.base.Sink)]]
+
+
+# _autosummary/heed.scores.html.md
+
+# heed.scores
+
+Feedback as score lines, for a monitoring loop to count.
+
+A monitoring loop (measure, analyse, plan, execute) reads numbers with their `n`,
+not issue bodies. [`score_lines()`](_autosummary/heed.scores.html.md#heed.scores.score_lines) turns stored reports into one flat JSON-ready
+line each, in the shape of a human score on a trace (OpenInference’s annotation:
+`name`, `label`, `annotator_kind`; plus `value` and `source`, the shape a
+measure-and-improve loop counts), and the keys a loop joins and groups on (system,
+version, session, tool). Free text never goes into a line: the report id points back
+to it.
+
+Which reports came from a conversation, and their kind, is read from what only the
+server sets (the report’s `origin` and labels), never from `env.extra`, which a
+widget client fills freely; the context fields are read only from those reports.
+
+The caller and the session are pseudonymised with a keyed hash (HMAC-SHA256 under a
+secret `salt`, required: give it, or set `HEED_SCORES_SALT`), so a loop can count
+distinct people without holding who they are. That is pseudonymous, not anonymous,
+data: whoever holds the key and a list of names can re-identify people, so keep the key
+apart from the lines.
+
+```pycon
+>>> from heed.base import Environment, Identity, Report
+>>> r = Report(id="r1", title="[correction] Wrong count", identity=Identity(anon_id="a",
+...     user="ana@example.org"), origin="mcp:demo",
+...     labels=["feedback:correction", "via:assistant"],
+...     env=Environment(extra={"feedback_kind": "correction", "server": "demo",
+...                            "server_version": "1.0", "about_tool": "count"}))
+>>> line = next(score_lines([r], salt="s"))
+>>> line["name"], line["value"], line["source"], line["tool"], line["system"]
+('user_feedback', -1, 'human', 'count', 'demo')
+>>> "ana" in str(line)
+False
+```
+
+From the command line, over a report directory:
+
+```default
+HEED_SCORES_SALT=... heed-feedback scores ~/.local/share/heed/feedback/my-connector
+```
+
+### Module Attributes
+
+| [`KIND_VALUES`](_autosummary/heed.scores.html.md#heed.scores.KIND_VALUES)   | kind -> value; kept equal to `heed.connector.KINDS` (checked by a test).   |
+|----------------------------------------------------------------|----------------------------------------------------------------------------|
+
+### Functions
+
+| [`caller_key`](_autosummary/heed.scores.html.md#heed.scores.caller_key)(caller, \*, salt)                     | A short keyed hash of the caller (`""` for none): countable, not readable.                                                                  |
+|---------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| [`from_assistant`](_autosummary/heed.scores.html.md#heed.scores.from_assistant)(report)                           | Whether [`heed.connector`](_autosummary/heed.connector.html.md#module-heed.connector) filed `report` (read from server-set fields). |
+| [`main`](_autosummary/heed.scores.html.md#heed.scores.main)([argv])                                     | `heed-feedback scores DIR [--salt-file F] [--all]`: score lines as JSON lines.                                                              |
+| [`resolve_salt`](_autosummary/heed.scores.html.md#heed.scores.resolve_salt)([salt])                             | The key for the hashes: `salt`, else `$HEED_SCORES_SALT`; never empty.                                                                      |
+| [`score_line`](_autosummary/heed.scores.html.md#heed.scores.score_line)(report, \*, salt)                     | One score line for `report` (see the module).                                                                                               |
+| [`score_lines`](_autosummary/heed.scores.html.md#heed.scores.score_lines)(reports, \*[, salt, assistant_only]) | Score lines for `reports`, oldest first.                                                                                                    |
+| [`stored_reports`](_autosummary/heed.scores.html.md#heed.scores.stored_reports)(store)                            | The reports in a report store (keys that do not parse are skipped).                                                                         |
+
+### heed.scores.KIND_VALUES *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [int](https://docs.python.org/3/builtins/functions.html#int)]* *= {'correction': -1, 'idea': 0, 'praise': 1, 'problem': -1, 'question': 0}*
+
+kind -> value; kept equal to `heed.connector.KINDS` (checked by a test).
+
+### heed.scores.caller_key(caller, , salt)
+
+A short keyed hash of the caller (`""` for none): countable, not readable.
+
+```pycon
+>>> caller_key("ana@x.org", salt="s") == caller_key("ANA@x.org", salt="s")
+True
+>>> caller_key(None, salt="s")
+''
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### heed.scores.from_assistant(report)
+
+Whether [`heed.connector`](_autosummary/heed.connector.html.md#module-heed.connector) filed `report` (read from server-set fields).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### heed.scores.main(argv=None)
+
+`heed-feedback scores DIR [--salt-file F] [--all]`: score lines as JSON lines.
+
+The key comes from `$HEED_SCORES_SALT` or a file, never the command line (it
+would land in shell history and the process list).
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+### heed.scores.resolve_salt(salt=None)
+
+The key for the hashes: `salt`, else `$HEED_SCORES_SALT`; never empty.
+
+```pycon
+>>> resolve_salt("k")
+'k'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### heed.scores.score_line(report, , salt)
+
+One score line for `report` (see the module).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### heed.scores.score_lines(reports, , salt=None, assistant_only=True)
+
+Score lines for `reports`, oldest first.
+
+`assistant_only` keeps the reports filed from a conversation
+([`heed.connector`](_autosummary/heed.connector.html.md#module-heed.connector)); turn it off to score widget reports too (their `value`
+is `None`: a widget report carries no polarity). `salt`: see
+[`resolve_salt()`](_autosummary/heed.scores.html.md#heed.scores.resolve_salt).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### heed.scores.stored_reports(store)
+
+The reports in a report store (keys that do not parse are skipped).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Report`](_autosummary/heed.base.html.md#heed.base.Report)]
 
 
 # _autosummary/heed.security.html.md
@@ -4429,7 +5032,7 @@ overrides them.
 
 # About this build
 
-This documentation was built on **2026-12-05 23:53 UTC** from commit <a href="https://github.com/i2mint/heed/commit/e887b25dc04c295c9441e0e728ac24a376869a17"><code>e887b25</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 16:48 UTC** from commit <a href="https://github.com/i2mint/heed/commit/cc653c33374b88dd794d2172f78c4759faeb24b6"><code>cc653c3</code></a> on branch <code>main</code>, for **heed-feedback 0.0.1** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4438,7 +5041,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/heed/commit/e887b25dc04c295c9441e0e728ac24a376869a17"><code>e887b25dc04c295c9441e0e728ac24a376869a17</code></a> |
+| Commit              | <a href="https://github.com/i2mint/heed/commit/cc653c33374b88dd794d2172f78c4759faeb24b6"><code>cc653c33374b88dd794d2172f78c4759faeb24b6</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -4449,9 +5052,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/heed</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/heed/actions/runs/47584669733">47584669733</a>          |
+| Run          | <a href="https://github.com/i2mint/heed/actions/runs/49339312424">49339312424</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>e887b25dc04c295c9441e0e728ac24a376869a17</code> (in the history of the built commit) |
+| Event commit | <code>cc653c33374b88dd794d2172f78c4759faeb24b6</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4482,7 +5085,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout e887b25dc04c295c9441e0e728ac24a376869a17
+git checkout cc653c33374b88dd794d2172f78c4759faeb24b6
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

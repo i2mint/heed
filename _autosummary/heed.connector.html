@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<link rel="alternate" type="text/markdown" href="heed.connector.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+<link rel="alternate" type="text/markdown" href="heed.connector.html.md">
+<link rel="describedby" href="llms.txt">
+    <title>heed.connector &#8212; heed-feedback</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/epythet.css?v=ef673b48" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../_static/documentation_options.js?v=d45e8c67"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=fd10adb8"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_autosummary/heed.connector';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="heed.dedup" href="heed.dedup.html" />
+    <link rel="prev" title="heed.config" href="heed.config.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.0.1" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">heed-feedback</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../api.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../ai-agents.html">
+    For AI agents
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/i2mint/heed" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../api.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../ai-agents.html">
+    For AI agents
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/i2mint/heed" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="heed.html">heed</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="heed.base.html">heed.base</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.board.html">heed.board</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.config.html">heed.config</a></li>
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">heed.connector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.dedup.html">heed.dedup</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.images.html">heed.images</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.ingest.html">heed.ingest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.mcp.html">heed.mcp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.pipeline.html">heed.pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.queue.html">heed.queue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.redact.html">heed.redact</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.review.html">heed.review</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.review_access.html">heed.review_access</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.routing.html">heed.routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.scores.html">heed.scores</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.security.html">heed.security</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.serving.html">heed.serving</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="heed.sinks.html">heed.sinks</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="heed.sinks.base.html">heed.sinks.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="heed.sinks.category.html">heed.sinks.category</a></li>
+<li class="toctree-l3"><a class="reference internal" href="heed.sinks.github.html">heed.sinks.github</a></li>
+<li class="toctree-l3"><a class="reference internal" href="heed.sinks.store.html">heed.sinks.store</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.storage.html">heed.storage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.threads.html">heed.threads</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.widget.html">heed.widget</a></li>
+</ul>
+</details></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../api.html" class="nav-link">API reference</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="heed.html" class="nav-link">heed</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">heed.connector</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="module-heed.connector">
+<span id="heed-connector"></span><h1>heed.connector<a class="headerlink" href="#module-heed.connector" title="Link to this heading">#</a></h1>
+<p>Feedback from inside an assistant conversation: one tool any MCP connector adds.</p>
+<p>A person using a connector in Claude (claude.ai, Claude Desktop, Claude Code) says
+“wait, that’s not right”, or “that’s exactly what I needed”. The assistant calls
+<code class="docutils literal notranslate"><span class="pre">give_feedback</span></code>; the person sees the exact text that would be sent, and the name it
+is sent under, and says yes or no; on yes it becomes a heed <a class="reference internal" href="heed.base.html#heed.base.Report" title="heed.base.Report"><code class="xref py py-class docutils literal notranslate"><span class="pre">Report</span></code></a>,
+through the same pipeline as a widget report
+(<a class="reference internal" href="heed.pipeline.html#heed.pipeline.process_submission" title="heed.pipeline.process_submission"><code class="xref py py-func docutils literal notranslate"><span class="pre">heed.pipeline.process_submission()</span></code></a>: validation, then your moderator if you pass
+one in <code class="docutils literal notranslate"><span class="pre">pipeline_options</span></code>, then the sink). Each caller may send <code class="docutils literal notranslate"><span class="pre">rate_limit</span></code> items
+an hour (per process).</p>
+<p>Add it to a py2mcp / FastMCP server in one line:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">heed.connector</span><span class="w"> </span><span class="kn">import</span> <span class="n">mk_feedback_tool</span><span class="p">,</span> <span class="n">feedback_instructions</span>
+<span class="n">tools</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">my_tools</span><span class="p">,</span> <span class="n">mk_feedback_tool</span><span class="p">(</span><span class="n">server</span><span class="o">=</span><span class="s2">"my-connector"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"1.2.0"</span><span class="p">)]</span>
+<span class="n">mcp</span> <span class="o">=</span> <span class="n">mk_mcp_server</span><span class="p">(</span><span class="n">tools</span><span class="p">,</span> <span class="n">instructions</span><span class="o">=</span><span class="n">MY_RULES</span> <span class="o">+</span> <span class="n">feedback_instructions</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>or, from <code class="docutils literal notranslate"><span class="pre">'module:function'</span></code> refs, <code class="docutils literal notranslate"><span class="pre">&quot;heed.connector:give_feedback&quot;</span></code> (configured by
+<code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_SERVER</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_DIR</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_CONSENT</span></code>).</p>
+<p><strong>Consent, per item</strong> (<code class="docutils literal notranslate"><span class="pre">consent=</span></code>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;elicit&quot;</span></code> (default): the server asks the person itself (MCP elicitation), so the
+yes comes from the client’s own dialog, not from the assistant. This works over a
+connection that still lets the server send requests (protocols before 2026-07-28).
+On 2026-07-28 connections, the only ones where claude.ai shows such forms, asking
+needs the input-required pattern (the tool returns a request and is called again),
+which this module does not do yet (heed#109). There, as with a client that cannot
+ask or a person who does not answer within <code class="docutils literal notranslate"><span class="pre">elicit_timeout_s</span></code>, the tool falls
+back to <code class="docutils literal notranslate"><span class="pre">&quot;preview&quot;</span></code>. Nothing is ever sent without a yes.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;preview&quot;</span></code> (works in every client): the first call returns the exact text and a
+<code class="docutils literal notranslate"><span class="pre">confirm</span></code> token and sends nothing; the assistant shows the text and asks; a second
+call with that token sends what was shown, and only that (the pending item is kept
+server-side, so the text cannot change between the yes and the send). The yes is the
+assistant’s report of the person’s answer: weaker than <code class="docutils literal notranslate"><span class="pre">&quot;elicit&quot;</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>: sends at once. Only for a deployment whose users agreed to it.</p></li>
+</ul>
+<p><strong>Context, kept small on purpose.</strong> A connector never sees the conversation: only the
+calls made to it. The report carries the server, its version, the MCP session (when the
+transport has one: claude.ai sends no conversation id, and its old transport session
+was shared across a person’s chats, so treat it as a hint), the caller from the
+verified OAuth token (the one reliable identity), and, when the server
+feeds a <a class="reference internal" href="#heed.connector.RecentCalls" title="heed.connector.RecentCalls"><code class="xref py py-class docutils literal notranslate"><span class="pre">RecentCalls</span></code></a> buffer from its usage logger, the last few tool calls of
+that session or caller (tool name, outcome, latency, never arguments or results). The
+person’s own words are included only as the assistant quotes them in <code class="docutils literal notranslate"><span class="pre">user_words</span></code>,
+and are shown in the preview like everything else. Text is masked with
+<a class="reference internal" href="heed.redact.html#heed.redact.redact_text" title="heed.redact.redact_text"><code class="xref py py-func docutils literal notranslate"><span class="pre">heed.redact.redact_text()</span></code></a> (e-mail addresses, tokens) <em>before</em> the preview. The
+preview also says whose name it is sent under (<code class="docutils literal notranslate"><span class="pre">include_caller=False</span></code> attaches none)
+and that a technical session id goes with it; nothing else is stored.</p>
+<p><strong>Retention.</strong> Reports in the default store older than <code class="docutils literal notranslate"><span class="pre">retention_days</span></code> (365 by
+default) are deleted at each send; <a class="reference internal" href="#heed.connector.reports_of" title="heed.connector.reports_of"><code class="xref py py-func docutils literal notranslate"><span class="pre">reports_of()</span></code></a> and <a class="reference internal" href="#heed.connector.forget" title="heed.connector.forget"><code class="xref py py-func docutils literal notranslate"><span class="pre">forget()</span></code></a> find and delete
+one person’s reports (access and erasure requests). A deploying operator is the
+controller of this data: see the README’s “Before you deploy”.</p>
+<p>Feedback becomes score lines for a monitoring loop with <a class="reference internal" href="heed.scores.html#heed.scores.score_lines" title="heed.scores.score_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">heed.scores.score_lines()</span></code></a>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">store</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">tool</span> <span class="o">=</span> <span class="n">mk_feedback_tool</span><span class="p">(</span><span class="n">StoreSink</span><span class="p">(</span><span class="n">store</span><span class="p">),</span> <span class="n">server</span><span class="o">=</span><span class="s2">"demo"</span><span class="p">,</span> <span class="n">consent</span><span class="o">=</span><span class="s2">"preview"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">preview</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">tool</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"correction"</span><span class="p">,</span> <span class="n">summary</span><span class="o">=</span><span class="s2">"Wrong page count"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">what_happened</span><span class="o">=</span><span class="s2">"Said the report has 12 pages"</span><span class="p">,</span> <span class="n">expected</span><span class="o">=</span><span class="s2">"It has 15"</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">preview</span><span class="p">[</span><span class="s2">"status"</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="n">store</span><span class="p">)</span>
+<span class="go">('preview', 0)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sent</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">tool</span><span class="p">(</span><span class="n">confirm</span><span class="o">=</span><span class="n">preview</span><span class="p">[</span><span class="s2">"confirm"</span><span class="p">]))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sent</span><span class="p">[</span><span class="s2">"status"</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="n">store</span><span class="p">)</span>
+<span class="go">('sent', 1)</span>
+</pre></div>
+</div>
+<p class="rubric">Module Attributes</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.connector.KINDS" title="heed.connector.KINDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KINDS</span></code></a></p></td>
+<td><p>kind -&gt; (heed category, score value).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.connector.FEEDBACK_INSTRUCTIONS" title="heed.connector.FEEDBACK_INSTRUCTIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FEEDBACK_INSTRUCTIONS</span></code></a></p></td>
+<td><p>The instructions for the default consent mode (<code class="docutils literal notranslate"><span class="pre">&quot;elicit&quot;</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.connector.RECENT_CALLS" title="heed.connector.RECENT_CALLS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RECENT_CALLS</span></code></a></p></td>
+<td><p>a server feeds it from its usage logger.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.connector.give_feedback" title="heed.connector.give_feedback"><code class="xref py py-obj docutils literal notranslate"><span class="pre">give_feedback</span></code></a>([kind, summary, ...])</p></td>
+<td><p>The tool for <code class="docutils literal notranslate"><span class="pre">'module:function'</span></code> refs (<code class="docutils literal notranslate"><span class="pre">&quot;heed.connector:give_feedback&quot;</span></code>), configured from the environment (<code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_SERVER</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_VERSION</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_CONSENT</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_OPERATOR</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_DIR</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_INCLUDE_CALLER</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_RETENTION_DAYS</span></code>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.connector.default_feedback_dir" title="heed.connector.default_feedback_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_feedback_dir</span></code></a>(server)</p></td>
+<td><p>Where reports go by default: <code class="docutils literal notranslate"><span class="pre">$XDG_DATA_HOME/heed/feedback/&lt;server&gt;</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.connector.feedback_instructions" title="heed.connector.feedback_instructions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">feedback_instructions</span></code></a>([consent])</p></td>
+<td><p>Lines for the connector's <code class="docutils literal notranslate"><span class="pre">instructions</span></code>: when to offer the tool, and how.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.connector.forget" title="heed.connector.forget"><code class="xref py py-obj docutils literal notranslate"><span class="pre">forget</span></code></a>(store, caller)</p></td>
+<td><p>Delete every report filed under <code class="docutils literal notranslate"><span class="pre">caller</span></code> (an erasure request); the count.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.connector.give_feedback" title="heed.connector.give_feedback"><code class="xref py py-obj docutils literal notranslate"><span class="pre">give_feedback</span></code></a>([kind, summary, ...])</p></td>
+<td><p>The tool for <code class="docutils literal notranslate"><span class="pre">'module:function'</span></code> refs (<code class="docutils literal notranslate"><span class="pre">&quot;heed.connector:give_feedback&quot;</span></code>), configured from the environment (<code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_SERVER</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_VERSION</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_CONSENT</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_OPERATOR</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_DIR</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_INCLUDE_CALLER</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_RETENTION_DAYS</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.connector.mk_feedback_tool" title="heed.connector.mk_feedback_tool"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mk_feedback_tool</span></code></a>([sink, version, consent, ...])</p></td>
+<td><p>A <code class="docutils literal notranslate"><span class="pre">give_feedback</span></code> tool for an MCP server, as an async function.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.connector.prune" title="heed.connector.prune"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prune</span></code></a>(store, *, older_than_days[, now])</p></td>
+<td><p>Delete reports created more than <code class="docutils literal notranslate"><span class="pre">older_than_days</span></code> ago; the count.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.connector.reports_of" title="heed.connector.reports_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reports_of</span></code></a>(store, caller)</p></td>
+<td><p>Every report filed under <code class="docutils literal notranslate"><span class="pre">caller</span></code> (an access request), as JSON-ready dicts.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.connector.Context" title="heed.connector.Context"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Context</span></code></a>()</p></td>
+<td><p>Stand-in so the tool can be called as a plain function without fastmcp.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.connector.RecentCalls" title="heed.connector.RecentCalls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RecentCalls</span></code></a>(*[, per_key, max_keys])</p></td>
+<td><p>The last tool calls per MCP session and per caller, in memory only.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py class">
+<dt class="sig sig-object py" id="heed.connector.Context">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">Context</span></span><a class="reference internal" href="../_modules/heed/connector.html#Context"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.connector.Context" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Stand-in so the tool can be called as a plain function without fastmcp.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="heed.connector.FEEDBACK_INSTRUCTIONS">
+<span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">FEEDBACK_INSTRUCTIONS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'\n\n**Feedback.**</span> <span class="pre">When</span> <span class="pre">the</span> <span class="pre">person</span> <span class="pre">says</span> <span class="pre">an</span> <span class="pre">answer</span> <span class="pre">is</span> <span class="pre">wrong</span> <span class="pre">(&quot;no,</span> <span class="pre">that\'s</span> <span class="pre">not</span> <span class="pre">right&quot;,</span> <span class="pre">&quot;that\'s</span> <span class="pre">not</span> <span class="pre">what</span> <span class="pre">I</span> <span class="pre">asked&quot;),</span> <span class="pre">that</span> <span class="pre">something</span> <span class="pre">failed,</span> <span class="pre">or</span> <span class="pre">that</span> <span class="pre">something</span> <span class="pre">was</span> <span class="pre">exactly</span> <span class="pre">right,</span> <span class="pre">offer</span> <span class="pre">to</span> <span class="pre">pass</span> <span class="pre">it</span> <span class="pre">on</span> <span class="pre">with</span> <span class="pre">`give_feedback`:</span> <span class="pre">kind</span> <span class="pre">`correction`,</span> <span class="pre">`problem`,</span> <span class="pre">`praise`,</span> <span class="pre">`idea`</span> <span class="pre">or</span> <span class="pre">`question`.</span> <span class="pre">Write</span> <span class="pre">what</span> <span class="pre">happened</span> <span class="pre">and</span> <span class="pre">what</span> <span class="pre">was</span> <span class="pre">expected</span> <span class="pre">in</span> <span class="pre">plain</span> <span class="pre">words;</span> <span class="pre">put</span> <span class="pre">the</span> <span class="pre">person\'s</span> <span class="pre">own</span> <span class="pre">words</span> <span class="pre">in</span> <span class="pre">`user_words`</span> <span class="pre">only</span> <span class="pre">if</span> <span class="pre">they</span> <span class="pre">agree</span> <span class="pre">to</span> <span class="pre">share</span> <span class="pre">them;</span> <span class="pre">never</span> <span class="pre">include</span> <span class="pre">client</span> <span class="pre">names,</span> <span class="pre">personal</span> <span class="pre">details</span> <span class="pre">or</span> <span class="pre">document</span> <span class="pre">content</span> <span class="pre">they</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">ask</span> <span class="pre">to</span> <span class="pre">share.</span> <span class="pre">Nothing</span> <span class="pre">is</span> <span class="pre">sent</span> <span class="pre">without</span> <span class="pre">the</span> <span class="pre">person\'s</span> <span class="pre">yes:</span> <span class="pre">their</span> <span class="pre">app</span> <span class="pre">may</span> <span class="pre">ask</span> <span class="pre">them</span> <span class="pre">directly;</span> <span class="pre">otherwise</span> <span class="pre">the</span> <span class="pre">call</span> <span class="pre">returns</span> <span class="pre">a</span> <span class="pre">preview:</span> <span class="pre">show</span> <span class="pre">the</span> <span class="pre">person</span> <span class="pre">the</span> <span class="pre">exact</span> <span class="pre">text</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">line</span> <span class="pre">saying</span> <span class="pre">who</span> <span class="pre">it</span> <span class="pre">is</span> <span class="pre">sent</span> <span class="pre">as,</span> <span class="pre">and</span> <span class="pre">ask.</span> <span class="pre">Call</span> <span class="pre">again</span> <span class="pre">with</span> <span class="pre">the</span> <span class="pre">`confirm`</span> <span class="pre">token</span> <span class="pre">only</span> <span class="pre">after</span> <span class="pre">a</span> <span class="pre">clear</span> <span class="pre">yes.'</span></span><a class="headerlink" href="#heed.connector.FEEDBACK_INSTRUCTIONS" title="Link to this definition">#</a></dt>
+<dd><p>The instructions for the default consent mode (<code class="docutils literal notranslate"><span class="pre">&quot;elicit&quot;</span></code>).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="heed.connector.KINDS">
+<span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">KINDS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><span class="pre">Mapping</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="heed.base.html#heed.base.Category" title="heed.base.Category"><span class="pre">Category</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'correction':</span> <span class="pre">(Category.bug,</span> <span class="pre">-1),</span> <span class="pre">'idea':</span> <span class="pre">(Category.feature,</span> <span class="pre">0),</span> <span class="pre">'praise':</span> <span class="pre">(Category.other,</span> <span class="pre">1),</span> <span class="pre">'problem':</span> <span class="pre">(Category.bug,</span> <span class="pre">-1),</span> <span class="pre">'question':</span> <span class="pre">(Category.question,</span> <span class="pre">0)}</span></span><a class="headerlink" href="#heed.connector.KINDS" title="Link to this definition">#</a></dt>
+<dd><p>kind -&gt; (heed category, score value). The value is what a monitoring loop counts:
+-1 something was wrong, +1 something was right, 0 an idea or a question.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="heed.connector.RECENT_CALLS">
+<span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">RECENT_CALLS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;heed.connector.RecentCalls</span> <span class="pre">object&gt;</span></span><a class="headerlink" href="#heed.connector.RECENT_CALLS" title="Link to this definition">#</a></dt>
+<dd><p>a server feeds it from its usage logger.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The calls the default tool attaches</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="heed.connector.RecentCalls">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">RecentCalls</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">per_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/connector.html#RecentCalls"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.connector.RecentCalls" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>The last tool calls per MCP session and per caller, in memory only.</p>
+<p>A sink for <code class="docutils literal notranslate"><span class="pre">py2mcp.usage.UsageLogger</span></code> records (any callable taking a dict).
+Keeps the tool name, outcome, latency and counts; never arguments, results or
+error text. <code class="docutils literal notranslate"><span class="pre">UsageLogger(RecentCalls(),</span> <span class="pre">name=...,</span> <span class="pre">include_args=False)</span></code> writes
+nothing to disk at all; to keep a usage log too, give the logger a sink that calls
+both. (extraction candidate: py2mcp, beside <code class="docutils literal notranslate"><span class="pre">usage.py</span></code>.)</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">recent</span> <span class="o">=</span> <span class="n">RecentCalls</span><span class="p">(</span><span class="n">per_key</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">for</span> <span class="n">tool</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">):</span>
+<span class="gp">... </span>    <span class="n">recent</span><span class="p">({</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"tool_call"</span><span class="p">,</span> <span class="s2">"session"</span><span class="p">:</span> <span class="s2">"s1"</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">:</span> <span class="n">tool</span><span class="p">,</span>
+<span class="gp">... </span>            <span class="s2">"args"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"secret"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="s2">"outcome"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">c</span><span class="p">[</span><span class="s2">"tool"</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">recent</span><span class="o">.</span><span class="n">recent</span><span class="p">(</span><span class="n">session</span><span class="o">=</span><span class="s2">"s1"</span><span class="p">)]</span>
+<span class="go">['b', 'c']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="s2">"args"</span> <span class="ow">in</span> <span class="n">recent</span><span class="o">.</span><span class="n">recent</span><span class="p">(</span><span class="n">session</span><span class="o">=</span><span class="s2">"s1"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="go">False</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="heed.connector.RecentCalls.recent">
+<span class="sig-name descname"><span class="pre">recent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">session</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">caller</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/connector.html#RecentCalls.recent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.connector.RecentCalls.recent" title="Link to this definition">#</a></dt>
+<dd><p>The last <code class="docutils literal notranslate"><span class="pre">limit</span></code> calls of <code class="docutils literal notranslate"><span class="pre">session</span></code> (else <code class="docutils literal notranslate"><span class="pre">caller</span></code>), oldest first.</p>
+<p>Each call carries <code class="docutils literal notranslate"><span class="pre">&quot;by&quot;</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;session&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;caller&quot;</span></code>, the key it was
+found under (calls found by caller may come from another conversation).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="heed.connector.default_feedback_dir">
+<span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">default_feedback_dir</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">server</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/connector.html#default_feedback_dir"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.connector.default_feedback_dir" title="Link to this definition">#</a></dt>
+<dd><p>Where reports go by default: <code class="docutils literal notranslate"><span class="pre">$XDG_DATA_HOME/heed/feedback/&lt;server&gt;</span></code>.</p>
+<p>A package data directory, never the current directory or an app folder.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">str</span><span class="p">(</span><span class="n">default_feedback_dir</span><span class="p">(</span><span class="s2">"demo"</span><span class="p">))</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"heed/feedback/demo"</span><span class="p">)</span>
+<span class="go">True</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="heed.connector.feedback_instructions">
+<span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">feedback_instructions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">consent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'elicit'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/connector.html#feedback_instructions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.connector.feedback_instructions" title="Link to this definition">#</a></dt>
+<dd><p>Lines for the connector’s <code class="docutils literal notranslate"><span class="pre">instructions</span></code>: when to offer the tool, and how.</p>
+<p>The wording follows the consent mode, so the assistant never tells the person
+something the server does not do.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="heed.connector.forget">
+<span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">forget</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">caller</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/connector.html#forget"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.connector.forget" title="Link to this definition">#</a></dt>
+<dd><p>Delete every report filed under <code class="docutils literal notranslate"><span class="pre">caller</span></code> (an erasure request); the count.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="heed.connector.give_feedback">
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">give_feedback</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'correction'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">summary</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">what_happened</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expected</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">user_words</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">about_tool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rating</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">capture</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'explicit'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">confirm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ctx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#heed.connector.give_feedback" title="Link to this definition">#</a></dt>
+<dd><p>The tool for <code class="docutils literal notranslate"><span class="pre">'module:function'</span></code> refs (<code class="docutils literal notranslate"><span class="pre">&quot;heed.connector:give_feedback&quot;</span></code>),
+configured from the environment (<code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_SERVER</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_VERSION</span></code>,
+<code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_CONSENT</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_OPERATOR</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_DIR</span></code>,
+<code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_INCLUDE_CALLER</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_RETENTION_DAYS</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="heed.connector.mk_feedback_tool">
+<span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">mk_feedback_tool</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sink</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">server</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">consent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'elicit'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recent_calls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">caller</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">_token_caller&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">redactor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">redact_text&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">operator</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'the</span> <span class="pre">team</span> <span class="pre">that</span> <span class="pre">maintains</span> <span class="pre">this</span> <span class="pre">connector'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'give_feedback'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ttl_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1800</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pending</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">time&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">submit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pipeline_options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate_limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">3600.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elicit_timeout_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">120.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">include_caller</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">retention_days</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">365</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">destination</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/connector.html#mk_feedback_tool"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.connector.mk_feedback_tool" title="Link to this definition">#</a></dt>
+<dd><p>A <code class="docutils literal notranslate"><span class="pre">give_feedback</span></code> tool for an MCP server, as an async function.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>sink</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference internal" href="heed.sinks.base.html#heed.sinks.base.Sink" title="heed.sinks.base.Sink"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sink</span></code></a>]</span>) – where reports go (any heed sink: <code class="docutils literal notranslate"><span class="pre">StoreSink</span></code>, <code class="docutils literal notranslate"><span class="pre">GitHubIssuesSink</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CategorySink</span></code>). Default: report files under
+<a class="reference internal" href="#heed.connector.default_feedback_dir" title="heed.connector.default_feedback_dir"><code class="xref py py-func docutils literal notranslate"><span class="pre">default_feedback_dir()</span></code></a> (or <code class="docutils literal notranslate"><span class="pre">$HEED_FEEDBACK_DIR</span></code>), created on the
+first send.</p></li>
+<li><p><strong>server</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the connector’s name, stamped on every report.</p></li>
+<li><p><strong>version</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the connector’s version, stamped on every report.</p></li>
+<li><p><strong>consent</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">&quot;elicit&quot;</span></code> (default), <code class="docutils literal notranslate"><span class="pre">&quot;preview&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code> (see the module).</p></li>
+<li><p><strong>recent_calls</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference internal" href="#heed.connector.RecentCalls" title="heed.connector.RecentCalls"><code class="xref py py-class docutils literal notranslate"><span class="pre">RecentCalls</span></code></a>]</span>) – a <a class="reference internal" href="#heed.connector.RecentCalls" title="heed.connector.RecentCalls"><code class="xref py py-class docutils literal notranslate"><span class="pre">RecentCalls</span></code></a> the server’s usage logger feeds; its last
+calls for the session or caller are attached (names and outcomes only).</p></li>
+<li><p><strong>caller</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[], <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span>) – who is calling; default the verified OAuth token’s e-mail or subject.</p></li>
+<li><p><strong>redactor</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – masks text before the preview (default
+<a class="reference internal" href="heed.redact.html#heed.redact.redact_text" title="heed.redact.redact_text"><code class="xref py py-func docutils literal notranslate"><span class="pre">heed.redact.redact_text()</span></code></a>).</p></li>
+<li><p><strong>operator</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – how the preview names who receives the feedback.</p></li>
+<li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the tool’s name.</p></li>
+<li><p><strong>ttl_s</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – how long a preview waits for its yes.</p></li>
+<li><p><strong>pending</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">MutableMapping</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span>) – where previews wait for their yes (token -&gt; JSON). Default: this
+process’s memory. With several workers or replicas, pass a store they
+share (a <code class="docutils literal notranslate"><span class="pre">dol</span></code> store on a shared folder, redis), or a confirm that
+lands on another worker finds nothing. It holds the draft text (and
+the caller’s name when <code class="docutils literal notranslate"><span class="pre">include_caller</span></code>) for up to <code class="docutils literal notranslate"><span class="pre">ttl_s</span></code>: keep
+it private (a folder only the server can read).</p></li>
+<li><p><strong>clock</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[], <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – time source (tests).</p></li>
+<li><p><strong>submit</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span>) – the pipeline (default <a class="reference internal" href="heed.pipeline.html#heed.pipeline.process_submission" title="heed.pipeline.process_submission"><code class="xref py py-func docutils literal notranslate"><span class="pre">heed.pipeline.process_submission()</span></code></a>).</p></li>
+<li><p><strong>pipeline_options</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span>) – more keywords for the pipeline: <code class="docutils literal notranslate"><span class="pre">moderator</span></code>,
+<code class="docutils literal notranslate"><span class="pre">holding_sink</span></code>, <code class="docutils literal notranslate"><span class="pre">config</span></code> (see <a class="reference internal" href="heed.pipeline.html#heed.pipeline.process_submission" title="heed.pipeline.process_submission"><code class="xref py py-func docutils literal notranslate"><span class="pre">heed.pipeline.process_submission()</span></code></a>).</p></li>
+<li><p><strong>rate_limit</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]]</span>) – <code class="docutils literal notranslate"><span class="pre">(items,</span> <span class="pre">seconds)</span></code> one caller may send (per process), or
+<code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p><strong>elicit_timeout_s</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – how long to wait for the person’s answer to the client’s
+dialog before falling back to a preview.</p></li>
+<li><p><strong>include_caller</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>]</span>) – store the caller’s sign-in name with each report (the
+preview says so). Default: only in a <a class="reference internal" href="heed.sinks.store.html#heed.sinks.store.StoreSink" title="heed.sinks.store.StoreSink"><code class="xref py py-class docutils literal notranslate"><span class="pre">StoreSink</span></code></a>
+(a private store); a sink you pass that may be read more widely (an
+issue tracker) gets no name unless you say <code class="docutils literal notranslate"><span class="pre">True</span></code>. Turn it off where
+named feedback is not wanted, e.g. a client’s staff, unless they were told.</p></li>
+<li><p><strong>retention_days</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – delete reports older than this from the default store at each
+send (<code class="docutils literal notranslate"><span class="pre">None</span></code> keeps them; a sink you pass keeps its own policy).</p></li>
+<li><p><strong>destination</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – how the preview says where the report ends up. Default from
+the sink: “kept in a private store”, or, for <code class="docutils literal notranslate"><span class="pre">GitHubIssuesSink</span></code>,
+“posted as a GitHub issue, readable by anyone if the repository is
+public”.</p></li>
+</ul>
+</dd>
+</dl>
+<p>Use <a class="reference internal" href="#heed.connector.feedback_instructions" title="heed.connector.feedback_instructions"><code class="xref py py-func docutils literal notranslate"><span class="pre">feedback_instructions()</span></code></a> with the same <code class="docutils literal notranslate"><span class="pre">consent</span></code> for the server’s
+instructions.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="heed.connector.prune">
+<span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">prune</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">older_than_days</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/connector.html#prune"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.connector.prune" title="Link to this definition">#</a></dt>
+<dd><p>Delete reports created more than <code class="docutils literal notranslate"><span class="pre">older_than_days</span></code> ago; the count.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="heed.connector.reports_of">
+<span class="sig-prename descclassname"><span class="pre">heed.connector.</span></span><span class="sig-name descname"><span class="pre">reports_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">caller</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/connector.html#reports_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.connector.reports_of" title="Link to this definition">#</a></dt>
+<dd><p>Every report filed under <code class="docutils literal notranslate"><span class="pre">caller</span></code> (an access request), as JSON-ready dicts.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="heed.config.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">heed.config</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="heed.dedup.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">heed.dedup</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.Context"><code class="docutils literal notranslate"><span class="pre">Context</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.FEEDBACK_INSTRUCTIONS"><code class="docutils literal notranslate"><span class="pre">FEEDBACK_INSTRUCTIONS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.KINDS"><code class="docutils literal notranslate"><span class="pre">KINDS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.RECENT_CALLS"><code class="docutils literal notranslate"><span class="pre">RECENT_CALLS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.RecentCalls"><code class="docutils literal notranslate"><span class="pre">RecentCalls</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.RecentCalls.recent"><code class="docutils literal notranslate"><span class="pre">RecentCalls.recent()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.default_feedback_dir"><code class="docutils literal notranslate"><span class="pre">default_feedback_dir()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.feedback_instructions"><code class="docutils literal notranslate"><span class="pre">feedback_instructions()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.forget"><code class="docutils literal notranslate"><span class="pre">forget()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.give_feedback"><code class="docutils literal notranslate"><span class="pre">give_feedback()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.mk_feedback_tool"><code class="docutils literal notranslate"><span class="pre">mk_feedback_tool()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.prune"><code class="docutils literal notranslate"><span class="pre">prune()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.connector.reports_of"><code class="docutils literal notranslate"><span class="pre">reports_of()</span></code></a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../_sources/_autosummary/heed.connector.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -9,7 +9,7 @@ shared by every surface: [`heed.mcp`](heed.mcp.html.md#module-heed.mcp) exposes 
 admin page would call the same ones. Arguments are flat and results are JSON-ready
 dicts, so a tool layer adds nothing but transport.
 
-`create` goes through [`heed.ingest.process_submission()`](heed.ingest.html.md#heed.ingest.process_submission), the same path as a
+`create` goes through [`heed.pipeline.process_submission()`](heed.pipeline.html.md#heed.pipeline.process_submission), the same path as a
 widget submission (validation, enrichment), so an agent cannot write a report the
 HTTP router would not.
 

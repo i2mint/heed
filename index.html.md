@@ -97,6 +97,29 @@ The backend serves the widget too, so a site adds one tag:
 
 Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, screenshots and their masking, pinning a build with SRI, events, theming and CSP notes: [`widget/README.md`]().
 
+## Feedback from inside a conversation (MCP connectors)
+
+A person using your MCP connector in Claude says “no, that’s wrong” or “that’s exactly it”. Give the connector one more tool and that becomes a report, with the person’s yes (`pip install heed-feedback[mcp]`):
+
+```python
+from heed.connector import mk_feedback_tool, feedback_instructions
+from py2mcp import mk_mcp_server
+
+feedback = mk_feedback_tool(server="my-connector", version="1.2.0")   # reports under ~/.local/share/heed/feedback/my-connector
+mcp = mk_mcp_server([*my_tools, feedback], instructions=MY_RULES + feedback_instructions())
+```
+
+Or, from `'module:function'` refs, `"heed.connector:give_feedback"`, configured by `HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`, `HEED_FEEDBACK_DIR`, `HEED_FEEDBACK_CONSENT`, `HEED_FEEDBACK_OPERATOR`, `HEED_FEEDBACK_INCLUDE_CALLER`, `HEED_FEEDBACK_RETENTION_DAYS`.
+
+- **Kinds:** `correction`, `problem`, `praise`, `idea`, `question`. A report is labelled `feedback:<kind>` and `via:assistant` (with `GitHubIssuesSink`, list them in `allowed_report_labels`, or the tracker drops them).
+- **Consent per item:** by default the server asks the person itself through their client (MCP elicitation); a client that cannot ask, or a person who does not answer in time, gets a preview instead: the exact text, the name it is sent under, and a `confirm` token, which a second call needs before anything is sent. `consent="none"` sends at once, only what the person asked to pass on; the tool’s description and `feedback_instructions("none")` then say so. A preview’s yes is the assistant’s report of the person’s answer, and the stored text says which kind of yes it got. Previews wait in this process’s memory: with several workers or replicas, pass `pending=` a store they share.
+- **Context, kept small:** a connector sees no conversation, only the calls made to it. The report carries the server and its version, the caller from the verified OAuth token (by default only into a store of your own: a sink you pass, such as an issue tracker, gets no name unless `include_caller=True`), the transport session when there is one, and, if the server feeds a `RecentCalls` buffer from its usage logger (`py2mcp.usage.UsageLogger(RecentCalls(), include_args=False)` keeps nothing on disk), the last few tool calls (names and outcomes, never arguments). Text is masked (e-mail addresses, tokens) before the person sees it.
+- **Same pipeline as the widget:** the report goes through `heed.pipeline.process_submission` into any sink (files by default; `GitHubIssuesSink`, `CategorySink`), with your moderator if you pass `pipeline_options={"moderator": ..., "holding_sink": ...}`, and the queue’s triage and dedup (`heed.mcp`) apply. One caller may send 30 items an hour (`rate_limit=`). Assistant-written text is quoted in the body, so it cannot pose as the report’s own fields.
+- **Retention, access, erasure:** the default store deletes reports older than `retention_days` (365) at each send; `reports_of(store, caller)` and `forget(store, caller)` answer a person’s access and erasure requests. A sink you pass (an issue tracker) keeps its own policy, and `forget`/`reports_of` cannot reach it: with `GitHubIssuesSink` on a public repository the person’s words are published, and the preview says so (`destination=` sets that wording).
+- **For a monitoring loop:** `HEED_SCORES_SALT=<secret> heed-feedback scores REPORT_DIR` prints one score line per report (JSON lines: `name`, `value` -1/0/+1, `label`, `annotator_kind: HUMAN`, system, version, tool, keyed hashes of the caller and session), never the text. The salt is required: an unkeyed hash of an e-mail is reversible by anyone with a list of names, and whoever holds the key can still re-identify people (pseudonymous, not anonymous).
+
+**Before you deploy** (facts, not legal advice). These reports hold a person’s name (their sign-in e-mail) and their words, so the GDPR applies. The organisation whose people use the connector, which decides why feedback is collected, is the controller. Whoever hosts it for them is usually their processor, under a data processing agreement, and becomes a controller for any use of its own, such as improving a product across clients, so keep that to aggregates. The controller needs a line in its record of processing, a short notice the users see before they use the tool, a retention period, and a way to answer access and erasure requests (above). The person’s yes on each item is a safeguard, not the legal basis: at work consent is rarely freely given, so the basis is usually legitimate interest, and the dialog is best not called “consent”. A note a person writes and chooses to send is, on the better reading, not monitoring; a per-person trail of tool calls, or full conversation logs joined to a person, can be, and in France that needs the works council (CSE) consulted and staff informed before it starts. Where named feedback is not needed, set `include_caller=False`.
+
 ## Review pages: media with a comment thread under it
 
 Publish a video, audio takes or images and get a link; whoever has it watches, reads the comments and adds their own (a name per comment, optionally pinned to a moment in the media), without an account:

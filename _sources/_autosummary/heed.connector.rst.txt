@@ -1,0 +1,34 @@
+heed.connector
+==============
+
+.. automodule:: heed.connector
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      KINDS
+      FEEDBACK_INSTRUCTIONS
+      RECENT_CALLS
+      give_feedback
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      default_feedback_dir
+      feedback_instructions
+      forget
+      give_feedback
+      mk_feedback_tool
+      prune
+      reports_of
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Context
+      RecentCalls
+   

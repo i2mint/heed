@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-05T23:53:30Z",
+  "built_at": "2026-12-14T16:48:58Z",
   "package": {
     "name": "heed-feedback",
     "version": "0.0.1",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "e887b25dc04c295c9441e0e728ac24a376869a17",
-    "short_commit": "e887b25",
+    "commit": "cc653c33374b88dd794d2172f78c4759faeb24b6",
+    "short_commit": "cc653c3",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/heed",
-    "commit_url": "https://github.com/i2mint/heed/commit/e887b25dc04c295c9441e0e728ac24a376869a17",
+    "commit_url": "https://github.com/i2mint/heed/commit/cc653c33374b88dd794d2172f78c4759faeb24b6",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/heed",
-    "sha": "e887b25dc04c295c9441e0e728ac24a376869a17",
+    "sha": "cc653c33374b88dd794d2172f78c4759faeb24b6",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47584669733",
-    "run_url": "https://github.com/i2mint/heed/actions/runs/47584669733",
+    "run_id": "49339312424",
+    "run_url": "https://github.com/i2mint/heed/actions/runs/49339312424",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -55,8 +55,8 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 23,
-    "objects_documented": 345
+    "modules_documented": 26,
+    "objects_documented": 375
   },
   "pypi": {
     "checked": true,
@@ -64,7 +64,7 @@
     "relation": "unknown",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/heed && cd heed\ngit checkout e887b25dc04c295c9441e0e728ac24a376869a17\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/heed && cd heed\ngit checkout cc653c33374b88dd794d2172f78c4759faeb24b6\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

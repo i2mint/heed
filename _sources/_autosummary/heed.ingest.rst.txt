@@ -16,6 +16,5 @@ heed.ingest
    
       make_app
       make_router
-      process_submission
       read_capped_body
    

@@ -2,8 +2,9 @@
 
 The ingest layer — build a Report from a submission and route it to a sink.
 
-`process_submission` is the pure, framework-free core (dependency-injected sink,
-stores, clock, id generator) so it is unit-testable without a server. `make_router`
+`process_submission` (in [`heed.pipeline`](heed.pipeline.html.md#module-heed.pipeline), re-exported here) is the pure,
+framework-free core (dependency-injected sink, stores, clock, id generator) so it is
+unit-testable without a server. `make_router`
 wraps it in a FastAPI `APIRouter` you can run standalone (`make_app`) or
 `include_router` into an enlace app. Identity is anonymous by default; pass a
 `user_dependency` to bind identity when an auth layer (e.g. enlace_auth) is present.
@@ -27,11 +28,10 @@ imported at module level.
 
 ### Functions
 
-| [`make_app`](#heed.ingest.make_app)(sink, \*[, config, ...])               | A standalone FastAPI app serving the heed router under `prefix`.              |
-|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| [`make_router`](#heed.ingest.make_router)(sink, \*[, config, ...])            | Build a FastAPI APIRouter exposing `POST /report` (and its CORS preflight).   |
-| [`process_submission`](#heed.ingest.process_submission)(submission, sink, \*[, ...]) | Enrich `submission` into a Report, store any screenshot, and route to `sink`. |
-| [`read_capped_body`](#heed.ingest.read_capped_body)(request, \*, max_bytes)        | Read the request body, or return None as soon as it exceeds `max_bytes`.      |
+| [`make_app`](#heed.ingest.make_app)(sink, \*[, config, ...])        | A standalone FastAPI app serving the heed router under `prefix`.            |
+|-------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| [`make_router`](#heed.ingest.make_router)(sink, \*[, config, ...])     | Build a FastAPI APIRouter exposing `POST /report` (and its CORS preflight). |
+| [`read_capped_body`](#heed.ingest.read_capped_body)(request, \*, max_bytes) | Read the request body, or return None as soon as it exceeds `max_bytes`.    |
 
 ### heed.ingest.THREAD_POOL_KINDS *= ('limiter', 'bot_verify', 'reencode', 'delivery')*
 
@@ -76,21 +76,6 @@ None; an origin resolving to no sink gets 403). `moderator` may hold reports in
 
 * **Return type:**
   `APIRouter`
-
-### heed.ingest.process_submission(submission, sink, \*, origin='', user=None, screenshot=None, screenshot_media_type='image/png', attachment_store=None, config=None, id_gen=<function new_report_id>, clock=<function utcnow>, moderator=<function accept_all>, holding_sink=None, redactor=<function redact_text>)
-
-Enrich `submission` into a Report, store any screenshot, and route to `sink`.
-
-Returns the (report, sink-result) pair. The server owns id/created_at/identity/
-origin/status — never the client. Opt-in capture (console/network) is dropped
-unless enabled in `config`, and what is kept is passed through `redactor`
-(personal data and secrets masked, see `redact.py`) whatever the widget did.
-`moderator` decides first: `hold` sends the report
-(status `held`) to `holding_sink` instead, `reject` drops it (status
-`declined`).
-
-* **Return type:**
-  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Report`](heed.base.html.md#heed.base.Report), [`SinkResult`](heed.sinks.base.html.md#heed.sinks.base.SinkResult)]
 
 ### *async* heed.ingest.read_capped_body(request, , max_bytes)
 

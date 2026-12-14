@@ -30,8 +30,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
@@ -39,10 +39,10 @@
     <link rel="stylesheet" type="text/css" href="_static/epythet.css?v=ef673b48" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="_static/documentation_options.js?v=d45e8c67"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
@@ -430,6 +430,27 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"heed
 </div>
 <p>Options (<code class="docutils literal notranslate"><span class="pre">data-*</span></code> or <code class="docutils literal notranslate"><span class="pre">heed.init({...})</span></code>), the <code class="docutils literal notranslate"><span class="pre">heed</span></code> API, the React wrapper, screenshots and their masking, pinning a build with SRI, events, theming and CSP notes: <a class="reference external" href="https://github.com/i2mint/heed/blob/HEAD/widget/README.md"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">widget/README.md</span></code></span></a>.</p>
 </section>
+<section id="feedback-from-inside-a-conversation-mcp-connectors">
+<h2>Feedback from inside a conversation (MCP connectors)<a class="headerlink" href="#feedback-from-inside-a-conversation-mcp-connectors" title="Link to this heading">#</a></h2>
+<p>A person using your MCP connector in Claude says “no, that’s wrong” or “that’s exactly it”. Give the connector one more tool and that becomes a report, with the person’s yes (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">heed-feedback[mcp]</span></code>):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">heed.connector</span><span class="w"> </span><span class="kn">import</span> <span class="n">mk_feedback_tool</span><span class="p">,</span> <span class="n">feedback_instructions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">py2mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">mk_mcp_server</span>
+
+<span class="n">feedback</span> <span class="o">=</span> <span class="n">mk_feedback_tool</span><span class="p">(</span><span class="n">server</span><span class="o">=</span><span class="s2">"my-connector"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"1.2.0"</span><span class="p">)</span>   <span class="c1"># reports under ~/.local/share/heed/feedback/my-connector</span>
+<span class="n">mcp</span> <span class="o">=</span> <span class="n">mk_mcp_server</span><span class="p">([</span><span class="o">*</span><span class="n">my_tools</span><span class="p">,</span> <span class="n">feedback</span><span class="p">],</span> <span class="n">instructions</span><span class="o">=</span><span class="n">MY_RULES</span> <span class="o">+</span> <span class="n">feedback_instructions</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>Or, from <code class="docutils literal notranslate"><span class="pre">'module:function'</span></code> refs, <code class="docutils literal notranslate"><span class="pre">&quot;heed.connector:give_feedback&quot;</span></code>, configured by <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_SERVER</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_VERSION</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_DIR</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_CONSENT</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_OPERATOR</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_INCLUDE_CALLER</span></code>, <code class="docutils literal notranslate"><span class="pre">HEED_FEEDBACK_RETENTION_DAYS</span></code>.</p>
+<ul class="simple">
+<li><p><strong>Kinds:</strong> <code class="docutils literal notranslate"><span class="pre">correction</span></code>, <code class="docutils literal notranslate"><span class="pre">problem</span></code>, <code class="docutils literal notranslate"><span class="pre">praise</span></code>, <code class="docutils literal notranslate"><span class="pre">idea</span></code>, <code class="docutils literal notranslate"><span class="pre">question</span></code>. A report is labelled <code class="docutils literal notranslate"><span class="pre">feedback:&lt;kind&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">via:assistant</span></code> (with <code class="docutils literal notranslate"><span class="pre">GitHubIssuesSink</span></code>, list them in <code class="docutils literal notranslate"><span class="pre">allowed_report_labels</span></code>, or the tracker drops them).</p></li>
+<li><p><strong>Consent per item:</strong> by default the server asks the person itself through their client (MCP elicitation); a client that cannot ask, or a person who does not answer in time, gets a preview instead: the exact text, the name it is sent under, and a <code class="docutils literal notranslate"><span class="pre">confirm</span></code> token, which a second call needs before anything is sent. <code class="docutils literal notranslate"><span class="pre">consent=&quot;none&quot;</span></code> sends at once, only what the person asked to pass on; the tool’s description and <code class="docutils literal notranslate"><span class="pre">feedback_instructions(&quot;none&quot;)</span></code> then say so. A preview’s yes is the assistant’s report of the person’s answer, and the stored text says which kind of yes it got. Previews wait in this process’s memory: with several workers or replicas, pass <code class="docutils literal notranslate"><span class="pre">pending=</span></code> a store they share.</p></li>
+<li><p><strong>Context, kept small:</strong> a connector sees no conversation, only the calls made to it. The report carries the server and its version, the caller from the verified OAuth token (by default only into a store of your own: a sink you pass, such as an issue tracker, gets no name unless <code class="docutils literal notranslate"><span class="pre">include_caller=True</span></code>), the transport session when there is one, and, if the server feeds a <code class="docutils literal notranslate"><span class="pre">RecentCalls</span></code> buffer from its usage logger (<code class="docutils literal notranslate"><span class="pre">py2mcp.usage.UsageLogger(RecentCalls(),</span> <span class="pre">include_args=False)</span></code> keeps nothing on disk), the last few tool calls (names and outcomes, never arguments). Text is masked (e-mail addresses, tokens) before the person sees it.</p></li>
+<li><p><strong>Same pipeline as the widget:</strong> the report goes through <code class="docutils literal notranslate"><span class="pre">heed.pipeline.process_submission</span></code> into any sink (files by default; <code class="docutils literal notranslate"><span class="pre">GitHubIssuesSink</span></code>, <code class="docutils literal notranslate"><span class="pre">CategorySink</span></code>), with your moderator if you pass <code class="docutils literal notranslate"><span class="pre">pipeline_options={&quot;moderator&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;holding_sink&quot;:</span> <span class="pre">...}</span></code>, and the queue’s triage and dedup (<code class="docutils literal notranslate"><span class="pre">heed.mcp</span></code>) apply. One caller may send 30 items an hour (<code class="docutils literal notranslate"><span class="pre">rate_limit=</span></code>). Assistant-written text is quoted in the body, so it cannot pose as the report’s own fields.</p></li>
+<li><p><strong>Retention, access, erasure:</strong> the default store deletes reports older than <code class="docutils literal notranslate"><span class="pre">retention_days</span></code> (365) at each send; <code class="docutils literal notranslate"><span class="pre">reports_of(store,</span> <span class="pre">caller)</span></code> and <code class="docutils literal notranslate"><span class="pre">forget(store,</span> <span class="pre">caller)</span></code> answer a person’s access and erasure requests. A sink you pass (an issue tracker) keeps its own policy, and <code class="docutils literal notranslate"><span class="pre">forget</span></code>/<code class="docutils literal notranslate"><span class="pre">reports_of</span></code> cannot reach it: with <code class="docutils literal notranslate"><span class="pre">GitHubIssuesSink</span></code> on a public repository the person’s words are published, and the preview says so (<code class="docutils literal notranslate"><span class="pre">destination=</span></code> sets that wording).</p></li>
+<li><p><strong>For a monitoring loop:</strong> <code class="docutils literal notranslate"><span class="pre">HEED_SCORES_SALT=&lt;secret&gt;</span> <span class="pre">heed-feedback</span> <span class="pre">scores</span> <span class="pre">REPORT_DIR</span></code> prints one score line per report (JSON lines: <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">value</span></code> -1/0/+1, <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">annotator_kind:</span> <span class="pre">HUMAN</span></code>, system, version, tool, keyed hashes of the caller and session), never the text. The salt is required: an unkeyed hash of an e-mail is reversible by anyone with a list of names, and whoever holds the key can still re-identify people (pseudonymous, not anonymous).</p></li>
+</ul>
+<p><strong>Before you deploy</strong> (facts, not legal advice). These reports hold a person’s name (their sign-in e-mail) and their words, so the GDPR applies. The organisation whose people use the connector, which decides why feedback is collected, is the controller. Whoever hosts it for them is usually their processor, under a data processing agreement, and becomes a controller for any use of its own, such as improving a product across clients, so keep that to aggregates. The controller needs a line in its record of processing, a short notice the users see before they use the tool, a retention period, and a way to answer access and erasure requests (above). The person’s yes on each item is a safeguard, not the legal basis: at work consent is rarely freely given, so the basis is usually legitimate interest, and the dialog is best not called “consent”. A note a person writes and chooses to send is, on the better reading, not monitoring; a per-person trail of tool calls, or full conversation logs joined to a person, can be, and in France that needs the works council (CSE) consulted and staff informed before it starts. Where named feedback is not needed, set <code class="docutils literal notranslate"><span class="pre">include_caller=False</span></code>.</p>
+</section>
 <section id="review-pages-media-with-a-comment-thread-under-it">
 <h2>Review pages: media with a comment thread under it<a class="headerlink" href="#review-pages-media-with-a-comment-thread-under-it" title="Link to this heading">#</a></h2>
 <p>Publish a video, audio takes or images and get a link; whoever has it watches, reads the comments and adds their own (a name per comment, optionally pinned to a moment in the media), without an account:</p>
@@ -460,7 +481,7 @@ sink interface, and the spectrum of approaches with pros/cons.</p></li>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 23:53 UTC from <a href="https://github.com/i2mint/heed/commit/e887b25dc04c295c9441e0e728ac24a376869a17">e887b25</a> (main) · heed-feedback 0.0.1 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-14 16:48 UTC from <a href="https://github.com/i2mint/heed/commit/cc653c33374b88dd794d2172f78c4759faeb24b6">cc653c3</a> (main) · heed-feedback 0.0.1 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               
@@ -506,6 +527,7 @@ sink interface, and the spectrum of approaches with pros/cons.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-the-ingest-endpoint-safely">Running the ingest endpoint safely</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#one-inbox-for-bugs-ideas-and-questions">One inbox for bugs, ideas and questions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#embedding-the-widget">Embedding the widget</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#feedback-from-inside-a-conversation-mcp-connectors">Feedback from inside a conversation (MCP connectors)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#review-pages-media-with-a-comment-thread-under-it">Review pages: media with a comment thread under it</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#documents">Documents</a></li>
 </ul>
@@ -533,8 +555,8 @@ sink interface, and the spectrum of approaches with pros/cons.</p></li>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -546,7 +568,7 @@ sink interface, and the spectrum of approaches with pros/cons.</p></li>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

@@ -30,8 +30,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
@@ -39,10 +39,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/epythet.css?v=ef673b48" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=d45e8c67"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
@@ -54,7 +54,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="heed.redact" href="heed.redact.html" />
-    <link rel="prev" title="heed.mcp" href="heed.mcp.html" />
+    <link rel="prev" title="heed.pipeline" href="heed.pipeline.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
@@ -323,15 +323,18 @@
 <li class="toctree-l2"><a class="reference internal" href="heed.base.html">heed.base</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.board.html">heed.board</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.config.html">heed.config</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.connector.html">heed.connector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.dedup.html">heed.dedup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.images.html">heed.images</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.ingest.html">heed.ingest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.mcp.html">heed.mcp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.pipeline.html">heed.pipeline</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">heed.queue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.redact.html">heed.redact</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.review.html">heed.review</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.review_access.html">heed.review_access</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.routing.html">heed.routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.scores.html">heed.scores</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.security.html">heed.security</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.serving.html">heed.serving</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="heed.sinks.html">heed.sinks</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -418,7 +421,7 @@
 shared by every surface: <a class="reference internal" href="heed.mcp.html#module-heed.mcp" title="heed.mcp"><code class="xref py py-mod docutils literal notranslate"><span class="pre">heed.mcp</span></code></a> exposes them as MCP tools, and a CLI or an
 admin page would call the same ones. Arguments are flat and results are JSON-ready
 dicts, so a tool layer adds nothing but transport.</p>
-<p><code class="docutils literal notranslate"><span class="pre">create</span></code> goes through <a class="reference internal" href="heed.ingest.html#heed.ingest.process_submission" title="heed.ingest.process_submission"><code class="xref py py-func docutils literal notranslate"><span class="pre">heed.ingest.process_submission()</span></code></a>, the same path as a
+<p><code class="docutils literal notranslate"><span class="pre">create</span></code> goes through <a class="reference internal" href="heed.pipeline.html#heed.pipeline.process_submission" title="heed.pipeline.process_submission"><code class="xref py py-func docutils literal notranslate"><span class="pre">heed.pipeline.process_submission()</span></code></a>, the same path as a
 widget submission (validation, enrichment), so an agent cannot write a report the
 HTTP router would not.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">q</span> <span class="o">=</span> <span class="n">FeedbackQueue</span><span class="p">({})</span>
@@ -562,12 +565,12 @@ the status becomes <code class="docutils literal notranslate"><span class="pre">
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="heed.mcp.html"
+       href="heed.pipeline.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">heed.mcp</p>
+        <p class="prev-next-title">heed.pipeline</p>
       </div>
     </a>
     <a class="right-next"
@@ -634,8 +637,8 @@ the status becomes <code class="docutils literal notranslate"><span class="pre">
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -647,7 +650,7 @@ the status becomes <code class="docutils literal notranslate"><span class="pre">
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

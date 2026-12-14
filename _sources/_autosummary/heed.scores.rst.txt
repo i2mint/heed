@@ -1,0 +1,24 @@
+heed.scores
+===========
+
+.. automodule:: heed.scores
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      KIND_VALUES
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      caller_key
+      from_assistant
+      main
+      resolve_salt
+      score_line
+      score_lines
+      stored_reports
+   

@@ -30,8 +30,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
@@ -39,10 +39,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/epythet.css?v=ef673b48" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=d45e8c67"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
@@ -323,15 +323,18 @@
 <li class="toctree-l2"><a class="reference internal" href="heed.base.html">heed.base</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.board.html">heed.board</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.config.html">heed.config</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.connector.html">heed.connector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.dedup.html">heed.dedup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.images.html">heed.images</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">heed.ingest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.mcp.html">heed.mcp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.pipeline.html">heed.pipeline</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.queue.html">heed.queue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.redact.html">heed.redact</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.review.html">heed.review</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.review_access.html">heed.review_access</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.routing.html">heed.routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heed.scores.html">heed.scores</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.security.html">heed.security</a></li>
 <li class="toctree-l2"><a class="reference internal" href="heed.serving.html">heed.serving</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="heed.sinks.html">heed.sinks</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -412,8 +415,9 @@
   <section id="module-heed.ingest">
 <span id="heed-ingest"></span><h1>heed.ingest<a class="headerlink" href="#module-heed.ingest" title="Link to this heading">#</a></h1>
 <p>The ingest layer — build a Report from a submission and route it to a sink.</p>
-<p><code class="docutils literal notranslate"><span class="pre">process_submission</span></code> is the pure, framework-free core (dependency-injected sink,
-stores, clock, id generator) so it is unit-testable without a server. <code class="docutils literal notranslate"><span class="pre">make_router</span></code>
+<p><code class="docutils literal notranslate"><span class="pre">process_submission</span></code> (in <a class="reference internal" href="heed.pipeline.html#module-heed.pipeline" title="heed.pipeline"><code class="xref py py-mod docutils literal notranslate"><span class="pre">heed.pipeline</span></code></a>, re-exported here) is the pure,
+framework-free core (dependency-injected sink, stores, clock, id generator) so it is
+unit-testable without a server. <code class="docutils literal notranslate"><span class="pre">make_router</span></code>
 wraps it in a FastAPI <code class="docutils literal notranslate"><span class="pre">APIRouter</span></code> you can run standalone (<code class="docutils literal notranslate"><span class="pre">make_app</span></code>) or
 <code class="docutils literal notranslate"><span class="pre">include_router</span></code> into an enlace app. Identity is anonymous by default; pass a
 <code class="docutils literal notranslate"><span class="pre">user_dependency</span></code> to bind identity when an auth layer (e.g. enlace_auth) is present.</p>
@@ -447,10 +451,7 @@ imported at module level.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#heed.ingest.make_router" title="heed.ingest.make_router"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_router</span></code></a>(sink, *[, config, ...])</p></td>
 <td><p>Build a FastAPI APIRouter exposing <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/report</span></code> (and its CORS preflight).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#heed.ingest.process_submission" title="heed.ingest.process_submission"><code class="xref py py-obj docutils literal notranslate"><span class="pre">process_submission</span></code></a>(submission, sink, *[, ...])</p></td>
-<td><p>Enrich <code class="docutils literal notranslate"><span class="pre">submission</span></code> into a Report, store any screenshot, and route to <code class="docutils literal notranslate"><span class="pre">sink</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#heed.ingest.read_capped_body" title="heed.ingest.read_capped_body"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_capped_body</span></code></a>(request, *, max_bytes)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.ingest.read_capped_body" title="heed.ingest.read_capped_body"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_capped_body</span></code></a>(request, *, max_bytes)</p></td>
 <td><p>Read the request body, or return None as soon as it exceeds <code class="docutils literal notranslate"><span class="pre">max_bytes</span></code>.</p></td>
 </tr>
 </tbody>
@@ -502,24 +503,6 @@ None; an origin resolving to no sink gets 403). <code class="docutils literal no
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">APIRouter</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="heed.ingest.process_submission">
-<span class="sig-prename descclassname"><span class="pre">heed.ingest.</span></span><span class="sig-name descname"><span class="pre">process_submission</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">submission</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sink</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">origin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">user</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">screenshot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">screenshot_media_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'image/png'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attachment_store</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">id_gen</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">new_report_id&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">utcnow&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">moderator</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">accept_all&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">holding_sink</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">redactor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">redact_text&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/ingest.html#process_submission"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.ingest.process_submission" title="Link to this definition">#</a></dt>
-<dd><p>Enrich <code class="docutils literal notranslate"><span class="pre">submission</span></code> into a Report, store any screenshot, and route to <code class="docutils literal notranslate"><span class="pre">sink</span></code>.</p>
-<p>Returns the (report, sink-result) pair. The server owns id/created_at/identity/
-origin/status — never the client. Opt-in capture (console/network) is dropped
-unless enabled in <code class="docutils literal notranslate"><span class="pre">config</span></code>, and what is kept is passed through <code class="docutils literal notranslate"><span class="pre">redactor</span></code>
-(personal data and secrets masked, see <code class="docutils literal notranslate"><span class="pre">redact.py</span></code>) whatever the widget did.
-<code class="docutils literal notranslate"><span class="pre">moderator</span></code> decides first: <code class="docutils literal notranslate"><span class="pre">hold</span></code> sends the report
-(status <code class="docutils literal notranslate"><span class="pre">held</span></code>) to <code class="docutils literal notranslate"><span class="pre">holding_sink</span></code> instead, <code class="docutils literal notranslate"><span class="pre">reject</span></code> drops it (status
-<code class="docutils literal notranslate"><span class="pre">declined</span></code>).</p>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="heed.base.html#heed.base.Report" title="heed.base.Report"><code class="xref py py-class docutils literal notranslate"><span class="pre">Report</span></code></a>, <a class="reference internal" href="heed.sinks.base.html#heed.sinks.base.SinkResult" title="heed.sinks.base.SinkResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">SinkResult</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -589,7 +572,6 @@ has no length header), so an oversized body is never buffered whole.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.ingest.THREAD_POOL_KINDS"><code class="docutils literal notranslate"><span class="pre">THREAD_POOL_KINDS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.ingest.make_app"><code class="docutils literal notranslate"><span class="pre">make_app()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.ingest.make_router"><code class="docutils literal notranslate"><span class="pre">make_router()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.ingest.process_submission"><code class="docutils literal notranslate"><span class="pre">process_submission()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.ingest.read_capped_body"><code class="docutils literal notranslate"><span class="pre">read_capped_body()</span></code></a></li>
 </ul>
   </nav></div>
@@ -616,8 +598,8 @@ has no length header), so an oversized body is never buffered whole.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -629,7 +611,7 @@ has no length header), so an oversized body is never buffered whole.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

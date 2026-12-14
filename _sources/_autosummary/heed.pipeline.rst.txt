@@ -1,0 +1,12 @@
+heed.pipeline
+=============
+
+.. automodule:: heed.pipeline
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      process_submission
+   
