@@ -100,20 +100,23 @@ Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, scr
 A person using your MCP connector in Claude says "no, that's wrong" or "that's exactly it". Give the connector one more tool and that becomes a report, with the person's yes:
 
 ```python
-from heed.connector import mk_feedback_tool, FEEDBACK_INSTRUCTIONS
+from heed.connector import mk_feedback_tool, feedback_instructions
 from py2mcp import mk_mcp_server
 
 feedback = mk_feedback_tool(server="my-connector", version="1.2.0")   # reports under ~/.local/share/heed/feedback/my-connector
-mcp = mk_mcp_server([*my_tools, feedback], instructions=MY_RULES + FEEDBACK_INSTRUCTIONS)
+mcp = mk_mcp_server([*my_tools, feedback], instructions=MY_RULES + feedback_instructions())
 ```
 
-Or, from `'module:function'` refs, `"heed.connector:give_feedback"`, configured by `HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`, `HEED_FEEDBACK_DIR`, `HEED_FEEDBACK_CONSENT`, `HEED_FEEDBACK_OPERATOR`.
+Or, from `'module:function'` refs, `"heed.connector:give_feedback"`, configured by `HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`, `HEED_FEEDBACK_DIR`, `HEED_FEEDBACK_CONSENT`, `HEED_FEEDBACK_OPERATOR`, `HEED_FEEDBACK_INCLUDE_CALLER`, `HEED_FEEDBACK_RETENTION_DAYS`.
 
 - **Kinds:** `correction`, `problem`, `praise`, `idea`, `question`. A report is labelled `feedback:<kind>` and `via:assistant`.
-- **Consent per item:** by default the server asks the person itself through their client (MCP elicitation); a client that cannot ask, or a person who does not answer in time, gets a preview instead: the exact text and a `confirm` token, which a second call needs before anything is sent. `consent="none"` sends at once, for a deployment whose users agreed to it.
-- **Context, kept small:** a connector sees no conversation, only the calls made to it. The report carries the server and its version, the caller from the verified OAuth token, the transport session when there is one, and, if the server feeds a `RecentCalls` buffer from its usage logger (`py2mcp.usage.UsageLogger(RecentCalls(), include_args=False)` keeps nothing on disk), the last few tool calls (names and outcomes, never arguments). Text is masked (e-mail addresses, tokens) before the person sees it.
+- **Consent per item:** by default the server asks the person itself through their client (MCP elicitation); a client that cannot ask, or a person who does not answer in time, gets a preview instead: the exact text, the name it is sent under, and a `confirm` token, which a second call needs before anything is sent. `consent="none"` sends at once, only what the person asked to pass on; the tool's description and `feedback_instructions("none")` then say so.
+- **Context, kept small:** a connector sees no conversation, only the calls made to it. The report carries the server and its version, the caller from the verified OAuth token (`include_caller=False` attaches no name), the transport session when there is one, and, if the server feeds a `RecentCalls` buffer from its usage logger (`py2mcp.usage.UsageLogger(RecentCalls(), include_args=False)` keeps nothing on disk), the last few tool calls (names and outcomes, never arguments). Text is masked (e-mail addresses, tokens) before the person sees it.
 - **Same pipeline as the widget:** the report goes through `process_submission` into any sink (files by default; `GitHubIssuesSink`, `CategorySink`), and the queue's triage and dedup (`heed.mcp`) apply.
-- **For a monitoring loop:** `heed-feedback scores REPORT_DIR` prints one score line per report (JSON lines: `name`, `value` -1/0/+1, `label`, `annotator_kind: HUMAN`, system, version, tool, a keyed hash of the caller), never the text.
+- **Retention, access, erasure:** the default store deletes reports older than `retention_days` (365) at each send; `reports_of(store, caller)` and `forget(store, caller)` answer a person's access and erasure requests. A sink you pass (an issue tracker) keeps its own policy.
+- **For a monitoring loop:** `HEED_SCORES_SALT=<secret> heed-feedback scores REPORT_DIR` prints one score line per report (JSON lines: `name`, `value` -1/0/+1, `label`, `annotator_kind: HUMAN`, system, version, tool, keyed hashes of the caller and session), never the text. The salt is required: an unkeyed hash of an e-mail is reversible by anyone with a list of names, and whoever holds the key can still re-identify people (pseudonymous, not anonymous).
+
+**Before you deploy** (facts, not legal advice). Whoever runs the connector decides what is collected and is, under the GDPR, the controller of these reports: they hold a person's name (their sign-in e-mail) and their words. That means a line in the record of processing, a short notice the users can read before they use the tool, a retention period, and a way to answer access and erasure requests (above). Hosting it for a client usually makes you their processor, under a data processing agreement. Deployed for a company's own staff, named feedback and a per-person trail of tool calls can count as monitoring of employees: in France staff must be informed and the works council (CSE) consulted before it starts, and consent from employees is rarely freely given, so `consent="none"` needs another basis and a notice. Where named feedback is not needed, set `include_caller=False`.
 
 ## Review pages: media with a comment thread under it
 

@@ -3,12 +3,16 @@
 A monitoring loop (measure, analyse, plan, execute) reads numbers with their ``n``,
 not issue bodies. :func:`score_lines` turns stored reports into one flat JSON-ready
 line each, in the shape of a human score on a trace (OpenInference's annotation:
-``name``, ``label``, ``annotator_kind``; the fleet's monitoring loop reads ``value`` and
-``source``), and the keys a loop joins and groups on (system, version,
-session, tool). Free text never goes into a line: the report id points back to it.
+``name``, ``label``, ``annotator_kind``; plus ``value`` and ``source``, the shape a
+measure-and-improve loop counts), and the keys a loop joins and groups on (system,
+version, session, tool). Free text never goes into a line: the report id points back
+to it.
 
-The caller is pseudonymised (a keyed hash, ``salt=``) so a loop can count distinct
-people without holding who they are; that is pseudonymous, not anonymous, data.
+The caller and the session are pseudonymised with a keyed hash (HMAC-SHA256 under a
+secret ``salt``, required: give it, or set ``HEED_SCORES_SALT``), so a loop can count
+distinct people without holding who they are. That is pseudonymous, not anonymous,
+data: whoever holds the key and a list of names can re-identify people, so keep the key
+apart from the lines.
 
 >>> from heed.base import Environment, Identity, Report
 >>> r = Report(id="r1", title="[correction] Wrong count", identity=Identity(anon_id="a",
@@ -23,7 +27,7 @@ False
 
 From the command line, over a report directory::
 
-    heed-feedback scores ~/.local/share/heed/feedback/my-connector > scores.jsonl
+    HEED_SCORES_SALT=... heed-feedback scores ~/.local/share/heed/feedback/my-connector
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ import argparse
 import hashlib
 import hmac
 import json
+import os
 import sys
 from collections.abc import Iterable, Iterator, Mapping
 
@@ -48,21 +53,42 @@ KIND_VALUES: Mapping[str, int] = {
 }
 
 
-def caller_key(caller: str | None, *, salt: str = "") -> str:
+SALT_ENV = "HEED_SCORES_SALT"
+
+
+def resolve_salt(salt: str | None = None) -> str:
+    """The key for the hashes: ``salt``, else ``$HEED_SCORES_SALT``; never empty.
+
+    >>> resolve_salt("k")
+    'k'
+    """
+    salt = salt if salt else os.environ.get(SALT_ENV, "")
+    if not salt:
+        raise ValueError(
+            f"score lines need a secret salt for the caller hash (salt=..., or "
+            f"{SALT_ENV}): without one the hash of an e-mail is reversible by anyone "
+            f"with a list of names"
+        )
+    return salt
+
+
+def caller_key(caller: str | None, *, salt: str) -> str:
     """A short keyed hash of the caller (``""`` for none): countable, not readable.
 
     >>> caller_key("ana@x.org", salt="s") == caller_key("ANA@x.org", salt="s")
     True
-    >>> caller_key(None)
+    >>> caller_key(None, salt="s")
     ''
     """
     if not caller:
         return ""
+    if not salt:
+        raise ValueError("caller_key needs a non-empty salt")
     digest = hmac.new(salt.encode(), caller.strip().lower().encode(), hashlib.sha256)
     return digest.hexdigest()[:16]
 
 
-def score_line(report: Report, *, salt: str = "") -> dict:
+def score_line(report: Report, *, salt: str) -> dict:
     """One score line for ``report`` (see the module)."""
     extra = report.env.extra
     kind = extra.get("feedback_kind", "")
@@ -79,7 +105,7 @@ def score_line(report: Report, *, salt: str = "") -> dict:
         "capture": extra.get("capture", ""),
         "system": extra.get("server", ""),
         "version": extra.get("server_version", ""),
-        "session": extra.get("session", ""),
+        "session": caller_key(extra.get("session"), salt=salt),
         "tool": extra.get("about_tool", ""),
         "consent": extra.get("consent", ""),
         "caller": caller_key(report.identity.user, salt=salt),
@@ -88,14 +114,16 @@ def score_line(report: Report, *, salt: str = "") -> dict:
 
 
 def score_lines(
-    reports: Iterable[Report], *, salt: str = "", assistant_only: bool = True
+    reports: Iterable[Report], *, salt: str | None = None, assistant_only: bool = True
 ) -> Iterator[dict]:
     """Score lines for ``reports``, oldest first.
 
     ``assistant_only`` keeps the reports filed from a conversation
     (:mod:`heed.connector`); turn it off to score widget reports too (their ``value``
-    is ``None``: a widget report carries no polarity).
+    is ``None``: a widget report carries no polarity). ``salt``: see
+    :func:`resolve_salt`.
     """
+    salt = resolve_salt(salt)
     chosen = [
         r
         for r in reports
@@ -124,7 +152,9 @@ def main(argv: list[str] | None = None) -> int:
         "monitoring loop.",
     )
     parser.add_argument("rootdir", help="a report directory")
-    parser.add_argument("--salt", default="", help="key for the caller hash")
+    parser.add_argument(
+        "--salt", default=None, help=f"key for the hashes (default ${SALT_ENV})"
+    )
     parser.add_argument(
         "--all", action="store_true", help="also widget reports (value null)"
     )

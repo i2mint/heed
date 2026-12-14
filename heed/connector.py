@@ -2,16 +2,17 @@
 
 A person using a connector in Claude (claude.ai, Claude Desktop, Claude Code) says
 "wait, that's not right", or "that's exactly what I needed". The assistant calls
-``give_feedback``; the person sees the exact text that would be sent and says yes or
-no; on yes it becomes a heed :class:`~heed.base.Report`, through the same pipeline as
-a widget report (:func:`heed.ingest.process_submission`: validation, moderation, the
-sink), so an assistant cannot file what the web endpoint would refuse.
+``give_feedback``; the person sees the exact text that would be sent, and the name it
+is sent under, and says yes or no; on yes it becomes a heed :class:`~heed.base.Report`,
+through the same pipeline as a widget report
+(:func:`heed.ingest.process_submission`: validation, moderation, the sink), so an
+assistant cannot file what the web endpoint would refuse.
 
 Add it to a py2mcp / FastMCP server in one line::
 
-    from heed.connector import mk_feedback_tool, FEEDBACK_INSTRUCTIONS
+    from heed.connector import mk_feedback_tool, feedback_instructions
     tools = [*my_tools, mk_feedback_tool(server="my-connector", version="1.2.0")]
-    mcp = mk_mcp_server(tools, instructions=MY_RULES + FEEDBACK_INSTRUCTIONS)
+    mcp = mk_mcp_server(tools, instructions=MY_RULES + feedback_instructions())
 
 or, from ``'module:function'`` refs, ``"heed.connector:give_feedback"`` (configured by
 ``HEED_FEEDBACK_SERVER``, ``HEED_FEEDBACK_DIR``, ``HEED_FEEDBACK_CONSENT``).
@@ -39,16 +40,22 @@ feeds a :class:`RecentCalls` buffer from its usage logger, the last few tool cal
 that session or caller (tool name, outcome, latency, never arguments or results). The
 person's own words are included only as the assistant quotes them in ``user_words``,
 and are shown in the preview like everything else. Text is masked with
-:func:`heed.redact.redact_text` (e-mail addresses, tokens) *before* the preview, so what
-the person approves is what is stored.
+:func:`heed.redact.redact_text` (e-mail addresses, tokens) *before* the preview. The
+preview also says whose name it is sent under (``include_caller=False`` attaches none)
+and that a technical session id goes with it; nothing else is stored.
+
+**Retention.** Reports in the default store older than ``retention_days`` (365 by
+default) are deleted at each send; :func:`reports_of` and :func:`forget` find and delete
+one person's reports (access and erasure requests). A deploying operator is the
+controller of this data: see the README's "Before you deploy".
 
 Feedback becomes score lines for a monitoring loop with :func:`heed.scores.score_lines`.
 
 >>> import asyncio
 >>> store = {}
 >>> tool = mk_feedback_tool(StoreSink(store), server="demo", consent="preview")
->>> preview = asyncio.run(tool(kind="correction", summary="Wrong hotel count",
-...     what_happened="Said 12 hotels in Lyon", expected="There are 15"))
+>>> preview = asyncio.run(tool(kind="correction", summary="Wrong page count",
+...     what_happened="Said the report has 12 pages", expected="It has 15"))
 >>> preview["status"], len(store)
 ('preview', 0)
 >>> sent = asyncio.run(tool(confirm=preview["confirm"]))
@@ -59,15 +66,17 @@ Feedback becomes score lines for a monitoring loop with :func:`heed.scores.score
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import secrets
 import time
 from collections import OrderedDict, deque
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping, MutableMapping
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from heed.base import Category, Environment, ReportSubmission
+from heed.base import Category, Environment, Report, ReportSubmission
 from heed.redact import redact_text
 from heed.sinks.base import Sink
 from heed.sinks.store import StoreSink
@@ -99,24 +108,44 @@ DEFAULT_ELICIT_TIMEOUT_S = 120.0  # claude.ai: plan for about 90 s to answer
 DEFAULT_TTL_S = 30 * 60  # a preview not confirmed within this is dropped
 DEFAULT_MAX_PENDING = 500
 DEFAULT_RECENT = 8  # tool calls attached to a report
+DEFAULT_RETENTION_DAYS = 365  # reports older than this leave the default store
 MAX_FIELD_CHARS = (
     2_000  # per free-text field; the whole body stays far below heed's cap
 )
 SESSION_HEADER = "mcp-session-id"
 LABEL_PREFIX = "feedback:"
 
-#: Lines for the connector's ``instructions``: when to call the tool, and how.
-FEEDBACK_INSTRUCTIONS = """
 
-**Feedback.** When the person says an answer is wrong ("no, that's not right",
-"that's not what I asked"), that something failed, or that something was exactly
-right, offer to pass it on with `give_feedback`: kind `correction`, `problem`,
-`praise`, `idea` or `question`. Write what happened and what was expected in plain
-words; put the person's own words in `user_words` only if they agree to share them;
-never include client names, personal details or document content they did not ask
-to share. The first call only shows a preview: show the person the exact text it
-returns and ask whether to send it. Call again with the `confirm` token only after a
-clear yes. Never send feedback the person did not see."""
+def feedback_instructions(consent: str = "elicit") -> str:
+    """Lines for the connector's ``instructions``: when to offer the tool, and how.
+
+    The wording follows the consent mode, so the assistant never tells the person
+    something the server does not do.
+    """
+    common = (
+        "\n\n**Feedback.** When the person says an answer is wrong (\"no, that's not "
+        'right", "that\'s not what I asked"), that something failed, or that '
+        "something was exactly right, offer to pass it on with `give_feedback`: kind "
+        "`correction`, `problem`, `praise`, `idea` or `question`. Write what happened "
+        "and what was expected in plain words; put the person's own words in "
+        "`user_words` only if they agree to share them; never include client names, "
+        "personal details or document content they did not ask to share."
+    )
+    if consent == "none":
+        return common + (
+            " Call it only when the person asked to pass something on: it is sent at "
+            "once, under their name. Tell them it was sent."
+        )
+    return common + (
+        " Nothing is sent without the person's yes: their app may ask them directly; "
+        "otherwise the call returns a preview: show the person the exact text and the "
+        "line saying who it is sent as, and ask. Call again with the `confirm` token "
+        "only after a clear yes."
+    )
+
+
+#: The instructions for the default consent mode (``"elicit"``).
+FEEDBACK_INSTRUCTIONS = feedback_instructions()
 
 
 def default_feedback_dir(server: str) -> Path:
@@ -186,12 +215,17 @@ class RecentCalls:
         limit: int = DEFAULT_RECENT,
         exclude: Iterable[str] = (),
     ) -> list[dict]:
-        """The last ``limit`` calls of ``session`` (else ``caller``), oldest first."""
+        """The last ``limit`` calls of ``session`` (else ``caller``), oldest first.
+
+        Each call carries ``"by"``: ``"session"`` or ``"caller"``, the key it was
+        found under (calls found by caller may come from another conversation).
+        """
         exclude = set(exclude)
         for key in (("session", session), ("caller", caller)):
             if key[1] and key in self._calls:
                 calls = [c for c in self._calls[key] if c.get("tool") not in exclude]
-                return [dict(c) for c in calls[-limit:]] if limit > 0 else []
+                chosen = calls[-limit:] if limit > 0 else []
+                return [{**c, "by": key[0]} for c in chosen]
         return []
 
 
@@ -250,6 +284,8 @@ class _FeedbackDesk:
         clock: Callable[[], float] = time.time,
         submit: Optional[Callable[..., Any]] = None,
         elicit_timeout_s: float = DEFAULT_ELICIT_TIMEOUT_S,
+        include_caller: bool = True,
+        retention_days: Optional[float] = DEFAULT_RETENTION_DAYS,
     ):
         if consent not in CONSENT_MODES:
             raise ValueError(f"consent must be one of {CONSENT_MODES}, got {consent!r}")
@@ -260,12 +296,15 @@ class _FeedbackDesk:
         self.ttl_s, self.max_pending, self.clock = ttl_s, max_pending, clock
         self._submit = submit
         self.elicit_timeout_s = elicit_timeout_s
+        self.include_caller, self.retention_days = include_caller, retention_days
+        self._store: Optional[MutableMapping] = None  # set when we own the store
         self._pending: OrderedDict[str, tuple[float, dict]] = OrderedDict()
 
     @property
     def sink(self) -> Sink:
         if self._sink is None:  # created on first send: no folder for an unused tool
-            self._sink = StoreSink(make_report_store(str(_ensure_dir(self.server))))
+            self._store = make_report_store(str(_ensure_dir(self.server)))
+            self._sink = StoreSink(self._store)
         return self._sink
 
     # -- building the item ------------------------------------------------------
@@ -291,6 +330,11 @@ class _FeedbackDesk:
         rating = int(fields.get("rating") or 0)
         if not 0 <= rating <= 5:
             raise ValueError("rating is 1 (bad) to 5 (good), or 0 for none")
+        if capture == "implicit" and self.consent == "none":
+            raise ValueError(
+                "with consent 'none' only feedback the person asked to give is sent "
+                "(capture 'explicit')"
+            )
         session, caller = _session_of(ctx), self.caller()
         calls = (
             self.recent_calls.recent(
@@ -314,11 +358,13 @@ class _FeedbackDesk:
             "capture": capture,
             "via": "assistant",
         }
+        stored_caller = caller if self.include_caller else None
         return {
             "kind": kind,
             "title": title,
             "body": body,
-            "caller": caller,
+            "caller": stored_caller,
+            "sent_as": _sent_as(stored_caller, session, self.server),
             "context": {k: v for k, v in context.items() if v},
         }
 
@@ -333,11 +379,16 @@ class _FeedbackDesk:
         return {
             "status": "preview",
             "sent": False,
-            "will_send": {"title": item["title"], "text": item["body"]},
+            "will_send": {
+                "title": item["title"],
+                "text": item["body"],
+                "sent_as": item["sent_as"],
+            },
             "confirm": token,
             "next": (
-                f"Nothing was sent. Show the person the title and text above exactly "
-                f"as written, say it goes to {self.operator}, and ask whether to send "
+                f"Nothing was sent. Show the person the title, the text and the "
+                f"'sent as' line above exactly as written, say it goes to "
+                f"{self.operator}, and ask whether to send "
                 f"it. Only after a clear yes, call give_feedback again with "
                 f"confirm='{token}' (other arguments are then ignored). If they want "
                 f"changes, call give_feedback again without confirm to get a new "
@@ -357,6 +408,7 @@ class _FeedbackDesk:
             return _not_delivered(f"{type(exc).__name__}: {exc}")
         if not getattr(result, "ok", False):
             return _not_delivered(getattr(result, "detail", None) or "the sink refused")
+        self._prune()
         return {
             "status": "sent",
             "sent": True,
@@ -382,6 +434,15 @@ class _FeedbackDesk:
             user=item["caller"],
         )
         return report.id, result
+
+    def _prune(self) -> None:
+        """Apply ``retention_days`` to the default store (a given sink: its own)."""
+        if self._store is None or not self.retention_days:
+            return
+        try:
+            prune(self._store, older_than_days=self.retention_days)
+        except Exception:  # noqa: BLE001 - retention must never fail a send
+            pass
 
     def _expire(self) -> None:
         cutoff = self.clock() - self.ttl_s
@@ -470,7 +531,12 @@ def _body(kind: str, text: dict, rating: int, calls: list[dict]) -> str:
             + (f", {round(c['latency_ms'])} ms" if c.get("latency_ms") else "")
             for c in calls
         ]
-        parts.append("**Tool calls just before (this session):**\n" + "\n".join(rows))
+        where = (
+            "this session"
+            if calls[0].get("by") == "session"
+            else "this person, any conversation"
+        )
+        parts.append(f"**Tool calls just before ({where}):**\n" + "\n".join(rows))
     parts.append(
         "_Written by the assistant from the conversation; the person saw this text "
         "before it was sent._"
@@ -490,7 +556,10 @@ async def _elicit(
             return None
     except Exception:  # noqa: BLE001 - unknown client: do not risk a hung call
         return None
-    message = f"Send this feedback to {operator}?\n\n{item['title']}\n\n{item['body']}"
+    message = (
+        f"Send this feedback to {operator}?\n\n{item['title']}\n\n{item['body']}"
+        f"\n\n{item['sent_as']}"
+    )
     try:
         result = await asyncio.wait_for(
             ctx.elicit(message, response_type=None), timeout=timeout_s
@@ -500,13 +569,77 @@ async def _elicit(
     return getattr(result, "action", None)
 
 
+def _sent_as(caller: Optional[str], session: Optional[str], server: str) -> str:
+    who = f"your sign-in name ({caller})" if caller else "no name"
+    tail = ", a technical session id" if session else ""
+    return f"Sent with {who}, the connector's name ({server}) and version{tail}."
+
+
+def _reports(store: Mapping[str, str]) -> Iterator[tuple[str, Report]]:
+    for key in list(store):
+        try:
+            yield key, Report.model_validate_json(store[key])
+        except Exception:  # noqa: BLE001 - a stray file is not a report
+            continue
+
+
+def reports_of(store: Mapping[str, str], caller: str) -> list[dict]:
+    """Every report filed under ``caller`` (an access request), as JSON-ready dicts."""
+    who = caller.strip().lower()
+    return [
+        json.loads(r.model_dump_json())
+        for _, r in _reports(store)
+        if (r.identity.user or "").strip().lower() == who
+    ]
+
+
+def forget(store: MutableMapping[str, str], caller: str) -> int:
+    """Delete every report filed under ``caller`` (an erasure request); the count."""
+    who = caller.strip().lower()
+    keys = [
+        k for k, r in _reports(store) if (r.identity.user or "").strip().lower() == who
+    ]
+    for key in keys:
+        del store[key]
+    return len(keys)
+
+
+def prune(
+    store: MutableMapping[str, str],
+    *,
+    older_than_days: float,
+    now: Optional[datetime] = None,
+) -> int:
+    """Delete reports created more than ``older_than_days`` ago; the count."""
+    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=older_than_days)
+    keys = [k for k, r in _reports(store) if r.created_at < cutoff]
+    for key in keys:
+        del store[key]
+    return len(keys)
+
+
 def _ensure_dir(server: str) -> Path:
     path = Path(os.environ.get("HEED_FEEDBACK_DIR") or default_feedback_dir(server))
     path.mkdir(parents=True, exist_ok=True, mode=0o700)
     return path
 
 
-def _make_tool(get_desk: Callable[[], _FeedbackDesk], *, name: str = "give_feedback"):
+_CONSENT_SENTENCE = {
+    "none": "It is sent at once, under the person's name; tell them it was sent.",
+    "default": (
+        "Nothing is sent without the person's yes: either the person's app asks them, "
+        "or the call returns the exact text and a ``confirm`` token to show them, and "
+        "a second call with that token sends it."
+    ),
+}
+
+
+def _make_tool(
+    get_desk: Callable[[], _FeedbackDesk],
+    *,
+    name: str = "give_feedback",
+    consent: str = "elicit",
+):
     async def give_feedback(
         kind: str = "correction",
         summary: str = "",
@@ -522,9 +655,7 @@ def _make_tool(get_desk: Callable[[], _FeedbackDesk], *, name: str = "give_feedb
         """Passes the person's feedback on this connector to the people who maintain it.
 
         Feedback is a correction (an answer was wrong), a problem, praise, an idea or
-        a question. Nothing is sent without the person's yes: either the person's
-        client asks them, or the call returns the exact text and a ``confirm`` token
-        to show them, and a second call with that token sends it.
+        a question. {consent_sentence}
 
         Args:
             kind: "correction" (an answer was wrong), "problem" (something failed),
@@ -554,6 +685,10 @@ def _make_tool(get_desk: Callable[[], _FeedbackDesk], *, name: str = "give_feedb
         )
 
     give_feedback.__name__ = give_feedback.__qualname__ = name
+    sentence = _CONSENT_SENTENCE.get(consent, _CONSENT_SENTENCE["default"])
+    give_feedback.__doc__ = give_feedback.__doc__.replace(
+        "{consent_sentence}", sentence
+    )
     return give_feedback
 
 
@@ -572,6 +707,8 @@ def mk_feedback_tool(
     clock: Callable[[], float] = time.time,
     submit: Optional[Callable[..., Any]] = None,
     elicit_timeout_s: float = DEFAULT_ELICIT_TIMEOUT_S,
+    include_caller: bool = True,
+    retention_days: Optional[float] = DEFAULT_RETENTION_DAYS,
 ):
     """A ``give_feedback`` tool for an MCP server, as an async function.
 
@@ -595,6 +732,14 @@ def mk_feedback_tool(
         submit: the pipeline (default :func:`heed.ingest.process_submission`).
         elicit_timeout_s: how long to wait for the person's answer to the client's
             dialog before falling back to a preview.
+        include_caller: store the caller's sign-in name with each report (the
+            preview says so). Turn it off where named feedback is not wanted, e.g. a
+            client's staff, unless they were told.
+        retention_days: delete reports older than this from the default store at each
+            send (``None`` keeps them; a sink you pass keeps its own policy).
+
+    Use :func:`feedback_instructions` with the same ``consent`` for the server's
+    instructions.
     """
     desk = _FeedbackDesk(
         sink,
@@ -609,8 +754,10 @@ def mk_feedback_tool(
         clock=clock,
         submit=submit,
         elicit_timeout_s=elicit_timeout_s,
+        include_caller=include_caller,
+        retention_days=retention_days,
     )
-    tool = _make_tool(lambda: desk, name=name)
+    tool = _make_tool(lambda: desk, name=name, consent=consent)
     tool.desk = desk  # for tests and for a host that wants the pending count
     return tool
 
@@ -632,11 +779,28 @@ def _default_desk() -> _FeedbackDesk:
             operator=os.environ.get(
                 "HEED_FEEDBACK_OPERATOR", "the team that maintains this connector"
             ),
+            include_caller=_env_flag("HEED_FEEDBACK_INCLUDE_CALLER", True),
+            retention_days=_env_days("HEED_FEEDBACK_RETENTION_DAYS"),
         )
     return _DEFAULT_DESK
 
 
+def _env_flag(name: str, default: bool) -> bool:
+    value = os.environ.get(name, "").strip().lower()
+    return default if not value else value not in ("0", "false", "no", "off")
+
+
+def _env_days(name: str) -> Optional[float]:
+    value = os.environ.get(name, "").strip().lower()
+    if not value:
+        return DEFAULT_RETENTION_DAYS
+    return None if value in ("none", "0", "forever") else float(value)
+
+
 #: The tool for ``'module:function'`` refs (``"heed.connector:give_feedback"``),
 #: configured from the environment (``HEED_FEEDBACK_SERVER``, ``HEED_FEEDBACK_VERSION``,
-#: ``HEED_FEEDBACK_CONSENT``, ``HEED_FEEDBACK_OPERATOR``, ``HEED_FEEDBACK_DIR``).
-give_feedback = _make_tool(_default_desk)
+#: ``HEED_FEEDBACK_CONSENT``, ``HEED_FEEDBACK_OPERATOR``, ``HEED_FEEDBACK_DIR``,
+#: ``HEED_FEEDBACK_INCLUDE_CALLER``, ``HEED_FEEDBACK_RETENTION_DAYS``).
+give_feedback = _make_tool(
+    _default_desk, consent=os.environ.get("HEED_FEEDBACK_CONSENT", "elicit")
+)

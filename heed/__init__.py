@@ -40,7 +40,8 @@ Public API (Phase 1):
               find_duplicates, mark_duplicate (retrieval + optional confirmation;
               marking is explicit, never a silent merge); FeedbackQueue (list / get /
               triage / dedup / create / close; ``heed.mcp`` serves it over MCP)
-    Assistant mk_feedback_tool, give_feedback, RecentCalls, FEEDBACK_INSTRUCTIONS
+    Assistant mk_feedback_tool, give_feedback, RecentCalls, FEEDBACK_INSTRUCTIONS,
+              feedback_instructions, reports_of, forget, prune
               (feedback from inside a conversation: a tool any FastMCP / py2mcp
               connector adds, with consent per item, see ``heed.connector``);
               score_lines (feedback as score lines for a monitoring loop)
@@ -150,6 +151,10 @@ _EXPORTS = {
     "give_feedback": "heed.connector",
     "RecentCalls": "heed.connector",
     "FEEDBACK_INSTRUCTIONS": "heed.connector",
+    "feedback_instructions": "heed.connector",
+    "reports_of": "heed.connector",
+    "forget": "heed.connector",
+    "prune": "heed.connector",
     "score_lines": "heed.scores",
 }
 
@@ -248,6 +253,10 @@ __all__ = [
     "give_feedback",
     "RecentCalls",
     "FEEDBACK_INSTRUCTIONS",
+    "feedback_instructions",
+    "reports_of",
+    "forget",
+    "prune",
     "score_lines",
 ]
 

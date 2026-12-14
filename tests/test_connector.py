@@ -12,7 +12,11 @@ from heed.connector import (
     KINDS,
     RecentCalls,
     _default_desk,
+    feedback_instructions,
+    forget,
     mk_feedback_tool,
+    prune,
+    reports_of,
 )
 from heed.scores import KIND_VALUES, score_lines, stored_reports
 from heed.scores import main as scores_main
@@ -239,10 +243,10 @@ def test_elicit_asks_the_person_through_the_client(action, status, n):
         StoreSink(store), server="demo", consent="elicit", caller=lambda: None
     )
     answer = _call_with(
-        tool, elicitation_handler=handler, kind="correction", summary="Wrong hotel"
+        tool, elicitation_handler=handler, kind="correction", summary="Wrong page"
     )
     assert answer["status"] == status and len(store) == n
-    assert "Wrong hotel" in seen[0]
+    assert "Wrong page" in seen[0]
     if n:
         assert stored(store)[0].env.extra["consent"] == "elicit"
 
@@ -268,7 +272,7 @@ def test_elicit_falls_back_to_a_preview_when_the_client_cannot_ask():
     tool = mk_feedback_tool(
         StoreSink(store), server="demo", consent="elicit", caller=lambda: None
     )
-    answer = _call_with(tool, kind="correction", summary="Wrong hotel")
+    answer = _call_with(tool, kind="correction", summary="Wrong page")
     assert answer["status"] == "preview" and store == {}
 
 
@@ -296,7 +300,6 @@ def test_score_lines_from_stored_feedback(tmp_path, capsys):
             summary="Wrong",
             about_tool="count",
             rating=2,
-            capture="implicit",
         )
     )
     run(tool(kind="praise", summary="Right"))
@@ -304,7 +307,7 @@ def test_score_lines_from_stored_feedback(tmp_path, capsys):
     assert [line["value"] for line in lines] == [-1, 1]
     assert lines[0]["tool"] == "count" and lines[0]["rating"] == 2
     assert lines[0]["label"] == "correction" and lines[0]["annotator_kind"] == "HUMAN"
-    assert lines[0]["capture"] == "implicit"
+    assert lines[0]["capture"] == "explicit"
     assert lines[0]["caller"] and "ana" not in json.dumps(lines)
     assert scores_main([str(tmp_path), "--salt", "k"]) == 0
     printed = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
@@ -325,3 +328,100 @@ def test_importing_the_connector_does_not_load_the_web_stack():
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     assert out.stdout.split() == ["True", "False"]
+
+
+def test_the_preview_says_whose_name_it_is_sent_under():
+    tool = mk_feedback_tool(
+        StoreSink({}), server="demo", consent="preview", caller=lambda: "ana@x.org"
+    )
+    preview = run(tool(kind="praise", summary="Good"))
+    assert "ana@x.org" in preview["will_send"]["sent_as"]
+    assert "sent as" in preview["next"]
+
+
+def test_include_caller_off_stores_no_name():
+    store = {}
+    tool = mk_feedback_tool(
+        StoreSink(store),
+        server="demo",
+        consent="none",
+        caller=lambda: "ana@x.org",
+        include_caller=False,
+    )
+    assert run(tool(kind="praise", summary="Good"))["status"] == "sent"
+    assert stored(store)[0].identity.user is None
+    assert "ana" not in json.dumps(list(store.values()))
+
+
+def test_consent_none_refuses_implicit_capture_and_says_it_sends_at_once():
+    tool = mk_feedback_tool(StoreSink({}), server="demo", consent="none")
+    answer = run(tool(kind="praise", summary="x", capture="implicit"))
+    assert answer["status"] == "invalid"
+    assert "sent at once" in tool.__doc__
+    assert "Nothing is sent without" not in tool.__doc__
+    assert "sent at once" in feedback_instructions("none")
+    assert "Nothing is sent without" in feedback_instructions("elicit")
+
+
+def test_access_erasure_and_retention():
+    from datetime import datetime, timedelta, timezone
+
+    store = {}
+    for who in ("ana@x.org", "bo@x.org", "ANA@x.org"):
+        tool = mk_feedback_tool(
+            StoreSink(store), server="demo", consent="none", caller=lambda w=who: w
+        )
+        run(tool(kind="idea", summary="Add CSV"))
+    assert len(reports_of(store, "ana@x.org")) == 2
+    assert forget(store, "Ana@x.org") == 2 and len(store) == 1
+    later = datetime.now(timezone.utc) + timedelta(days=400)
+    assert prune(store, older_than_days=365, now=later) == 1 and store == {}
+
+
+def test_the_default_store_applies_retention(tmp_path, monkeypatch):
+    from heed.base import Identity, Report
+
+    monkeypatch.setenv("HEED_FEEDBACK_DIR", str(tmp_path))
+    old = Report(
+        id="old",
+        title="x",
+        identity=Identity(anon_id="a"),
+        created_at=__import__("datetime").datetime(
+            2000, 1, 1, tzinfo=__import__("datetime").timezone.utc
+        ),
+    )
+    (tmp_path / "old").write_text(old.model_dump_json())
+    tool = mk_feedback_tool(server="demo", consent="none", caller=lambda: None)
+    assert run(tool(kind="praise", summary="Good"))["status"] == "sent"
+    names = [p.name for p in tmp_path.iterdir()]
+    assert "old" not in names and len(names) == 1
+
+
+def test_calls_found_by_caller_are_labelled_as_any_conversation():
+    recent = RecentCalls()
+    recent({"tool": "search", "caller": "ana@x.org", "outcome": "ok"})
+    tool = mk_feedback_tool(
+        StoreSink({}),
+        server="demo",
+        consent="preview",
+        recent_calls=recent,
+        caller=lambda: "ana@x.org",
+    )
+    text = run(tool(kind="problem", summary="x"))["will_send"]["text"]
+    assert "this person, any conversation" in text
+
+
+def test_score_lines_need_a_salt_and_hash_the_session(monkeypatch):
+    from heed.base import Environment, Identity, Report
+
+    monkeypatch.delenv("HEED_SCORES_SALT", raising=False)
+    r = Report(
+        title="x",
+        identity=Identity(anon_id="a", user="ana@x.org"),
+        env=Environment(extra={"via": "assistant", "session": "abc-123"}),
+    )
+    with pytest.raises(ValueError):
+        list(score_lines([r]))
+    monkeypatch.setenv("HEED_SCORES_SALT", "k")
+    (line,) = score_lines([r])
+    assert line["session"] and line["session"] != "abc-123"
