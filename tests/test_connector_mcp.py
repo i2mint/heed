@@ -11,6 +11,9 @@ from heed.sinks.store import StoreSink
 fastmcp = pytest.importorskip("fastmcp")
 py2mcp = pytest.importorskip("py2mcp")
 
+# fastmcp 4 negotiates protocol 2026-07-28, which has no server-initiated requests.
+_MODERN = int(fastmcp.__version__.split(".")[0]) >= 4
+
 
 def run(coro):
     return asyncio.run(coro)
@@ -51,16 +54,22 @@ def _call_with(tool, *, elicitation_handler=None, **args):
 
 
 @pytest.mark.parametrize(
-    "action, status, n", [("accept", "sent", 1), ("decline", "not_sent", 0)]
+    "action, value, status, n",
+    [
+        ("accept", True, "sent", 1),
+        ("accept", False, "not_sent", 0),
+        ("decline", None, "not_sent", 0),
+    ],
 )
-def test_elicit_asks_the_person_through_the_client(action, status, n):
+def test_elicit_asks_the_person_through_the_client(action, value, status, n):
     from fastmcp.client.elicitation import ElicitResult
 
     seen = []
 
     async def handler(message, response_type, params, context):
         seen.append(message)
-        return ElicitResult(action=action)
+        content = {"value": value} if action == "accept" else None
+        return ElicitResult(action=action, content=content)
 
     store = {}
     tool = mk_feedback_tool(
@@ -69,6 +78,9 @@ def test_elicit_asks_the_person_through_the_client(action, status, n):
     answer = _call_with(
         tool, elicitation_handler=handler, kind="correction", summary="Wrong page"
     )
+    if _MODERN:  # no server-initiated requests on 2026-07-28 (heed#109): a preview
+        assert answer["status"] == "preview" and store == {} and seen == []
+        return
     assert answer["status"] == status and len(store) == n
     assert "Wrong page" in seen[0]
     if n:

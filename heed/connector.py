@@ -21,10 +21,13 @@ or, from ``'module:function'`` refs, ``"heed.connector:give_feedback"`` (configu
 **Consent, per item** (``consent=``):
 
 - ``"elicit"`` (default): the server asks the person itself (MCP elicitation), so the
-  yes comes from the client's own dialog, not from the assistant. claude.ai shows such
-  forms since late 2026, on protocol 2026-07-28 and only when the call declares the
-  capability; a client that cannot ask, or a person who does not answer within
-  ``elicit_timeout_s``, gets ``"preview"`` instead. Nothing is ever sent without a yes.
+  yes comes from the client's own dialog, not from the assistant. This works over a
+  connection that still lets the server send requests (protocols before 2026-07-28).
+  On 2026-07-28 connections, the only ones where claude.ai shows such forms, asking
+  needs the input-required pattern (the tool returns a request and is called again),
+  which this module does not do yet (heed#109). There, as with a client that cannot
+  ask or a person who does not answer within ``elicit_timeout_s``, the tool falls
+  back to ``"preview"``. Nothing is ever sent without a yes.
 - ``"preview"`` (works in every client): the first call returns the exact text and a
   ``confirm`` token and sends nothing; the assistant shows the text and asks; a second
   call with that token sends what was shown, and only that (the pending item is kept
@@ -717,12 +720,16 @@ async def _elicit(
         f"\n\n{item['sent_as']}"
     )
     try:
+        # A yes/no confirmation: fastmcp 4 refuses an empty form (response_type=None).
         result = await asyncio.wait_for(
-            ctx.elicit(message, response_type=None), timeout=timeout_s
+            ctx.elicit(message, response_type=bool), timeout=timeout_s
         )
     except Exception:  # noqa: BLE001 - could not ask after all, or no answer in time
         return None
-    return getattr(result, "action", None)
+    action = getattr(result, "action", None)
+    if action == "accept" and getattr(result, "data", True) is False:
+        return "decline"  # the person answered, and the answer was no
+    return action
 
 
 def _sent_as(
