@@ -7,7 +7,7 @@ shared by every surface: :mod:`heed.mcp` exposes them as MCP tools, and a CLI or
 admin page would call the same ones. Arguments are flat and results are JSON-ready
 dicts, so a tool layer adds nothing but transport.
 
-``create`` goes through :func:`heed.ingest.process_submission`, the same path as a
+``create`` goes through :func:`heed.pipeline.process_submission`, the same path as a
 widget submission (validation, enrichment), so an agent cannot write a report the
 HTTP router would not.
 
@@ -126,7 +126,7 @@ class FeedbackQueue:
         self, title: str, *, body: str = "", category: str = "bug"
     ) -> dict[str, Any]:
         """File a report through the widget's own submission path."""
-        from heed.ingest import process_submission
+        from heed.pipeline import process_submission
         from heed.sinks.store import StoreSink
 
         submission = ReportSubmission(title=title, body=body, category=category)
