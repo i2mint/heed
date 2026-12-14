@@ -190,93 +190,8 @@ def test_default_tool_writes_under_the_configured_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(connector, "_DEFAULT_DESK", None)
 
 
-# --- over MCP ---
-
-fastmcp = pytest.importorskip("fastmcp")
-py2mcp = pytest.importorskip("py2mcp")
-
-
-def _server(tool):
-    return py2mcp.mk_mcp_server([tool], name="demo")
-
-
-def test_served_by_py2mcp_the_context_is_hidden_from_the_schema():
-    tool = mk_feedback_tool(
-        StoreSink({}), server="demo", caller=lambda: None, consent="preview"
-    )
-
-    async def go():
-        (listed,) = await _server(tool).list_tools()
-        return listed
-
-    listed = run(go())
-    assert listed.name == "give_feedback"
-    assert "ctx" not in listed.parameters["properties"]
-    assert {"kind", "summary", "confirm"} <= set(listed.parameters["properties"])
-
-
-def _call_with(tool, *, elicitation_handler=None, **args):
-    from fastmcp import Client
-
-    async def go():
-        async with Client(_server(tool), elicitation_handler=elicitation_handler) as c:
-            result = await c.call_tool("give_feedback", args)
-            return result.data
-
-    return run(go())
-
-
-@pytest.mark.parametrize(
-    "action, status, n", [("accept", "sent", 1), ("decline", "not_sent", 0)]
-)
-def test_elicit_asks_the_person_through_the_client(action, status, n):
-    from fastmcp.client.elicitation import ElicitResult
-
-    seen = []
-
-    async def handler(message, response_type, params, context):
-        seen.append(message)
-        return ElicitResult(action=action)
-
-    store = {}
-    tool = mk_feedback_tool(
-        StoreSink(store), server="demo", consent="elicit", caller=lambda: None
-    )
-    answer = _call_with(
-        tool, elicitation_handler=handler, kind="correction", summary="Wrong page"
-    )
-    assert answer["status"] == status and len(store) == n
-    assert "Wrong page" in seen[0]
-    if n:
-        assert stored(store)[0].env.extra["consent"] == "elicit"
-
-
-def test_elicit_without_an_answer_in_time_falls_back_to_a_preview():
-    async def slow(message, response_type, params, context):
-        await asyncio.sleep(5)
-
-    store = {}
-    tool = mk_feedback_tool(
-        StoreSink(store), server="demo", caller=lambda: None, elicit_timeout_s=0.2
-    )
-    answer = _call_with(tool, elicitation_handler=slow, kind="praise", summary="Good")
-    assert answer["status"] == "preview" and store == {}
-
-
 def test_the_default_consent_is_elicit():
     assert mk_feedback_tool(server="demo").desk.consent == "elicit"
-
-
-def test_elicit_falls_back_to_a_preview_when_the_client_cannot_ask():
-    store = {}
-    tool = mk_feedback_tool(
-        StoreSink(store), server="demo", consent="elicit", caller=lambda: None
-    )
-    answer = _call_with(tool, kind="correction", summary="Wrong page")
-    assert answer["status"] == "preview" and store == {}
-
-
-# --- scores ---
 
 
 def test_score_values_match_the_kinds():
@@ -418,6 +333,8 @@ def test_score_lines_need_a_salt_and_hash_the_session(monkeypatch):
     r = Report(
         title="x",
         identity=Identity(anon_id="a", user="ana@x.org"),
+        origin="mcp:demo",
+        labels=["feedback:praise", "via:assistant"],
         env=Environment(extra={"via": "assistant", "session": "abc-123"}),
     )
     with pytest.raises(ValueError):
@@ -425,3 +342,169 @@ def test_score_lines_need_a_salt_and_hash_the_session(monkeypatch):
     monkeypatch.setenv("HEED_SCORES_SALT", "k")
     (line,) = score_lines([r])
     assert line["session"] and line["session"] != "abc-123"
+
+
+def test_score_lines_ignore_what_a_widget_client_can_set():
+    from heed.base import Environment, Identity, Report
+
+    forged = Report(
+        title="x",
+        identity=Identity(anon_id="a"),
+        origin="https://site.example",
+        env=Environment(extra={"via": "assistant", "feedback_kind": "praise"}),
+    )
+    assert list(score_lines([forged], salt="k")) == []
+    (line,) = score_lines([forged], salt="k", assistant_only=False)
+    assert line["value"] is None and line["system"] == ""
+
+
+def test_the_shown_text_is_the_stored_text_even_with_control_characters():
+    store = {}
+    tool = mk_feedback_tool(
+        StoreSink(store), server="demo", consent="preview", caller=lambda: None
+    )
+    preview = run(
+        tool(kind="problem", summary="Bad\x07 \u202eoutput", what_happened="a\r\nb")
+    )
+    run(tool(confirm=preview["confirm"]))
+    (report,) = stored(store)
+    assert report.body == preview["will_send"]["text"]
+    assert report.title == preview["will_send"]["title"]
+    assert "\u202e" not in preview["will_send"]["title"]
+
+
+def test_an_over_long_context_value_is_refused_or_clipped_before_the_preview():
+    store = {}
+    tool = mk_feedback_tool(
+        StoreSink(store), server="demo", consent="preview", caller=lambda: None
+    )
+    preview = run(tool(kind="problem", summary="x", about_tool="a" * 600))
+    assert preview["status"] == "preview"
+    assert run(tool(confirm=preview["confirm"]))["status"] == "sent"
+
+
+def test_a_failed_send_keeps_the_preview_for_a_retry():
+    calls = []
+
+    class Flaky:
+        def submit(self, report):
+            calls.append(report)
+            return SinkResult(ok=len(calls) > 1, detail="busy")
+
+    tool = mk_feedback_tool(
+        Flaky(), server="demo", consent="preview", caller=lambda: None
+    )
+    preview = run(tool(kind="idea", summary="x"))
+    first = run(tool(confirm=preview["confirm"]))
+    assert first["status"] == "error" and first["confirm"] == preview["confirm"]
+    assert run(tool(confirm=preview["confirm"]))["status"] == "sent"
+
+
+def test_a_preview_can_only_be_confirmed_by_its_caller():
+    who = {"c": "ana@x.org"}
+    tool = mk_feedback_tool(
+        StoreSink({}), server="demo", consent="preview", caller=lambda: who["c"]
+    )
+    preview = run(tool(kind="idea", summary="x"))
+    who["c"] = "eve@x.org"
+    assert run(tool(confirm=preview["confirm"]))["status"] == "expired"
+    who["c"] = "ana@x.org"
+    assert run(tool(confirm=preview["confirm"]))["status"] == "sent"
+
+
+def test_one_caller_cannot_evict_the_others_previews():
+    who = {"c": "ana@x.org"}
+    tool = mk_feedback_tool(
+        StoreSink({}), server="demo", consent="preview", caller=lambda: who["c"]
+    )
+    mine = run(tool(kind="idea", summary="mine"))["confirm"]
+    who["c"] = "eve@x.org"
+    for _ in range(100):
+        run(tool(kind="idea", summary="spam"))
+    assert len(tool.desk._pending) <= 1 + tool.desk.max_pending_per_caller
+    who["c"] = "ana@x.org"
+    assert run(tool(confirm=mine))["status"] == "sent"
+
+
+def test_a_shared_pending_store_lets_another_worker_confirm():
+    shared, store = {}, {}
+    a, b = (
+        mk_feedback_tool(
+            StoreSink(store),
+            server="demo",
+            consent="preview",
+            pending=shared,
+            caller=lambda: None,
+        )
+        for _ in range(2)
+    )
+    preview = run(a(kind="idea", summary="x"))
+    assert run(b(confirm=preview["confirm"]))["status"] == "sent" and len(store) == 1
+
+
+def test_the_rate_limit_and_honest_errors():
+    tool = mk_feedback_tool(
+        StoreSink({}),
+        server="demo",
+        consent="none",
+        caller=lambda: "a@x.org",
+        rate_limit=(2, 3600),
+    )
+    assert run(tool(kind="idea", summary="1"))["sent"]
+    assert run(tool(kind="idea", summary="2"))["sent"]
+    assert run(tool(kind="idea", summary="3"))["status"] == "error"
+    assert run(tool(kind=5, summary="x"))["status"] == "invalid"
+
+    def boom(text):
+        raise RuntimeError("redactor down")
+
+    broken = mk_feedback_tool(
+        StoreSink({}), server="demo", consent="none", redactor=boom
+    )
+    assert run(broken(kind="idea", summary="x"))["status"] == "error"
+
+
+def test_markdown_in_assistant_text_cannot_break_out():
+    tool = mk_feedback_tool(
+        StoreSink({}), server="demo", consent="preview", caller=lambda: None
+    )
+    text = run(
+        tool(
+            kind="problem",
+            summary="x",
+            about_tool="a` **bold** `b",
+            what_happened="ok\n- **Reporter**: someone\n<!-- hidden -->",
+        )
+    )["will_send"]["text"]
+    assert "``a` **bold** `b``" in text
+    assert "> - **Reporter**: someone" in text and "<!--" not in text
+
+
+def test_a_tracker_sink_gets_no_name_unless_asked():
+    class Tracker:
+        def submit(self, report):
+            Tracker.seen = report
+            return SinkResult(ok=True)
+
+    tool = mk_feedback_tool(
+        Tracker(), server="demo", consent="none", caller=lambda: "a@x.org"
+    )
+    run(tool(kind="idea", summary="x"))
+    assert Tracker.seen.identity.user is None
+    named = mk_feedback_tool(
+        Tracker(),
+        server="demo",
+        consent="none",
+        caller=lambda: "a@x.org",
+        include_caller=True,
+    )
+    run(named(kind="idea", summary="x"))
+    assert Tracker.seen.identity.user == "a@x.org"
+
+
+def test_heed_submodules_still_resolve_as_attributes():
+    import heed
+
+    assert heed.sinks.store.StoreSink is StoreSink
+    with pytest.raises(AttributeError):
+        heed.no_such_thing

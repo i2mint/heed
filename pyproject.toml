@@ -54,14 +54,16 @@ enlace = ["enlace>=0.1.62"]
 # Re-encode uploaded screenshots (screenshot_sanitizer="reencode"; "auto" uses it
 # when present). Without it, heed strips images structurally in pure Python.
 images = ["Pillow>=10.0"]
-# Expose the feedback queue to a coding agent (e.g. Claude Code) over MCP.
+# Expose the feedback queue to a coding agent (e.g. Claude Code) over MCP, and the
+# give_feedback tool (heed.connector) to a connector's users.
 mcp = ["py2mcp>=0.1.0"]
 # Test/dev tooling. `fastapi.testclient` delegates to `starlette.testclient`,
 # which needs an HTTP client at import time: starlette >=1 prefers `httpx2` and
 # only falls back to `httpx` with a deprecation warning, while starlette <1
 # knows `httpx` alone. Both are declared so the suite collects on either
 # resolution; they are distinct top-level modules and coexist fine.
-dev = ["pytest", "httpx", "httpx2", "pytest-asyncio", "Pillow>=10.0", "caplinks>=0.0.4"]
+# py2mcp (which brings fastmcp) so the connector's MCP tests run in CI too.
+dev = ["pytest", "httpx", "httpx2", "pytest-asyncio", "Pillow>=10.0", "caplinks>=0.0.4", "py2mcp>=0.1.0"]
 
 [tool.pytest.ini_options]
 # wads CI runs `pytest --doctest-modules` with NO path argument, so collection is

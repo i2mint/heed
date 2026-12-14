@@ -264,8 +264,13 @@ __all__ = [
 def __getattr__(name):
     """Import a public name from its module on first access (PEP 562)."""
     module = _EXPORTS.get(name)
-    if module is None:
-        raise AttributeError(f"module 'heed' has no attribute {name!r}")
+    if module is None:  # ``heed.sinks`` etc. worked when everything loaded eagerly
+        try:
+            return import_module(f"heed.{name}")
+        except ModuleNotFoundError as exc:
+            if exc.name != f"heed.{name}":
+                raise
+            raise AttributeError(f"module 'heed' has no attribute {name!r}") from None
     value = getattr(import_module(module), name)
     globals()[name] = value  # later lookups skip this function
     return value

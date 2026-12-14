@@ -8,6 +8,10 @@ measure-and-improve loop counts), and the keys a loop joins and groups on (syste
 version, session, tool). Free text never goes into a line: the report id points back
 to it.
 
+Which reports came from a conversation, and their kind, is read from what only the
+server sets (the report's ``origin`` and labels), never from ``env.extra``, which a
+widget client fills freely; the context fields are read only from those reports.
+
 The caller and the session are pseudonymised with a keyed hash (HMAC-SHA256 under a
 secret ``salt``, required: give it, or set ``HEED_SCORES_SALT``), so a loop can count
 distinct people without holding who they are. That is pseudonymous, not anonymous,
@@ -17,6 +21,7 @@ apart from the lines.
 >>> from heed.base import Environment, Identity, Report
 >>> r = Report(id="r1", title="[correction] Wrong count", identity=Identity(anon_id="a",
 ...     user="ana@example.org"), origin="mcp:demo",
+...     labels=["feedback:correction", "via:assistant"],
 ...     env=Environment(extra={"feedback_kind": "correction", "server": "demo",
 ...                            "server_version": "1.0", "about_tool": "count"}))
 >>> line = next(score_lines([r], salt="s"))
@@ -88,10 +93,28 @@ def caller_key(caller: str | None, *, salt: str) -> str:
     return digest.hexdigest()[:16]
 
 
+ORIGIN_PREFIX = "mcp:"  # heed.connector's, repeated so this module stays light
+ASSISTANT_LABEL = "via:assistant"
+KIND_LABEL_PREFIX = "feedback:"
+
+
+def from_assistant(report: Report) -> bool:
+    """Whether :mod:`heed.connector` filed ``report`` (read from server-set fields)."""
+    return report.origin.startswith(ORIGIN_PREFIX) and ASSISTANT_LABEL in report.labels
+
+
+def _kind(report: Report) -> str:
+    for label in report.labels:
+        if label.startswith(KIND_LABEL_PREFIX):
+            return label[len(KIND_LABEL_PREFIX) :]
+    return ""
+
+
 def score_line(report: Report, *, salt: str) -> dict:
     """One score line for ``report`` (see the module)."""
-    extra = report.env.extra
-    kind = extra.get("feedback_kind", "")
+    trusted = from_assistant(report)
+    extra = report.env.extra if trusted else {}
+    kind = _kind(report) if trusted else ""
     rating = extra.get("rating", "")
     return {
         "ts": report.created_at.isoformat(),
@@ -124,11 +147,7 @@ def score_lines(
     :func:`resolve_salt`.
     """
     salt = resolve_salt(salt)
-    chosen = [
-        r
-        for r in reports
-        if not assistant_only or r.env.extra.get("via") == "assistant"
-    ]
+    chosen = [r for r in reports if not assistant_only or from_assistant(r)]
     for report in sorted(chosen, key=lambda r: r.created_at):
         yield score_line(report, salt=salt)
 
