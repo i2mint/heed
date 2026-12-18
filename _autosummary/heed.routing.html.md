@@ -63,7 +63,7 @@ Combine moderators; the most severe verdict wins (reject > hold > accept).
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Report`](heed.base.html.md#heed.base.Report)], [`Verdict`](#heed.routing.Verdict)]
 
-### heed.routing.discard_held(report_id, , holding_store, attachment_store=None)
+### heed.routing.discard_held(report_id, `*`, holding_store, attachment_store=None)
 
 Delete a held report for good, with its attachments (e.g. a screenshot).
 
@@ -99,7 +99,7 @@ Full pre-moderation: every report waits for a human.
 * **Return type:**
   [`Verdict`](#heed.routing.Verdict)
 
-### heed.routing.make_heuristic_moderator(, max_links=3, blocked_terms=(), on_blocked_term=Verdict.hold)
+### heed.routing.make_heuristic_moderator(`*`, max_links=3, blocked_terms=(), on_blocked_term=Verdict.hold)
 
 Hold reports with more than `max_links` links or any of `blocked_terms`.
 
@@ -182,7 +182,7 @@ report, or pass `claim_move` (e.g. a Redis `RENAMENX`).
 * **Return type:**
   [`SinkResult`](heed.sinks.base.html.md#heed.sinks.base.SinkResult)
 
-### heed.routing.sinks_by_origin(sinks, , default=None)
+### heed.routing.sinks_by_origin(sinks, `*`, default=None)
 
 A resolver from an `{origin: sink}` mapping (origins compared normalized).
 

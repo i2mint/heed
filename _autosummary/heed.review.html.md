@@ -78,7 +78,7 @@ The optional config file that may set `[review] base_url` (and `dir`).
 
 Where review pages live when neither `rootdir` nor `HEED_REVIEW_DIR` is given.
 
-### *class* heed.review.MediaItem(, name, kind, content_type, bytes)
+### *class* heed.review.MediaItem(`*`, name, kind, content_type, bytes)
 
 Bases: `BaseModel`
 
@@ -207,7 +207,7 @@ ValueError: Not a video, audio or image file: 'a.html' (text/html)
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### heed.review.page_shell(, api='', title='Review')
+### heed.review.page_shell(`*`, api='', title='Review')
 
 The page’s HTML shell: it loads the script and style from `{api}/ui/`.
 
@@ -217,7 +217,7 @@ A host that serves static files (enlace’s `frontend_dir`) writes this once:
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### heed.review.publish_review(media, , title=None, note=None, rootdir=None, to=None, password=None, expires=None)
+### heed.review.publish_review(media, `*`, title=None, note=None, rootdir=None, to=None, password=None, expires=None)
 
 Publish `media` as a new review page (or add it to page `to`).
 

@@ -167,7 +167,7 @@ True
 | [`FeedbackQueue`](#heed.FeedbackQueue)(store, \*[, llm, confirm])          | The queue's core operations over a report store.                               |
 | [`RecentCalls`](#heed.RecentCalls)(\*[, per_key, max_keys])              | The last tool calls per MCP session and per caller, in memory only.            |
 
-### *class* heed.Attachment(, kind='screenshot', media_type='image/png', ref, size=None)
+### *class* heed.Attachment(`*`, kind='screenshot', media_type='image/png', ref, size=None)
 
 Bases: `BaseModel`
 
@@ -219,7 +219,7 @@ The query parameters authorising `ref`: `sig`, and `exp` with a ttl.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### verify(ref, , sig=None, exp=None)
+#### verify(ref, `*`, sig=None, exp=None)
 
 Whether `sig` (and `exp`, if any) authorise `ref` right now.
 
@@ -246,7 +246,7 @@ Return likely duplicates of `report` (default: none).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`DupCandidate`](heed.sinks.base.html.md#heed.sinks.base.DupCandidate)]
 
-#### public_items(, category=None)
+#### public_items(`*`, category=None)
 
 The items a public board may show (default: none; see [`heed.board`](heed.board.html.md#module-heed.board)).
 
@@ -265,7 +265,7 @@ Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Enum`](h
 
 What kind of feedback a report is.
 
-### *class* heed.CategorySink(sinks, , default)
+### *class* heed.CategorySink(sinks, `*`, default)
 
 Bases: [`BaseSink`](heed.sinks.base.html.md#heed.sinks.base.BaseSink)
 
@@ -290,7 +290,7 @@ Return likely duplicates of `report` (default: none).
 Marks a sink that holds other sinks, so code walking a sink tree (the
 held-report release guard) does not mistake any sink with a `sinks` method.
 
-#### public_items(, category=None)
+#### public_items(`*`, category=None)
 
 Every distinct member sink’s public items (a shared link once).
 
@@ -320,7 +320,7 @@ What one category of report becomes as a GitHub issue.
 `detail="light"` is the feature-request intake: the idea and who asked, without
 the browser/console/network dump or a screenshot, which say nothing about a wish.
 
-### *class* heed.Comment(, author, body, at_ms=None, media=None, id, thread, created_at, moderator=False)
+### *class* heed.Comment(`*`, author, body, at_ms=None, media=None, id, thread, created_at, moderator=False)
 
 Bases: [`CommentSubmission`](heed.threads.html.md#heed.threads.CommentSubmission)
 
@@ -338,7 +338,7 @@ for the owner’s.
 * **Type:**
   Posted by a moderator (the owner)
 
-### *class* heed.CommentSubmission(, author, body, at_ms=None, media=None)
+### *class* heed.CommentSubmission(`*`, author, body, at_ms=None, media=None)
 
 Bases: `BaseModel`
 
@@ -358,7 +358,7 @@ Client environment captured by default (no PII beyond the user agent).
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* heed.FeedbackQueue(store, , llm=None, confirm=None)
+### *class* heed.FeedbackQueue(store, `*`, llm=None, confirm=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -369,21 +369,21 @@ The queue’s core operations over a report store.
   * **llm** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – for [`triage()`](#heed.triage) (`prompt -> text`); keyword rules without it.
   * **confirm** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Report`](heed.base.html.md#heed.base.Report), [`Report`](heed.base.html.md#heed.base.Report)], [`float`](https://docs.python.org/3/builtins/functions.html#float)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – the dedup judge for [`duplicates()`](#heed.FeedbackQueue.duplicates) (optional).
 
-#### close(report_id, , status='completed', duplicate_of=None)
+#### close(report_id, `*`, status='completed', duplicate_of=None)
 
 Close a report: `completed`, `declined` or `duplicate` (of another).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### create(title, , body='', category='bug')
+#### create(title, `*`, body='', category='bug')
 
 File a report through the widget’s own submission path.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### duplicates(report_id, , k=5)
+#### duplicates(report_id, `*`, k=5)
 
 Likely duplicates of a stored report (nothing is marked).
 
@@ -397,7 +397,7 @@ One report in full (JSON-ready).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### list(, status=None, category=None, limit=50)
+#### list(`*`, status=None, category=None, limit=50)
 
 Reports, newest first, optionally of one `status` and `category`.
 
@@ -411,7 +411,7 @@ The operations as named functions (the MCP tools, one per operation).
 * **Return type:**
   [`list`](#heed.FeedbackQueue.list)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### triage(report_id, , apply=False)
+#### triage(report_id, `*`, apply=False)
 
 A triage proposal; with `apply`, its category and labels are recorded and
 the status becomes `triaged` (a report already closed is left as it is).
@@ -432,7 +432,7 @@ for labels). With `list_issues` it can also read its issues back as a board’s
 status from `status_labels` (or the issue’s closed state) and votes from the 👍
 reactions.
 
-#### public_items(, category=None)
+#### public_items(`*`, category=None)
 
 The board’s items: issues labelled `public_label`, as [`PublicItem`](#heed.PublicItem).
 
@@ -479,7 +479,7 @@ optional knob (e.g. `HEED_ORIGIN_RATE_LIMIT_PER_MINUTE=none`).
 * **Return type:**
   [`HeedConfig`](heed.config.html.md#heed.config.HeedConfig)
 
-### *class* heed.Identity(, anon_id, user=None)
+### *class* heed.Identity(`*`, anon_id, user=None)
 
 Bases: `BaseModel`
 
@@ -504,7 +504,7 @@ so the effective limit is multiplied. Use [`RedisRateLimiter`](#heed.RedisRateLi
 number of tracked keys is bounded (`max_keys`, least-recently-seen evicted) so a
 flood of distinct keys cannot exhaust memory.
 
-### *class* heed.LogEntry(, level, message, at=None, source=None)
+### *class* heed.LogEntry(`*`, level, message, at=None, source=None)
 
 Bases: `BaseModel`
 
@@ -514,7 +514,7 @@ One captured console entry (opt-in capture only).
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* heed.NetEntry(, method, url, status=None, duration_ms=None, ok=None)
+### *class* heed.NetEntry(`*`, method, url, status=None, duration_ms=None, ok=None)
 
 Bases: `BaseModel`
 
@@ -524,7 +524,7 @@ One captured network entry (opt-in; metadata only, never bodies).
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* heed.PublicItem(, ref, title, category=Category.feature, status=Status.received, url=None, votes=0, created_at=None, closed_at=None)
+### *class* heed.PublicItem(`*`, ref, title, category=Category.feature, status=Status.received, url=None, votes=0, created_at=None, closed_at=None)
 
 Bases: `BaseModel`
 
@@ -540,7 +540,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Decide whether a request keyed by `key` (e.g. client IP) is allowed now.
 
-### *class* heed.RecentCalls(, per_key=20, max_keys=1000)
+### *class* heed.RecentCalls(`*`, per_key=20, max_keys=1000)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -563,7 +563,7 @@ both. (extraction candidate: py2mcp, beside `usage.py`.)
 False
 ```
 
-#### recent(, session=None, caller=None, limit=8, exclude=())
+#### recent(`*`, session=None, caller=None, limit=8, exclude=())
 
 The last `limit` calls of `session` (else `caller`), oldest first.
 
@@ -638,7 +638,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Anything that can receive a report. `submit` is the only required method.
 
-### *class* heed.SinkResult(, ok, external_ref=None, url=None, detail=None, retry_after=None)
+### *class* heed.SinkResult(`*`, ok, external_ref=None, url=None, detail=None, retry_after=None)
 
 Bases: `BaseModel`
 
@@ -711,14 +711,14 @@ The default moderator: everything goes straight to the sink.
 * **Return type:**
   [`Verdict`](heed.routing.html.md#heed.routing.Verdict)
 
-### heed.add_comment(store, thread, submission, , moderator=False)
+### heed.add_comment(store, thread, submission, `*`, moderator=False)
 
 Store `submission` in `thread`’s `store`; return the stored comment.
 
 * **Return type:**
   [`Comment`](heed.threads.html.md#heed.threads.Comment)
 
-### heed.attachment_headers(media_type, , filename=None, cross_origin=False)
+### heed.attachment_headers(media_type, `*`, filename=None, cross_origin=False)
 
 Headers for serving a stored screenshot (issue #15). Use them on every response
 that returns attachment bytes, ideally from an origin separate from the app’s.
@@ -760,7 +760,7 @@ Delete one comment; `False` if there was none (or the id is invalid).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### heed.discard_held(report_id, , holding_store, attachment_store=None)
+### heed.discard_held(report_id, `*`, holding_store, attachment_store=None)
 
 Delete a held report for good, with its attachments (e.g. a screenshot).
 
@@ -794,7 +794,7 @@ something the server does not do.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### heed.find_duplicates(report, candidates, , k=5, min_score=0.25, confirm=None, confirm_threshold=0.5)
+### heed.find_duplicates(report, candidates, `*`, k=5, min_score=0.25, confirm=None, confirm_threshold=0.5)
 
 Likely duplicates of `report` among `candidates`, best first.
 
@@ -822,7 +822,7 @@ App installation token or a PAT) — never shipped to the browser.
 * **Return type:**
   [`GitHubIssuesSink`](heed.sinks.github.html.md#heed.sinks.github.GitHubIssuesSink)
 
-### *async* heed.give_feedback(kind='correction', summary='', what_happened='', expected='', user_words='', about_tool='', rating=0, capture='explicit', confirm='', ctx=None)
+### *async* heed.give_feedback(kind='correction', summary='', what_happened='', expected='', user_words='', about_tool='', about_call='', rating=0, capture='explicit', confirm='', ctx=None)
 
 Passes the person’s feedback on this connector to the people who maintain it.
 
@@ -838,6 +838,8 @@ a question. Nothing is sent without the person’s yes: either the person’s ap
   * **user_words** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the person’s own words, quoted, only if they agree to share
     them.
   * **about_tool** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the tool of this connector the feedback is about, if any.
+  * **about_call** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the id the connector’s answer carried (its `request_id`),
+    when the feedback is about one answer.
   * **rating** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – 1 (bad) to 5 (good), or 0 for none.
   * **capture** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – “explicit” if the person asked to give feedback, “implicit” if
     it was offered after they corrected or praised an answer.
@@ -859,7 +861,7 @@ A thread’s comments, oldest first. Unreadable entries are skipped.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Comment`](heed.threads.html.md#heed.threads.Comment)]
 
-### heed.make_app(sink, , config=None, attachment_store=None, prefix='/heed', serve_widget=True, \*\*router_kwargs)
+### heed.make_app(sink, `*`, config=None, attachment_store=None, prefix='/heed', serve_widget=True, \*\*router_kwargs)
 
 A standalone FastAPI app serving the heed router under `prefix`.
 
@@ -879,7 +881,7 @@ on the dedicated attachment origin. Keyword arguments go to
 * **Return type:**
   `FastAPI`
 
-### heed.make_attachment_router(attachment_store, , config=None, signer=None, allow_unsigned=False, allowed_hosts=None, cross_origin=False, cache_control=None, max_bytes=None, path='/attachments', ref_pattern=re.compile('[0-9a-f]{32}\\\\.(?:png|jpg|webp)'))
+### heed.make_attachment_router(attachment_store, `*`, config=None, signer=None, allow_unsigned=False, allowed_hosts=None, cross_origin=False, cache_control=None, max_bytes=None, path='/attachments', ref_pattern=re.compile('[0-9a-f]{32}\\\\.(?:png|jpg|webp)'))
 
 A router serving `GET {path}/{ref}` from `attachment_store`, read-only.
 
@@ -941,7 +943,7 @@ Return a verifier, or `None` (gate off) when no secret is configured.
 * **Return type:**
   [`BotVerifier`](heed.security.html.md#heed.security.BotVerifier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### heed.make_heuristic_moderator(, max_links=3, blocked_terms=(), on_blocked_term=Verdict.hold)
+### heed.make_heuristic_moderator(`*`, max_links=3, blocked_terms=(), on_blocked_term=Verdict.hold)
 
 Hold reports with more than `max_links` links or any of `blocked_terms`.
 
@@ -982,7 +984,7 @@ releases of one report at the same moment cannot both send it (issue #24).
 * **Return type:**
   [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
-### heed.make_image_sanitizer(name='auto', , max_pixels=8500000, max_concurrent=2, busy_wait_seconds=2.0)
+### heed.make_image_sanitizer(name='auto', `*`, max_pixels=8500000, max_concurrent=2, busy_wait_seconds=2.0)
 
 Build a sanitizer from the `image_sanitizers` registry by name.
 
@@ -992,7 +994,7 @@ dependency is missing.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)]
 
-### heed.make_rate_limiter(backend='memory', , max_per_window, window_seconds=60.0, namespace='ip', redis_url=None, max_keys=100000, redis_socket_timeout=0.5)
+### heed.make_rate_limiter(backend='memory', `*`, max_per_window, window_seconds=60.0, namespace='ip', redis_url=None, max_keys=100000, redis_socket_timeout=0.5)
 
 Build a limiter from the `rate_limiter_backends` registry by name.
 
@@ -1087,7 +1089,7 @@ shares the proxy’s rate-limit bucket.
 * **Return type:**
   `APIRouter`
 
-### heed.make_widget_router(, asset_dir=None)
+### heed.make_widget_router(`*`, asset_dir=None)
 
 A router serving the built widget at `GET /widget/{name}`.
 
@@ -1098,14 +1100,14 @@ files shipped in the package; point it elsewhere to serve another build.
 * **Return type:**
   `APIRouter`
 
-### heed.mark_duplicate(store, report_id, , of)
+### heed.mark_duplicate(store, report_id, `*`, of)
 
 Record that stored report `report_id` duplicates `of` (both must exist).
 
 * **Return type:**
   [`Report`](heed.base.html.md#heed.base.Report)
 
-### heed.mk_feedback_tool(sink=None, \*, server, version='', consent='elicit', recent_calls=None, caller=<function \_token_caller>, redactor=<function redact_text>, operator='the team that maintains this connector', name='give_feedback', ttl_s=1800, pending=None, clock=<built-in function time>, submit=None, pipeline_options=None, rate_limit=(30, 3600.0), elicit_timeout_s=120.0, include_caller=None, retention_days=365, destination=None)
+### heed.mk_feedback_tool(sink=None, \*, server, version='', consent='elicit', recent_calls=None, caller=<function \_token_caller>, redactor=<function redact_text>, operator='the team that maintains this connector', name='give_feedback', ttl_s=1800, pending=None, clock=<built-in function time>, submit=None, pipeline_options=None, rate_limit=(30, 3600.0), elicit_timeout_s=120.0, include_caller=None, retention_days=365, destination=None, facts=None, about_call_pattern=None)
 
 A `give_feedback` tool for an MCP server, as an async function.
 
@@ -1150,6 +1152,14 @@ A `give_feedback` tool for an MCP server, as an async function.
     the sink: “kept in a private store”, or, for `GitHubIssuesSink`,
     “posted as a GitHub issue, readable by anyone if the repository is
     public”.
+  * **facts** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]]) – what the server knows about the answer the feedback is about: called
+    with the `about_call` id the assistant passed (`""` when none) and
+    returning short `{name: value}` facts (the data snapshot, the version of
+    the part that answered), stored with the report and listed in the preview.
+    The server’s own record, so only the id comes from the assistant.
+  * **about_call_pattern** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – a regular expression the whole `about_call` must match
+    (the shape of your ids); anything else is dropped before the preview, so
+    the field cannot carry other text. Default: any short text is kept.
 
 Use [`feedback_instructions()`](#heed.feedback_instructions) with the same `consent` for the server’s
 instructions.
@@ -1195,14 +1205,14 @@ unless enabled in `config`, and what is kept is passed through `redactor`
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Report`](heed.base.html.md#heed.base.Report), [`SinkResult`](heed.sinks.base.html.md#heed.sinks.base.SinkResult)]
 
-### heed.prune(store, , older_than_days, now=None)
+### heed.prune(store, `*`, older_than_days, now=None)
 
 Delete reports created more than `older_than_days` ago; the count.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### heed.publish_review(media, , title=None, note=None, rootdir=None, to=None, password=None, expires=None)
+### heed.publish_review(media, `*`, title=None, note=None, rootdir=None, to=None, password=None, expires=None)
 
 Publish `media` as a new review page (or add it to page `to`).
 
@@ -1291,7 +1301,7 @@ segment redacted as text.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### heed.reencode_image(data, media_type, , max_pixels=8500000)
+### heed.reencode_image(data, media_type, `*`, max_pixels=8500000)
 
 Strip `data`, then decode it and save its first frame afresh, same format.
 
@@ -1380,7 +1390,7 @@ Items still to come, started first; most-voted first within each stage.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`PublicItem`](heed.board.html.md#heed.board.PublicItem)]
 
-### heed.score_lines(reports, , salt=None, assistant_only=True)
+### heed.score_lines(reports, `*`, salt=None, assistant_only=True)
 
 Score lines for `reports`, oldest first.
 
@@ -1392,7 +1402,7 @@ is `None`: a widget report carries no polarity). `salt`: see
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### heed.screenshot_url_resolver(base_url, signer, , ref_pattern=re.compile('[0-9a-f]{32}\\\\.(?:png|jpg|webp)'))
+### heed.screenshot_url_resolver(base_url, signer, `*`, ref_pattern=re.compile('[0-9a-f]{32}\\\\.(?:png|jpg|webp)'))
 
 A `GitHubIssuesSink(screenshot_url=...)` callable: the report’s first image
 attachment as a (signed) URL under `base_url`, or None.
@@ -1403,7 +1413,7 @@ Refs the route would not serve (`ref_pattern`) get no URL.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Report`](heed.base.html.md#heed.base.Report)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
-### heed.sinks_by_origin(sinks, , default=None)
+### heed.sinks_by_origin(sinks, `*`, default=None)
 
 A resolver from an `{origin: sink}` mapping (origins compared normalized).
 
@@ -1431,7 +1441,7 @@ one too costly to decode (over `MAX_JPEG_SCANS` scans, `_MAX_PARTS` parts).
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
-### heed.token_moderator(token, , also=None)
+### heed.token_moderator(token, `*`, also=None)
 
 A moderator check that needs a secret the owner types in, not a login.
 
@@ -1458,7 +1468,7 @@ False
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`Request`], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]
 
-### heed.triage(report, , llm=None, labels=('ui', 'performance', 'crash', 'data-loss', 'security', 'accessibility', 'docs', 'auth', 'mobile'))
+### heed.triage(report, `*`, llm=None, labels=('ui', 'performance', 'crash', 'data-loss', 'security', 'accessibility', 'docs', 'auth', 'mobile'))
 
 Propose a triage for `report`: by `llm` when given, else by keywords.
 

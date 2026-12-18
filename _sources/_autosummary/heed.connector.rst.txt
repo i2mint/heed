@@ -19,6 +19,7 @@ heed.connector
    
       default_feedback_dir
       feedback_instructions
+      feedback_tool_from_env
       forget
       give_feedback
       mk_feedback_tool

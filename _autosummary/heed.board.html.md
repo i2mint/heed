@@ -64,7 +64,7 @@ Anything that can list its public items (an optional sink capability).
 
 Statuses that mean “shipped” (shown in a changelog).
 
-### *class* heed.board.PublicItem(, ref, title, category=Category.feature, status=Status.received, url=None, votes=0, created_at=None, closed_at=None)
+### *class* heed.board.PublicItem(`*`, ref, title, category=Category.feature, status=Status.received, url=None, votes=0, created_at=None, closed_at=None)
 
 Bases: `BaseModel`
 

@@ -45,7 +45,7 @@ the confirming judge.
 
 alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Report`](heed.base.html.md#heed.base.Report), [`Report`](heed.base.html.md#heed.base.Report)], [`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### heed.dedup.find_duplicates(report, candidates, , k=5, min_score=0.25, confirm=None, confirm_threshold=0.5)
+### heed.dedup.find_duplicates(report, candidates, `*`, k=5, min_score=0.25, confirm=None, confirm_threshold=0.5)
 
 Likely duplicates of `report` among `candidates`, best first.
 
@@ -56,7 +56,7 @@ Reports already marked duplicate, and `report` itself, are skipped. With
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`DupCandidate`](heed.sinks.base.html.md#heed.sinks.base.DupCandidate)]
 
-### heed.dedup.mark_duplicate(store, report_id, , of)
+### heed.dedup.mark_duplicate(store, report_id, `*`, of)
 
 Record that stored report `report_id` duplicates `of` (both must exist).
 

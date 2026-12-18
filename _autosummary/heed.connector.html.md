@@ -45,7 +45,12 @@ transport has one: claude.ai sends no conversation id, and its old transport ses
 was shared across a person’s chats, so treat it as a hint), the caller from the
 verified OAuth token (the one reliable identity), and, when the server
 feeds a [`RecentCalls`](#heed.connector.RecentCalls) buffer from its usage logger, the last few tool calls of
-that session or caller (tool name, outcome, latency, never arguments or results). The
+that session or caller (tool name, outcome, latency, never arguments or results).
+When the connector’s answers carry an id (a `request_id`), the assistant passes the
+one the feedback is about as `about_call`, and a server’s `facts` function turns it
+into what the server itself knows about that answer (the data snapshot, the version of
+the part that answered), so a note can be tied to the call it criticises without
+trusting the assistant for anything but the id. The preview lists those facts too. The
 person’s own words are included only as the assistant quotes them in `user_words`,
 and are shown in the preview like everything else. Text is masked with
 [`heed.redact.redact_text()`](heed.redact.html.md#heed.redact.redact_text) (e-mail addresses, tokens) *before* the preview. The
@@ -85,6 +90,7 @@ Feedback becomes score lines for a monitoring loop with [`heed.scores.score_line
 | [`default_feedback_dir`](#heed.connector.default_feedback_dir)(server)                    | Where reports go by default: `$XDG_DATA_HOME/heed/feedback/<server>`.                                                                                                                                                                                                                                |
 |--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`feedback_instructions`](#heed.connector.feedback_instructions)([consent])                | Lines for the connector's `instructions`: when to offer the tool, and how.                                                                                                                                                                                                                           |
+| [`feedback_tool_from_env`](#heed.connector.feedback_tool_from_env)(\*[, defaults, name])    | The environment-configured tool, with what only code can give it.                                                                                                                                                                                                                                    |
 | [`forget`](#heed.connector.forget)(store, caller)                           | Delete every report filed under `caller` (an erasure request); the count.                                                                                                                                                                                                                            |
 | [`give_feedback`](#heed.connector.give_feedback)([kind, summary, ...])             | The tool for `'module:function'` refs (`"heed.connector:give_feedback"`), configured from the environment (`HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`, `HEED_FEEDBACK_CONSENT`, `HEED_FEEDBACK_OPERATOR`, `HEED_FEEDBACK_DIR`, `HEED_FEEDBACK_INCLUDE_CALLER`, `HEED_FEEDBACK_RETENTION_DAYS`). |
 | [`mk_feedback_tool`](#heed.connector.mk_feedback_tool)([sink, version, consent, ...]) | A `give_feedback` tool for an MCP server, as an async function.                                                                                                                                                                                                                                      |
@@ -103,7 +109,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Stand-in so the tool can be called as a plain function without fastmcp.
 
-### heed.connector.FEEDBACK_INSTRUCTIONS *= '\\n\\n\*\*Feedback.\*\* When the person says an answer is wrong ("no, that\\'s not right", "that\\'s not what I asked"), that something failed, or that something was exactly right, offer to pass it on with \`give_feedback\`: kind \`correction\`, \`problem\`, \`praise\`, \`idea\` or \`question\`. Write what happened and what was expected in plain words; put the person\\'s own words in \`user_words\` only if they agree to share them; never include client names, personal details or document content they did not ask to share. Nothing is sent without the person\\'s yes: their app may ask them directly; otherwise the call returns a preview: show the person the exact text and the line saying who it is sent as, and ask. Call again with the \`confirm\` token only after a clear yes.'*
+### heed.connector.FEEDBACK_INSTRUCTIONS *= '\\n\\n\*\*Feedback.\*\* When the person says an answer is wrong ("no, that\\'s not right", "that\\'s not what I asked"), that something failed, or that something was exactly right, offer to pass it on with \`give_feedback\`: kind \`correction\`, \`problem\`, \`praise\`, \`idea\` or \`question\`. Write what happened and what was expected in plain words; put the person\\'s own words in \`user_words\` only if they agree to share them; never include client names, personal details or document content they did not ask to share. When it is about one answer that carried an id (\`request_id\`), pass that id as \`about_call\`. Nothing is sent without the person\\'s yes: their app may ask them directly; otherwise the call returns a preview: show the person the exact text and the line saying who it is sent as, and ask. Call again with the \`confirm\` token only after a clear yes.'*
 
 The instructions for the default consent mode (`"elicit"`).
 
@@ -119,7 +125,7 @@ a server feeds it from its usage logger.
 * **Type:**
   The calls the default tool attaches
 
-### *class* heed.connector.RecentCalls(, per_key=20, max_keys=1000)
+### *class* heed.connector.RecentCalls(`*`, per_key=20, max_keys=1000)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -142,7 +148,7 @@ both. (extraction candidate: py2mcp, beside `usage.py`.)
 False
 ```
 
-#### recent(, session=None, caller=None, limit=8, exclude=())
+#### recent(`*`, session=None, caller=None, limit=8, exclude=())
 
 The last `limit` calls of `session` (else `caller`), oldest first.
 
@@ -176,6 +182,22 @@ something the server does not do.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### heed.connector.feedback_tool_from_env(`*`, defaults=None, name='give_feedback', \*\*options)
+
+The environment-configured tool, with what only code can give it.
+
+Like the `"heed.connector:give_feedback"` ref (read from `HEED_FEEDBACK_*`), for
+a server that also passes `facts`, a `pending` store, a `sink` or its own
+`recent_calls` (default [`RECENT_CALLS`](#heed.connector.RECENT_CALLS)). `defaults` (`server`,
+`version`, `operator`) apply where the variable is unset. The desk is built on
+the first call, so a server that never gets feedback creates nothing.
+
+```pycon
+>>> tool = feedback_tool_from_env(defaults={"server": "demo"})
+>>> tool.__name__
+'give_feedback'
+```
+
 ### heed.connector.forget(store, caller)
 
 Delete every report filed under `caller` (an erasure request); the count.
@@ -183,7 +205,7 @@ Delete every report filed under `caller` (an erasure request); the count.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### *async* heed.connector.give_feedback(kind='correction', summary='', what_happened='', expected='', user_words='', about_tool='', rating=0, capture='explicit', confirm='', ctx=None)
+### *async* heed.connector.give_feedback(kind='correction', summary='', what_happened='', expected='', user_words='', about_tool='', about_call='', rating=0, capture='explicit', confirm='', ctx=None)
 
 The tool for `'module:function'` refs (`"heed.connector:give_feedback"`),
 configured from the environment (`HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`,
@@ -193,7 +215,7 @@ configured from the environment (`HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### heed.connector.mk_feedback_tool(sink=None, \*, server, version='', consent='elicit', recent_calls=None, caller=<function \_token_caller>, redactor=<function redact_text>, operator='the team that maintains this connector', name='give_feedback', ttl_s=1800, pending=None, clock=<built-in function time>, submit=None, pipeline_options=None, rate_limit=(30, 3600.0), elicit_timeout_s=120.0, include_caller=None, retention_days=365, destination=None)
+### heed.connector.mk_feedback_tool(sink=None, \*, server, version='', consent='elicit', recent_calls=None, caller=<function \_token_caller>, redactor=<function redact_text>, operator='the team that maintains this connector', name='give_feedback', ttl_s=1800, pending=None, clock=<built-in function time>, submit=None, pipeline_options=None, rate_limit=(30, 3600.0), elicit_timeout_s=120.0, include_caller=None, retention_days=365, destination=None, facts=None, about_call_pattern=None)
 
 A `give_feedback` tool for an MCP server, as an async function.
 
@@ -238,11 +260,19 @@ A `give_feedback` tool for an MCP server, as an async function.
     the sink: “kept in a private store”, or, for `GitHubIssuesSink`,
     “posted as a GitHub issue, readable by anyone if the repository is
     public”.
+  * **facts** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]]) – what the server knows about the answer the feedback is about: called
+    with the `about_call` id the assistant passed (`""` when none) and
+    returning short `{name: value}` facts (the data snapshot, the version of
+    the part that answered), stored with the report and listed in the preview.
+    The server’s own record, so only the id comes from the assistant.
+  * **about_call_pattern** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – a regular expression the whole `about_call` must match
+    (the shape of your ids); anything else is dropped before the preview, so
+    the field cannot carry other text. Default: any short text is kept.
 
 Use [`feedback_instructions()`](#heed.connector.feedback_instructions) with the same `consent` for the server’s
 instructions.
 
-### heed.connector.prune(store, , older_than_days, now=None)
+### heed.connector.prune(store, `*`, older_than_days, now=None)
 
 Delete reports created more than `older_than_days` ago; the count.
 

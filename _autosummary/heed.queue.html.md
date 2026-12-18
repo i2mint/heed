@@ -38,7 +38,7 @@ HTTP router would not.
 
 Statuses a report can be closed with (`duplicate` needs `duplicate_of`).
 
-### *class* heed.queue.FeedbackQueue(store, , llm=None, confirm=None)
+### *class* heed.queue.FeedbackQueue(store, `*`, llm=None, confirm=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -49,21 +49,21 @@ The queue’s core operations over a report store.
   * **llm** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – for [`triage()`](#heed.queue.FeedbackQueue.triage) (`prompt -> text`); keyword rules without it.
   * **confirm** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Report`](heed.base.html.md#heed.base.Report), [`Report`](heed.base.html.md#heed.base.Report)], [`float`](https://docs.python.org/3/builtins/functions.html#float)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – the dedup judge for [`duplicates()`](#heed.queue.FeedbackQueue.duplicates) (optional).
 
-#### close(report_id, , status='completed', duplicate_of=None)
+#### close(report_id, `*`, status='completed', duplicate_of=None)
 
 Close a report: `completed`, `declined` or `duplicate` (of another).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### create(title, , body='', category='bug')
+#### create(title, `*`, body='', category='bug')
 
 File a report through the widget’s own submission path.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### duplicates(report_id, , k=5)
+#### duplicates(report_id, `*`, k=5)
 
 Likely duplicates of a stored report (nothing is marked).
 
@@ -77,7 +77,7 @@ One report in full (JSON-ready).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### list(, status=None, category=None, limit=50)
+#### list(`*`, status=None, category=None, limit=50)
 
 Reports, newest first, optionally of one `status` and `category`.
 
@@ -91,7 +91,7 @@ The operations as named functions (the MCP tools, one per operation).
 * **Return type:**
   [`list`](#heed.queue.FeedbackQueue.list)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### triage(report_id, , apply=False)
+#### triage(report_id, `*`, apply=False)
 
 A triage proposal; with `apply`, its category and labels are recorded and
 the status becomes `triaged` (a report already closed is left as it is).

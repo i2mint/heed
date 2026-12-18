@@ -95,7 +95,7 @@ for labels). With `list_issues` it can also read its issues back as a board’s
 status from `status_labels` (or the issue’s closed state) and votes from the 👍
 reactions.
 
-#### public_items(, category=None)
+#### public_items(`*`, category=None)
 
 The board’s items: issues labelled `public_label`, as `PublicItem`.
 
@@ -138,7 +138,7 @@ report keeps the original text.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### heed.sinks.github.render_issue_body(report, , screenshot_url=None, light=False)
+### heed.sinks.github.render_issue_body(report, `*`, screenshot_url=None, light=False)
 
 Render a report as a GitHub-flavoured markdown issue body.
 

@@ -99,7 +99,7 @@ End page `page_id` for every visitor: it answers 404 from now on.
 
 A page with no access record is first gated (so it can be revoked), then revoked.
 
-### heed.review_access.set_access(rootdir, page_id, , password=None, expires=None)
+### heed.review_access.set_access(rootdir, page_id, `*`, password=None, expires=None)
 
 Gate page `page_id` (creating its access record, or updating it).
 

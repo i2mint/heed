@@ -43,14 +43,14 @@ Return likely duplicates of `report` (default: none).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`DupCandidate`](heed.sinks.base.html.md#heed.sinks.base.DupCandidate)]
 
-#### public_items(, category=None)
+#### public_items(`*`, category=None)
 
 The items a public board may show (default: none; see [`heed.board`](heed.board.html.md#module-heed.board)).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`PublicItem`](heed.board.html.md#heed.board.PublicItem)]
 
-### *class* heed.sinks.CategorySink(sinks, , default)
+### *class* heed.sinks.CategorySink(sinks, `*`, default)
 
 Bases: [`BaseSink`](heed.sinks.base.html.md#heed.sinks.base.BaseSink)
 
@@ -75,7 +75,7 @@ Return likely duplicates of `report` (default: none).
 Marks a sink that holds other sinks, so code walking a sink tree (the
 held-report release guard) does not mistake any sink with a `sinks` method.
 
-#### public_items(, category=None)
+#### public_items(`*`, category=None)
 
 Every distinct member sink’s public items (a shared link once).
 
@@ -105,7 +105,7 @@ What one category of report becomes as a GitHub issue.
 `detail="light"` is the feature-request intake: the idea and who asked, without
 the browser/console/network dump or a screenshot, which say nothing about a wish.
 
-### *class* heed.sinks.DupCandidate(, external_ref, score=0.0, title=None)
+### *class* heed.sinks.DupCandidate(`*`, external_ref, score=0.0, title=None)
 
 Bases: `BaseModel`
 
@@ -128,7 +128,7 @@ for labels). With `list_issues` it can also read its issues back as a board’s
 status from `status_labels` (or the issue’s closed state) and votes from the 👍
 reactions.
 
-#### public_items(, category=None)
+#### public_items(`*`, category=None)
 
 The board’s items: issues labelled `public_label`, as `PublicItem`.
 
@@ -152,7 +152,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Anything that can receive a report. `submit` is the only required method.
 
-### *class* heed.sinks.SinkResult(, ok, external_ref=None, url=None, detail=None, retry_after=None)
+### *class* heed.sinks.SinkResult(`*`, ok, external_ref=None, url=None, detail=None, retry_after=None)
 
 Bases: `BaseModel`
 
@@ -203,7 +203,7 @@ App installation token or a PAT) — never shipped to the browser.
 * **Return type:**
   [`GitHubIssuesSink`](heed.sinks.github.html.md#heed.sinks.github.GitHubIssuesSink)
 
-### heed.sinks.render_issue_body(report, , screenshot_url=None, light=False)
+### heed.sinks.render_issue_body(report, `*`, screenshot_url=None, light=False)
 
 Render a report as a GitHub-flavoured markdown issue body.
 

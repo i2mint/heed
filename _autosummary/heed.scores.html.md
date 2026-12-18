@@ -60,7 +60,7 @@ HEED_SCORES_SALT=... heed-feedback scores ~/.local/share/heed/feedback/my-connec
 
 kind -> value; kept equal to `heed.connector.KINDS` (checked by a test).
 
-### heed.scores.caller_key(caller, , salt)
+### heed.scores.caller_key(caller, `*`, salt)
 
 A short keyed hash of the caller (`""` for none): countable, not readable.
 
@@ -103,14 +103,14 @@ The key for the hashes: `salt`, else `$HEED_SCORES_SALT`; never empty.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### heed.scores.score_line(report, , salt)
+### heed.scores.score_line(report, `*`, salt)
 
 One score line for `report` (see the module).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### heed.scores.score_lines(reports, , salt=None, assistant_only=True)
+### heed.scores.score_lines(reports, `*`, salt=None, assistant_only=True)
 
 Score lines for `reports`, oldest first.
 

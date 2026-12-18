@@ -38,7 +38,7 @@ imported at module level.
 Kinds of blocking call the router runs off the event loop, each in its own pool
 sized by `HeedConfig.<kind>_threads`.
 
-### heed.ingest.make_app(sink, , config=None, attachment_store=None, prefix='/heed', serve_widget=True, \*\*router_kwargs)
+### heed.ingest.make_app(sink, `*`, config=None, attachment_store=None, prefix='/heed', serve_widget=True, \*\*router_kwargs)
 
 A standalone FastAPI app serving the heed router under `prefix`.
 
@@ -77,7 +77,7 @@ None; an origin resolving to no sink gets 403). `moderator` may hold reports in
 * **Return type:**
   `APIRouter`
 
-### *async* heed.ingest.read_capped_body(request, , max_bytes)
+### *async* heed.ingest.read_capped_body(request, `*`, max_bytes)
 
 Read the request body, or return None as soon as it exceeds `max_bytes`.
 

@@ -51,7 +51,7 @@ that never ran `npm run build`), so the backend still starts.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### heed.widget.make_widget_router(, asset_dir=None)
+### heed.widget.make_widget_router(`*`, asset_dir=None)
 
 A router serving the built widget at `GET /widget/{name}`.
 

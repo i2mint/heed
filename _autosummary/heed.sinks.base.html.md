@@ -35,14 +35,14 @@ Return likely duplicates of `report` (default: none).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`DupCandidate`](#heed.sinks.base.DupCandidate)]
 
-#### public_items(, category=None)
+#### public_items(`*`, category=None)
 
 The items a public board may show (default: none; see [`heed.board`](heed.board.html.md#module-heed.board)).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`PublicItem`](heed.board.html.md#heed.board.PublicItem)]
 
-### *class* heed.sinks.base.DupCandidate(, external_ref, score=0.0, title=None)
+### *class* heed.sinks.base.DupCandidate(`*`, external_ref, score=0.0, title=None)
 
 Bases: `BaseModel`
 
@@ -58,7 +58,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Anything that can receive a report. `submit` is the only required method.
 
-### *class* heed.sinks.base.SinkResult(, ok, external_ref=None, url=None, detail=None, retry_after=None)
+### *class* heed.sinks.base.SinkResult(`*`, ok, external_ref=None, url=None, detail=None, retry_after=None)
 
 Bases: `BaseModel`
 

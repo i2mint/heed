@@ -30,7 +30,7 @@ instructions).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### heed.mcp.mk_feedback_mcp(store=None, , rootdir=None, llm=None, confirm=None, name='heed feedback queue')
+### heed.mcp.mk_feedback_mcp(store=None, `*`, rootdir=None, llm=None, confirm=None, name='heed feedback queue')
 
 A FastMCP server whose tools are the feedback queue’s operations.
 

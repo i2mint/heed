@@ -108,7 +108,7 @@ Fails closed: a missing token, a network error, or a malformed answer all verify
 as False. `expected_hostnames`, when given, also rejects tokens solved on
 another site. `http_post` is injectable (tests never touch the network).
 
-### heed.security.attachment_headers(media_type, , filename=None, cross_origin=False)
+### heed.security.attachment_headers(media_type, `*`, filename=None, cross_origin=False)
 
 Headers for serving a stored screenshot (issue #15). Use them on every response
 that returns attachment bytes, ideally from an origin separate from the app’s.
@@ -129,7 +129,7 @@ screenshot embedded elsewhere (e.g. in a GitHub issue) needs.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### heed.security.client_ip(peer, forwarded_for, , trusted_proxies=())
+### heed.security.client_ip(peer, forwarded_for, `*`, trusted_proxies=())
 
 The client address to rate-limit on (`enlace.ratelimit.client_address()`).
 
@@ -148,7 +148,7 @@ stops the walk (the peer is used).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### heed.security.cors_headers(origin, allowed, , allow_credentials=False)
+### heed.security.cors_headers(origin, allowed, `*`, allow_credentials=False)
 
 CORS response headers for `origin`, or `{}` when it is not allowed.
 
@@ -168,7 +168,7 @@ Return a verifier, or `None` (gate off) when no secret is configured.
 * **Return type:**
   [`BotVerifier`](#heed.security.BotVerifier) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### heed.security.make_rate_limiter(backend='memory', , max_per_window, window_seconds=60.0, namespace='ip', redis_url=None, max_keys=100000, redis_socket_timeout=0.5)
+### heed.security.make_rate_limiter(backend='memory', `*`, max_per_window, window_seconds=60.0, namespace='ip', redis_url=None, max_keys=100000, redis_socket_timeout=0.5)
 
 Build a limiter from the `rate_limiter_backends` registry by name.
 
@@ -201,14 +201,14 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### heed.security.preflight_headers(origin, allowed, , allow_credentials=False, max_age_seconds=600, methods='POST, OPTIONS', request_headers=None)
+### heed.security.preflight_headers(origin, allowed, `*`, allow_credentials=False, max_age_seconds=600, methods='POST, OPTIONS', request_headers=None)
 
 Headers answering a CORS preflight, or `{}` when the origin is not allowed.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### heed.security.rate_limit_key(ip, , ipv6_prefix=64)
+### heed.security.rate_limit_key(ip, `*`, ipv6_prefix=64)
 
 The bucket key for `ip`: IPv4 as-is, IPv6 grouped by its /`ipv6_prefix`.
 

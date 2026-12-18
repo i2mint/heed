@@ -21,7 +21,7 @@ True
 | [`CategorySink`](#heed.sinks.category.CategorySink)(sinks, \*, default)   | Route by `report.category`; unlisted categories go to `default`.   |
 |-------------------------------------------------------------------------------------|--------------------------------------------------------------------|
 
-### *class* heed.sinks.category.CategorySink(sinks, , default)
+### *class* heed.sinks.category.CategorySink(sinks, `*`, default)
 
 Bases: [`BaseSink`](heed.sinks.base.html.md#heed.sinks.base.BaseSink)
 
@@ -46,7 +46,7 @@ Return likely duplicates of `report` (default: none).
 Marks a sink that holds other sinks, so code walking a sink tree (the
 held-report release guard) does not mistake any sink with a `sinks` method.
 
-#### public_items(, category=None)
+#### public_items(`*`, category=None)
 
 Every distinct member sink’s public items (a shared link once).
 

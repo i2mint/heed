@@ -69,7 +69,7 @@ True
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
 | [`CommentSubmission`](#heed.threads.CommentSubmission)(\*, author, body[, at_ms, ...]) | What a visitor may send: a name, a comment, and optionally a media position. |
 
-### *class* heed.threads.Comment(, author, body, at_ms=None, media=None, id, thread, created_at, moderator=False)
+### *class* heed.threads.Comment(`*`, author, body, at_ms=None, media=None, id, thread, created_at, moderator=False)
 
 Bases: [`CommentSubmission`](#heed.threads.CommentSubmission)
 
@@ -87,7 +87,7 @@ for the owner’s.
 * **Type:**
   Posted by a moderator (the owner)
 
-### *class* heed.threads.CommentSubmission(, author, body, at_ms=None, media=None)
+### *class* heed.threads.CommentSubmission(`*`, author, body, at_ms=None, media=None)
 
 Bases: `BaseModel`
 
@@ -136,7 +136,7 @@ never cached, never indexed.
 * **Type:**
   Headers on every thread response
 
-### heed.threads.add_comment(store, thread, submission, , moderator=False)
+### heed.threads.add_comment(store, thread, submission, `*`, moderator=False)
 
 Store `submission` in `thread`’s `store`; return the stored comment.
 
@@ -240,14 +240,14 @@ The default moderator check: nobody may delete over HTTP (use the CLI).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### *async* heed.threads.read_capped(request, cap, , what='Comment')
+### *async* heed.threads.read_capped(request, cap, `*`, what='Comment')
 
 The request body, refusing (413) anything over `cap` bytes while streaming.
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
-### heed.threads.token_moderator(token, , also=None)
+### heed.threads.token_moderator(token, `*`, also=None)
 
 A moderator check that needs a secret the owner types in, not a login.
 

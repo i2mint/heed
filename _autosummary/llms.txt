@@ -2,7 +2,6 @@
 
 > Embeddable, no-install, framework-agnostic end-user feedback / bug-report / feature-request capability with a pluggable backend (standalone; optional enlace add-on)
 
-
 ## Pages in this subsection
 
 - [heed](heed.html.md): heed — embeddable, no-install, framework-agnostic end-user feedback.
@@ -13,8 +12,8 @@
 - [heed.dedup](heed.dedup.html.md): Duplicate detection in two stages: cheap retrieval, then confirmation (#8).
 - [heed.images](heed.images.html.md): Neutralise uploaded screenshots before they are stored (issue #15).
 - [heed.ingest](heed.ingest.html.md): The ingest layer — build a Report from a submission and route it to a sink.
-- [heed.mcp](heed.mcp.html.md): The feedback queue as an MCP server (&#96;pip install 'heed&#91;mcp&#93;'&#96;) (#8).
-- [heed.pipeline](heed.pipeline.html.md): The submission pipeline: a &#96;ReportSubmission&#96; becomes a Report.
+- [heed.mcp](heed.mcp.html.md): The feedback queue as an MCP server (pip install 'heed&#91;mcp&#93;') (#8).
+- [heed.pipeline](heed.pipeline.html.md): The submission pipeline: a ReportSubmission becomes a Report.
 - [heed.queue](heed.queue.html.md): The feedback queue as plain functions: list, get, triage, dedup, create, close (#8).
 - [heed.redact](heed.redact.html.md): Redaction of personal data and secrets in captured console and network entries.
 - [heed.review](heed.review.html.md): Review pages: media (a video, audio, images) with a comment thread under it.

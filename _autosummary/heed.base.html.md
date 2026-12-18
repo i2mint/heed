@@ -29,7 +29,7 @@ origin, status) before handing it to a sink.
 | [`ReportSubmission`](#heed.base.ReportSubmission)(\*[, category, body, ...])       | The (untrusted) payload a widget POSTs; server fields are assigned later.    |
 | [`Status`](#heed.base.Status)(\*values)                                  | Lifecycle of a report (flattened; see misc/docs/design.md for the full map). |
 
-### *class* heed.base.Attachment(, kind='screenshot', media_type='image/png', ref, size=None)
+### *class* heed.base.Attachment(`*`, kind='screenshot', media_type='image/png', ref, size=None)
 
 Bases: `BaseModel`
 
@@ -55,7 +55,7 @@ Client environment captured by default (no PII beyond the user agent).
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* heed.base.Identity(, anon_id, user=None)
+### *class* heed.base.Identity(`*`, anon_id, user=None)
 
 Bases: `BaseModel`
 
@@ -69,7 +69,7 @@ stored here — it is used transiently for rate limiting only.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* heed.base.LogEntry(, level, message, at=None, source=None)
+### *class* heed.base.LogEntry(`*`, level, message, at=None, source=None)
 
 Bases: `BaseModel`
 
@@ -79,7 +79,7 @@ One captured console entry (opt-in capture only).
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* heed.base.NetEntry(, method, url, status=None, duration_ms=None, ok=None)
+### *class* heed.base.NetEntry(`*`, method, url, status=None, duration_ms=None, ok=None)
 
 Bases: `BaseModel`
 
