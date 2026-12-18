@@ -41,7 +41,12 @@ transport has one: claude.ai sends no conversation id, and its old transport ses
 was shared across a person's chats, so treat it as a hint), the caller from the
 verified OAuth token (the one reliable identity), and, when the server
 feeds a :class:`RecentCalls` buffer from its usage logger, the last few tool calls of
-that session or caller (tool name, outcome, latency, never arguments or results). The
+that session or caller (tool name, outcome, latency, never arguments or results).
+When the connector's answers carry an id (a ``request_id``), the assistant passes the
+one the feedback is about as ``about_call``, and a server's ``facts`` function turns it
+into what the server itself knows about that answer (the data snapshot, the version of
+the part that answered), so a note can be tied to the call it criticises without
+trusting the assistant for anything but the id. The preview lists those facts too. The
 person's own words are included only as the assistant quotes them in ``user_words``,
 and are shown in the preview like everything else. Text is masked with
 :func:`heed.redact.redact_text` (e-mail addresses, tokens) *before* the preview. The
@@ -84,6 +89,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 from heed.base import (
+    MAX_EXTRA_ITEMS,
+    MAX_EXTRA_KEY_CHARS,
     MAX_SHORT_CHARS,
     Category,
     Environment,
@@ -149,7 +156,9 @@ def feedback_instructions(consent: str = "elicit") -> str:
         "`correction`, `problem`, `praise`, `idea` or `question`. Write what happened "
         "and what was expected in plain words; put the person's own words in "
         "`user_words` only if they agree to share them; never include client names, "
-        "personal details or document content they did not ask to share."
+        "personal details or document content they did not ask to share. When it is "
+        "about one answer that carried an id (`request_id`), pass that id as "
+        "`about_call`."
     )
     if consent == "none":
         return common + (
@@ -346,6 +355,8 @@ class _FeedbackDesk:
         include_caller: Optional[bool] = None,
         retention_days: Optional[float] = DEFAULT_RETENTION_DAYS,
         destination: Optional[str] = None,
+        facts: Optional[Callable[[str], Mapping[str, Any]]] = None,
+        about_call_pattern: Optional[str] = None,
     ):
         if consent not in CONSENT_MODES:
             raise ValueError(f"consent must be one of {CONSENT_MODES}, got {consent!r}")
@@ -356,6 +367,10 @@ class _FeedbackDesk:
         self.recent_calls, self.caller, self.redactor = recent_calls, caller, redactor
         self.operator = operator
         self.destination = destination or _destination_of(sink)
+        self.facts = facts
+        self.about_call_pattern = (
+            re.compile(about_call_pattern) if about_call_pattern else None
+        )
         self._key = secrets.token_bytes(16)  # tags callers in memory, never stored raw
         self.ttl_s, self.clock = ttl_s, clock
         self.max_pending, self.max_pending_per_caller = (
@@ -397,6 +412,16 @@ class _FeedbackDesk:
         text["about_tool"] = self.redactor(
             _clip(_clean(fields.get("about_tool")), MAX_SHORT_CHARS)
         )
+        about_call = self.redactor(
+            _clip(_clean(fields.get("about_call")), MAX_SHORT_CHARS)
+        )
+        dropped = ""
+        if (
+            about_call
+            and self.about_call_pattern is not None
+            and not self.about_call_pattern.fullmatch(about_call)
+        ):  # not an id: kept out, so the field cannot carry other text
+            about_call, dropped = "", "not an id of this connector"
         capture = str(fields.get("capture") or "explicit").strip().lower()
         if capture not in CAPTURES:
             raise ValueError(f"capture must be one of {CAPTURES}, got {capture!r}")
@@ -433,7 +458,11 @@ class _FeedbackDesk:
             "rating": str(rating) if rating else "",
             "capture": capture,
             "via": "assistant",
+            "about_call": about_call,
+            "about_call_dropped": dropped,
         }
+        context = {k: v for k, v in context.items() if v}
+        facts = _host_facts(self.facts, about_call, reserved=context)
         stored_caller = caller if self.include_caller else None
         item = {
             "kind": kind,
@@ -441,8 +470,15 @@ class _FeedbackDesk:
             "body": body,
             "caller": stored_caller,
             "requested_by": self._tag(caller),  # a keyed hash: caps and rate limits
-            "sent_as": _sent_as(stored_caller, session, self.server, self.destination),
-            "context": {k: v for k, v in context.items() if v},
+            "sent_as": _sent_as(
+                stored_caller,
+                session,
+                self.server,
+                self.destination,
+                about_call=about_call,
+                facts=facts,
+            ),
+            "context": {**context, **facts},
         }
         self._submission(item, consent="preview")  # refused now, not after the yes
         return item
@@ -733,14 +769,62 @@ async def _elicit(
 
 
 def _sent_as(
-    caller: Optional[str], session: Optional[str], server: str, destination: str
+    caller: Optional[str],
+    session: Optional[str],
+    server: str,
+    destination: str,
+    *,
+    about_call: str = "",
+    facts: Optional[Mapping[str, str]] = None,
 ) -> str:
     who = f"your sign-in name ({caller})" if caller else "no name"
     tail = ", a technical session id" if session else ""
+    if about_call:
+        tail += f", the id of the answer it is about ({about_call})"
+    if facts:
+        tail += (
+            ", and what the connector records about it ("
+            + "; ".join(f"{k}: {v}" for k, v in facts.items())
+            + ")"
+        )
     return (
         f"Sent with {who}, the connector's name ({server}) and version{tail}; "
         f"it will be {destination}."
     )
+
+
+#: Keys a host's facts may not take: heed's own context, and how consent was given.
+_RESERVED_FACT_KEYS = frozenset({"consent", "facts_error"})
+
+
+def _host_facts(
+    facts: Optional[Callable[[str], Mapping[str, Any]]],
+    about_call: str,
+    *,
+    reserved: Mapping[str, Any],
+) -> dict[str, str]:
+    """What the server knows about the answer ``about_call`` names, as short text.
+
+    Never fails the feedback: a host function that raises yields ``facts_error``, and a
+    key heed already uses, or one past the report's room for extras, is left out.
+    """
+    if facts is None:
+        return {}
+    try:
+        raw = dict(facts(about_call) or {})
+    except Exception as exc:  # noqa: BLE001 - the note matters more than its metadata
+        return {"facts_error": type(exc).__name__}
+    room = MAX_EXTRA_ITEMS - len(reserved) - len(_RESERVED_FACT_KEYS)
+    out: dict[str, str] = {}
+    for key, value in raw.items():
+        key = _clip(_clean(key), MAX_EXTRA_KEY_CHARS)
+        value = _clip(_clean(value), MAX_SHORT_CHARS)
+        if not key or not value or key in reserved or key in _RESERVED_FACT_KEYS:
+            continue
+        if len(out) >= room:
+            break
+        out[key] = value
+    return out
 
 
 def _destination_of(sink: Optional[Sink]) -> str:
@@ -833,6 +917,7 @@ def _make_tool(
         expected: str = "",
         user_words: str = "",
         about_tool: str = "",
+        about_call: str = "",
         rating: int = 0,
         capture: str = "explicit",
         confirm: str = "",
@@ -852,6 +937,8 @@ def _make_tool(
             user_words: the person's own words, quoted, only if they agree to share
                 them.
             about_tool: the tool of this connector the feedback is about, if any.
+            about_call: the id the connector's answer carried (its ``request_id``),
+                when the feedback is about one answer.
             rating: 1 (bad) to 5 (good), or 0 for none.
             capture: "explicit" if the person asked to give feedback, "implicit" if
                 it was offered after they corrected or praised an answer.
@@ -866,6 +953,7 @@ def _make_tool(
             expected=expected,
             user_words=user_words,
             about_tool=about_tool,
+            about_call=about_call,
             rating=rating,
             capture=capture,
         )
@@ -899,6 +987,8 @@ def mk_feedback_tool(
     include_caller: Optional[bool] = None,
     retention_days: Optional[float] = DEFAULT_RETENTION_DAYS,
     destination: Optional[str] = None,
+    facts: Optional[Callable[[str], Mapping[str, Any]]] = None,
+    about_call_pattern: Optional[str] = None,
 ):
     """A ``give_feedback`` tool for an MCP server, as an async function.
 
@@ -943,6 +1033,14 @@ def mk_feedback_tool(
             the sink: "kept in a private store", or, for ``GitHubIssuesSink``,
             "posted as a GitHub issue, readable by anyone if the repository is
             public".
+        facts: what the server knows about the answer the feedback is about: called
+            with the ``about_call`` id the assistant passed (``""`` when none) and
+            returning short ``{name: value}`` facts (the data snapshot, the version of
+            the part that answered), stored with the report and listed in the preview.
+            The server's own record, so only the id comes from the assistant.
+        about_call_pattern: a regular expression the whole ``about_call`` must match
+            (the shape of your ids); anything else is dropped before the preview, so
+            the field cannot carry other text. Default: any short text is kept.
 
     Use :func:`feedback_instructions` with the same ``consent`` for the server's
     instructions.
@@ -966,6 +1064,8 @@ def mk_feedback_tool(
         include_caller=include_caller,
         retention_days=retention_days,
         destination=destination,
+        facts=facts,
+        about_call_pattern=about_call_pattern,
     )
     tool = _make_tool(lambda: desk, name=name, consent=consent)
     tool.desk = desk  # for tests and for a host that wants the pending count
@@ -977,22 +1077,67 @@ RECENT_CALLS = RecentCalls()
 _DEFAULT_DESK: Optional[_FeedbackDesk] = None
 
 
+def _desk_from_env(
+    defaults: Optional[Mapping[str, str]] = None,
+    *,
+    sink: Optional[Sink] = None,
+    **options: Any,
+) -> _FeedbackDesk:
+    """A desk configured from ``HEED_FEEDBACK_*``; ``defaults`` fill unset variables."""
+    defaults = dict(defaults or {})
+
+    def env(name: str, fallback: str) -> str:
+        return os.environ.get(f"HEED_FEEDBACK_{name.upper()}") or defaults.get(
+            name, fallback
+        )
+
+    settings: dict[str, Any] = {
+        "server": env("server", "mcp"),
+        "version": env("version", ""),
+        "consent": _ENV_CONSENT,
+        "operator": env("operator", "the team that maintains this connector"),
+        "include_caller": _env_flag("HEED_FEEDBACK_INCLUDE_CALLER", None),
+        "retention_days": _env_days("HEED_FEEDBACK_RETENTION_DAYS"),
+        "recent_calls": RECENT_CALLS,
+    }
+    return _FeedbackDesk(sink, **{**settings, **options})  # code's options win
+
+
 def _default_desk() -> _FeedbackDesk:
     global _DEFAULT_DESK
     if _DEFAULT_DESK is None:
-        _DEFAULT_DESK = _FeedbackDesk(
-            None,
-            server=os.environ.get("HEED_FEEDBACK_SERVER", "mcp"),
-            version=os.environ.get("HEED_FEEDBACK_VERSION", ""),
-            consent=_ENV_CONSENT,
-            recent_calls=RECENT_CALLS,
-            operator=os.environ.get(
-                "HEED_FEEDBACK_OPERATOR", "the team that maintains this connector"
-            ),
-            include_caller=_env_flag("HEED_FEEDBACK_INCLUDE_CALLER", None),
-            retention_days=_env_days("HEED_FEEDBACK_RETENTION_DAYS"),
-        )
+        _DEFAULT_DESK = _desk_from_env()
     return _DEFAULT_DESK
+
+
+def feedback_tool_from_env(
+    *,
+    defaults: Optional[Mapping[str, str]] = None,
+    name: str = "give_feedback",
+    **options: Any,
+):
+    """The environment-configured tool, with what only code can give it.
+
+    Like the ``"heed.connector:give_feedback"`` ref (read from ``HEED_FEEDBACK_*``), for
+    a server that also passes ``facts``, a ``pending`` store, a ``sink`` or its own
+    ``recent_calls`` (default :data:`RECENT_CALLS`). ``defaults`` (``server``,
+    ``version``, ``operator``) apply where the variable is unset. The desk is built on
+    the first call, so a server that never gets feedback creates nothing.
+
+    >>> tool = feedback_tool_from_env(defaults={"server": "demo"})
+    >>> tool.__name__
+    'give_feedback'
+    """
+    desk: list[_FeedbackDesk] = []
+
+    def get_desk() -> _FeedbackDesk:
+        if not desk:
+            desk.append(_desk_from_env(defaults, **options))
+        return desk[0]
+
+    tool = _make_tool(get_desk, name=name, consent=options.get("consent", _ENV_CONSENT))
+    tool.get_desk = get_desk
+    return tool
 
 
 def _env_flag(name: str, default: Optional[bool]) -> Optional[bool]:
