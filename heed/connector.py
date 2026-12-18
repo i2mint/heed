@@ -356,6 +356,7 @@ class _FeedbackDesk:
         retention_days: Optional[float] = DEFAULT_RETENTION_DAYS,
         destination: Optional[str] = None,
         facts: Optional[Callable[[str], Mapping[str, Any]]] = None,
+        about_call_pattern: Optional[str] = None,
     ):
         if consent not in CONSENT_MODES:
             raise ValueError(f"consent must be one of {CONSENT_MODES}, got {consent!r}")
@@ -367,6 +368,9 @@ class _FeedbackDesk:
         self.operator = operator
         self.destination = destination or _destination_of(sink)
         self.facts = facts
+        self.about_call_pattern = (
+            re.compile(about_call_pattern) if about_call_pattern else None
+        )
         self._key = secrets.token_bytes(16)  # tags callers in memory, never stored raw
         self.ttl_s, self.clock = ttl_s, clock
         self.max_pending, self.max_pending_per_caller = (
@@ -411,6 +415,13 @@ class _FeedbackDesk:
         about_call = self.redactor(
             _clip(_clean(fields.get("about_call")), MAX_SHORT_CHARS)
         )
+        dropped = ""
+        if (
+            about_call
+            and self.about_call_pattern is not None
+            and not self.about_call_pattern.fullmatch(about_call)
+        ):  # not an id: kept out, so the field cannot carry other text
+            about_call, dropped = "", "not an id of this connector"
         capture = str(fields.get("capture") or "explicit").strip().lower()
         if capture not in CAPTURES:
             raise ValueError(f"capture must be one of {CAPTURES}, got {capture!r}")
@@ -448,6 +459,7 @@ class _FeedbackDesk:
             "capture": capture,
             "via": "assistant",
             "about_call": about_call,
+            "about_call_dropped": dropped,
         }
         context = {k: v for k, v in context.items() if v}
         facts = _host_facts(self.facts, about_call, reserved=context)
@@ -976,6 +988,7 @@ def mk_feedback_tool(
     retention_days: Optional[float] = DEFAULT_RETENTION_DAYS,
     destination: Optional[str] = None,
     facts: Optional[Callable[[str], Mapping[str, Any]]] = None,
+    about_call_pattern: Optional[str] = None,
 ):
     """A ``give_feedback`` tool for an MCP server, as an async function.
 
@@ -1025,6 +1038,9 @@ def mk_feedback_tool(
             returning short ``{name: value}`` facts (the data snapshot, the version of
             the part that answered), stored with the report and listed in the preview.
             The server's own record, so only the id comes from the assistant.
+        about_call_pattern: a regular expression the whole ``about_call`` must match
+            (the shape of your ids); anything else is dropped before the preview, so
+            the field cannot carry other text. Default: any short text is kept.
 
     Use :func:`feedback_instructions` with the same ``consent`` for the server's
     instructions.
@@ -1049,6 +1065,7 @@ def mk_feedback_tool(
         retention_days=retention_days,
         destination=destination,
         facts=facts,
+        about_call_pattern=about_call_pattern,
     )
     tool = _make_tool(lambda: desk, name=name, consent=consent)
     tool.desk = desk  # for tests and for a host that wants the pending count

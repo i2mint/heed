@@ -639,13 +639,13 @@ def test_feedback_tool_from_env_takes_defaults_and_lets_the_environment_win(
     monkeypatch.setenv("HEED_FEEDBACK_DIR", str(tmp_path))
     store = {}
     tool = feedback_tool_from_env(
-        defaults={"server": "oinq-demo", "version": "from-code"},
+        defaults={"server": "demo-connector", "version": "from-code"},
         sink=StoreSink(store),
         caller=lambda: None,
         facts=lambda call: {"snapshot": "s1"},
     )
     desk = tool.get_desk()
-    assert desk.server == "oinq-demo" and desk.version == "from-env"
+    assert desk.server == "demo-connector" and desk.version == "from-env"
     assert desk.include_caller is True  # a private store of our own
     preview = run(tool(kind="praise", summary="Right", about_call="r-9"))
     if preview["status"] == "preview":
@@ -654,3 +654,27 @@ def test_feedback_tool_from_env_takes_defaults_and_lets_the_environment_win(
     assert report.env.extra["snapshot"] == "s1"
     assert report.env.extra["about_call"] == "r-9"
     assert list(tmp_path.iterdir()) == []  # the given sink, not the folder
+
+
+def test_an_about_call_that_is_not_an_id_is_dropped_before_the_preview():
+    store = {}
+    tool = mk_feedback_tool(
+        StoreSink(store),
+        server="demo",
+        caller=lambda: None,
+        consent="preview",
+        facts=lambda call: {"seen": call or "none"},
+        about_call_pattern=r"r-[0-9a-f]{4}",
+    )
+    preview = run(
+        tool(kind="correction", summary="Wrong", about_call="some quoted text")
+    )
+    assert "some quoted text" not in json.dumps(preview)
+    run(tool(confirm=preview["confirm"]))
+    extra = stored(store)[0].env.extra
+    assert "about_call" not in extra and extra["seen"] == "none"
+    assert extra["about_call_dropped"].startswith("not an id")
+    store.clear()
+    preview = run(tool(kind="correction", summary="Wrong", about_call="r-0a1b"))
+    run(tool(confirm=preview["confirm"]))
+    assert stored(store)[0].env.extra["about_call"] == "r-0a1b"
