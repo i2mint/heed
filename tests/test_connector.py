@@ -539,3 +539,118 @@ def test_no_raw_caller_is_kept_in_pending_or_rate_memory():
     assert "ana@x.org" not in json.dumps(pending)
     assert run(tool(confirm=preview["confirm"]))["status"] == "sent"
     assert "ana@x.org" not in repr(tool.desk._sent_at)
+
+
+# -- about_call and the server's facts ------------------------------------------------
+
+
+def _answers():
+    """An invented server record: answer id -> what the server knows about it."""
+    return {"r-1": {"snapshot": "lib-2026-01-02", "part_version": "abc123"}}
+
+
+def test_about_call_and_facts_go_with_the_note_and_are_shown_first():
+    store, known = {}, _answers()
+    tool = mk_feedback_tool(
+        StoreSink(store),
+        server="demo",
+        caller=lambda: None,
+        consent="preview",
+        facts=lambda call: known.get(call, {"answer_known": "no"}),
+    )
+    preview = run(tool(kind="correction", summary="Wrong", about_call="r-1"))
+    sent_as = preview["will_send"]["sent_as"]
+    assert "r-1" in sent_as and "lib-2026-01-02" in sent_as and "abc123" in sent_as
+    known["r-1"] = {"snapshot": "changed after the preview"}
+    run(tool(confirm=preview["confirm"]))
+    (report,) = stored(store)
+    extra = report.env.extra
+    assert extra["about_call"] == "r-1"
+    assert extra["snapshot"] == "lib-2026-01-02"  # what was shown, not re-read
+    assert extra["part_version"] == "abc123"
+
+
+def test_an_unknown_call_is_recorded_as_the_server_says():
+    store = {}
+    tool = mk_feedback_tool(
+        StoreSink(store),
+        server="demo",
+        caller=lambda: None,
+        consent="none",
+        facts=lambda call: _answers().get(call, {"answer_known": "no"}),
+    )
+    run(tool(kind="correction", summary="Wrong", about_call="r-made-up"))
+    (report,) = stored(store)
+    assert report.env.extra["answer_known"] == "no"
+    assert "snapshot" not in report.env.extra
+
+
+def test_facts_never_fail_the_feedback_nor_overwrite_heeds_own_keys():
+    def broken(call):
+        raise RuntimeError("the record is gone")
+
+    store = {}
+    tool = mk_feedback_tool(
+        StoreSink(store),
+        server="demo",
+        caller=lambda: None,
+        consent="none",
+        facts=broken,
+    )
+    assert run(tool(kind="praise", summary="Right"))["sent"] is True
+    assert stored(store)[0].env.extra["facts_error"] == "RuntimeError"
+
+    store = {}
+    tool = mk_feedback_tool(
+        StoreSink(store),
+        server="demo",
+        caller=lambda: None,
+        consent="none",
+        facts=lambda call: {
+            "server": "spoofed",
+            "consent": "elicit",
+            "fine": "yes",
+            **{f"k{i}": "v" for i in range(60)},
+        },
+    )
+    run(tool(kind="praise", summary="Right"))
+    extra = stored(store)[0].env.extra
+    assert extra["server"] == "demo" and extra["consent"] == "none"
+    assert extra["fine"] == "yes" and len(extra) <= 32
+
+
+def test_without_facts_the_preview_is_as_before():
+    tool = mk_feedback_tool(None, server="demo", caller=lambda: None, consent="preview")
+    preview = run(tool(kind="praise", summary="Right"))
+    assert "what the connector records" not in preview["will_send"]["sent_as"]
+
+
+def test_the_instructions_name_about_call():
+    assert "`about_call`" in feedback_instructions()
+
+
+def test_feedback_tool_from_env_takes_defaults_and_lets_the_environment_win(
+    monkeypatch, tmp_path
+):
+    from heed.connector import feedback_tool_from_env
+
+    monkeypatch.delenv("HEED_FEEDBACK_SERVER", raising=False)
+    monkeypatch.setenv("HEED_FEEDBACK_VERSION", "from-env")
+    monkeypatch.setenv("HEED_FEEDBACK_DIR", str(tmp_path))
+    store = {}
+    tool = feedback_tool_from_env(
+        defaults={"server": "oinq-demo", "version": "from-code"},
+        sink=StoreSink(store),
+        caller=lambda: None,
+        facts=lambda call: {"snapshot": "s1"},
+    )
+    desk = tool.get_desk()
+    assert desk.server == "oinq-demo" and desk.version == "from-env"
+    assert desk.include_caller is True  # a private store of our own
+    preview = run(tool(kind="praise", summary="Right", about_call="r-9"))
+    if preview["status"] == "preview":
+        run(tool(confirm=preview["confirm"]))
+    (report,) = stored(store)
+    assert report.env.extra["snapshot"] == "s1"
+    assert report.env.extra["about_call"] == "r-9"
+    assert list(tmp_path.iterdir()) == []  # the given sink, not the folder
