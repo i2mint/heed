@@ -1091,16 +1091,16 @@ def _desk_from_env(
             name, fallback
         )
 
-    return _FeedbackDesk(
-        sink,
-        server=env("server", "mcp"),
-        version=env("version", ""),
-        consent=_ENV_CONSENT,
-        operator=env("operator", "the team that maintains this connector"),
-        include_caller=_env_flag("HEED_FEEDBACK_INCLUDE_CALLER", None),
-        retention_days=_env_days("HEED_FEEDBACK_RETENTION_DAYS"),
-        **{"recent_calls": RECENT_CALLS, **options},
-    )
+    settings: dict[str, Any] = {
+        "server": env("server", "mcp"),
+        "version": env("version", ""),
+        "consent": _ENV_CONSENT,
+        "operator": env("operator", "the team that maintains this connector"),
+        "include_caller": _env_flag("HEED_FEEDBACK_INCLUDE_CALLER", None),
+        "retention_days": _env_days("HEED_FEEDBACK_RETENTION_DAYS"),
+        "recent_calls": RECENT_CALLS,
+    }
+    return _FeedbackDesk(sink, **{**settings, **options})  # code's options win
 
 
 def _default_desk() -> _FeedbackDesk:
@@ -1135,7 +1135,7 @@ def feedback_tool_from_env(
             desk.append(_desk_from_env(defaults, **options))
         return desk[0]
 
-    tool = _make_tool(get_desk, name=name, consent=_ENV_CONSENT)
+    tool = _make_tool(get_desk, name=name, consent=options.get("consent", _ENV_CONSENT))
     tool.get_desk = get_desk
     return tool
 

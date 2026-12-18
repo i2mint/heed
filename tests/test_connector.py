@@ -678,3 +678,15 @@ def test_an_about_call_that_is_not_an_id_is_dropped_before_the_preview():
     preview = run(tool(kind="correction", summary="Wrong", about_call="r-0a1b"))
     run(tool(confirm=preview["confirm"]))
     assert stored(store)[0].env.extra["about_call"] == "r-0a1b"
+
+
+def test_feedback_tool_from_env_options_win_over_the_environment(monkeypatch):
+    from heed.connector import feedback_tool_from_env
+
+    store = {}
+    tool = feedback_tool_from_env(
+        sink=StoreSink(store), caller=lambda: None, consent="none"
+    )
+    assert tool.get_desk().consent == "none"
+    assert "sent at once" in tool.__doc__
+    assert run(tool(kind="praise", summary="Right"))["sent"] is True
