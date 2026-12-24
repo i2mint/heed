@@ -34,7 +34,7 @@ Public API (Phase 1):
               delete_comment, email_moderator, token_moderator,
               make_thread_router (a public, persistent comment thread per key)
     Review    ReviewPage, publish_review, review_url, make_review_app (media + a
-              thread under it, behind a capability link; CLI ``heed review``)
+              thread under it, behind a capability link; CLI ``heed-feedback review``)
     Triage    triage, Triage, Severity (a proposal per report: injected LLM,
               fenced and whitelisted, or keyword rules without one);
               find_duplicates, mark_duplicate (retrieval + optional confirmation;

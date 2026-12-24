@@ -43,6 +43,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, FastAPI, Request, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from heed._install import pip_install
 from heed.config import ENV_PREFIX, HeedConfig
 from heed.images import pillow_available
 from heed.security import IMAGE_EXTENSIONS, attachment_headers, sniff_image_type
@@ -293,7 +294,8 @@ def make_attachment_router(
         logger.warning(
             "heed: Pillow is not installed, so screenshots ingested here with the "
             "default sanitizer were stripped, not re-encoded: compressed pixel data is "
-            "stored as sent. Install heed[images] where attachments are served."
+            "stored as sent. Where attachments are served, install it: "
+            f"{pip_install('images')}"
         )
     router = APIRouter(redirect_slashes=False)  # no redirect to whatever Host says
 

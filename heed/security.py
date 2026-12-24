@@ -43,6 +43,8 @@ from enlace.ratelimit import (
 )
 from starlette.requests import HTTPConnection
 
+from heed._install import pip_install
+
 logger = logging.getLogger("heed.security")
 
 # --------------------------------------------------------------------------- origins
@@ -259,7 +261,7 @@ class RedisRateLimiter(_WindowKnobs, RedisLimiter):
     yours). Counters are named ``{namespace}:{window}:{key}:{window number}``.
     """
 
-    install_hint = "pip install 'heed[redis]'"
+    install_hint = pip_install("redis")
 
     def __init__(
         self,
