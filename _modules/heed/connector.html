@@ -1086,10 +1086,12 @@ window.runMermaid = runMermaid;</script>
         <span class="n">destination</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">facts</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">about_call_pattern</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"give_feedback"</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="k">if</span> <span class="n">consent</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">CONSENT_MODES</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"consent must be one of </span><span class="si">{</span><span class="n">CONSENT_MODES</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">consent</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sink</span> <span class="o">=</span> <span class="n">sink</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>  <span class="c1"># the tool's name, as the assistant sees it</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">server</span> <span class="o">=</span> <span class="n">_clip</span><span class="p">(</span><span class="n">server</span><span class="p">,</span> <span class="n">MAX_SHORT_CHARS</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">version</span> <span class="o">=</span> <span class="n">_clip</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">MAX_SHORT_CHARS</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">consent</span> <span class="o">=</span> <span class="n">consent</span>
@@ -1168,7 +1170,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">session</span><span class="p">,</span> <span class="n">caller</span> <span class="o">=</span> <span class="n">_session_of</span><span class="p">(</span><span class="n">ctx</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">caller</span><span class="p">()</span>
         <span class="n">calls</span> <span class="o">=</span> <span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">recent_calls</span><span class="o">.</span><span class="n">recent</span><span class="p">(</span>
-                <span class="n">session</span><span class="o">=</span><span class="n">session</span><span class="p">,</span> <span class="n">caller</span><span class="o">=</span><span class="n">caller</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="p">(</span><span class="s2">"give_feedback"</span><span class="p">,)</span>
+                <span class="n">session</span><span class="o">=</span><span class="n">session</span><span class="p">,</span> <span class="n">caller</span><span class="o">=</span><span class="n">caller</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,)</span>
             <span class="p">)</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">recent_calls</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
             <span class="k">else</span> <span class="p">[]</span>
@@ -1246,9 +1248,9 @@ window.runMermaid = runMermaid;</script>
                 <span class="sa">f</span><span class="s2">"'sent as' line above exactly as written, say it goes to "</span>
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">operator</span><span class="si">}</span><span class="s2"> and will be </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">destination</span><span class="si">}</span><span class="s2">, and ask whether "</span>
                 <span class="sa">f</span><span class="s2">"to send it. Only after a clear "</span>
-                <span class="sa">f</span><span class="s2">"yes, call give_feedback again with confirm='</span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">' (other "</span>
+                <span class="sa">f</span><span class="s2">"yes, call </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> again with confirm='</span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">' (other "</span>
                 <span class="sa">f</span><span class="s2">"arguments are then ignored). If they want changes, call "</span>
-                <span class="sa">f</span><span class="s2">"give_feedback again without confirm to get a new preview."</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> again without confirm to get a new preview."</span>
             <span class="p">),</span>
         <span class="p">}</span>
 
@@ -1382,7 +1384,7 @@ window.runMermaid = runMermaid;</script>
                     <span class="s2">"sent"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
                     <span class="s2">"note"</span><span class="p">:</span> <span class="p">(</span>
                         <span class="s2">"That preview is unknown or expired; nothing was sent. Call "</span>
-                        <span class="s2">"give_feedback again without confirm to show a new preview."</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> again without confirm to show a new preview."</span>
                     <span class="p">),</span>
                 <span class="p">}</span>
             <span class="n">answer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">consent</span><span class="o">=</span><span class="s2">"preview"</span><span class="p">)</span>
@@ -1806,6 +1808,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">destination</span><span class="o">=</span><span class="n">destination</span><span class="p">,</span>
         <span class="n">facts</span><span class="o">=</span><span class="n">facts</span><span class="p">,</span>
         <span class="n">about_call_pattern</span><span class="o">=</span><span class="n">about_call_pattern</span><span class="p">,</span>
+        <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">tool</span> <span class="o">=</span> <span class="n">_make_tool</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">desk</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">consent</span><span class="o">=</span><span class="n">consent</span><span class="p">)</span>
     <span class="n">tool</span><span class="o">.</span><span class="n">desk</span> <span class="o">=</span> <span class="n">desk</span>  <span class="c1"># for tests and for a host that wants the pending count</span>
@@ -1875,7 +1878,7 @@ window.runMermaid = runMermaid;</script>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">get_desk</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">_FeedbackDesk</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">desk</span><span class="p">:</span>
-            <span class="n">desk</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_desk_from_env</span><span class="p">(</span><span class="n">defaults</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">))</span>
+            <span class="n">desk</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_desk_from_env</span><span class="p">(</span><span class="n">defaults</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">desk</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 
     <span class="n">tool</span> <span class="o">=</span> <span class="n">_make_tool</span><span class="p">(</span><span class="n">get_desk</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">consent</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"consent"</span><span class="p">,</span> <span class="n">_ENV_CONSENT</span><span class="p">))</span>
