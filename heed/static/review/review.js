@@ -86,7 +86,10 @@
   let lastPlayed = null; // the media element the viewer used last
 
   function mediaElement(page, item) {
-    const src = api + "/pages/" + encodeURIComponent(page.id) + "/media/" + encodeURIComponent(item.name);
+    // The browser keeps a file for an hour; the version gives a new cut a new address.
+    const version = "v=" + encodeURIComponent(page.updated_at || page.created_at);
+    const file = api + "/pages/" + encodeURIComponent(page.id) + "/media/" + encodeURIComponent(item.name);
+    const src = file + "?" + version;
     let node;
     if (item.kind === "video") node = el("video", { src, controls: "", preload: "metadata", playsinline: "" });
     else if (item.kind === "audio") node = el("audio", { src, controls: "", preload: "metadata" });
@@ -95,7 +98,7 @@
       players.set(item.name, node);
       ["play", "seeked", "timeupdate"].forEach((ev) => node.addEventListener(ev, () => { lastPlayed = node; updatePin(); }));
     }
-    const save = el("a", { class: "download", href: src + "?download=1", download: item.name, text: "Download" });
+    const save = el("a", { class: "download", href: file + "?download=1&" + version, download: item.name, text: "Download" });
     return el("figure", {}, node, el("figcaption", {}, el("span", { text: item.name }), save));
   }
 
