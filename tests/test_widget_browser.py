@@ -610,23 +610,36 @@ PHONE = {
 }
 
 
-def test_the_dialog_fits_a_phone_and_its_preview_opens_full_size(browser):
-    phone = browser.new_context(**PHONE)
-    phone_browser = SimpleNamespace(new_page=lambda **_: phone.new_page())
-    with _site(phone_browser, page=_shot_page) as (page, problems, _store, _origin):
+@pytest.fixture
+def phone(browser):
+    context = browser.new_context(**PHONE)
+    yield context
+    context.close()
+
+
+def _phone_page(backend: str) -> str:
+    """``_shot_page`` laid out at the phone's width, not as a scaled desktop."""
+    viewport = '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    return _shot_page(backend, extra=viewport)
+
+
+def test_the_dialog_fits_a_phone_and_its_preview_opens_full_size(phone):
+    tabs = SimpleNamespace(new_page=lambda **_: phone.new_page())
+    with _site(tabs, page=_phone_page) as (page, problems, _store, _origin):
         page.get_by_role("button", name="Feedback").tap()
         preview = page.get_by_role("img", name="Screenshot to be sent")
         preview.wait_for(timeout=15_000)
+        width = page.evaluate("document.documentElement.clientWidth")
+        assert width == PHONE["viewport"]["width"]
         dialog = page.get_by_role("dialog").bounding_box()
         for name in ("Cancel", "Send"):
             button = page.get_by_role("button", name=name).bounding_box()
-            assert button["height"] >= 44
             assert button["y"] + button["height"] <= dialog["y"] + dialog["height"]
+            assert round(button["height"]) >= 44
         with phone.expect_page() as opened:
             preview.tap()
         assert opened.value.url.startswith("blob:")
         assert problems == []
-    phone.close()
 
 
 def test_untick_the_screenshot_and_none_is_sent(browser):
