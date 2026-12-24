@@ -99,10 +99,12 @@ class FeedbackQueue:
 
     def triage(self, report_id: str, *, apply: bool = False) -> dict[str, Any]:
         """A triage proposal; with ``apply``, its category and labels are recorded and
-        the status becomes ``triaged`` (a report already closed is left as it is)."""
+        the status becomes ``triaged`` (a report already closed is left as it is).
+        ``applied`` in the answer says whether it was recorded."""
         report = self._load(report_id)
         proposal = triage(report, llm=self.llm)
-        if apply and report.status in (Status.received, Status.triaged):
+        applied = apply and report.status in (Status.received, Status.triaged)
+        if applied:
             report = report.model_copy(
                 update={
                     "category": proposal.category,
@@ -112,7 +114,7 @@ class FeedbackQueue:
                 }
             )
             self._save(report)
-        return {**proposal.model_dump(mode="json"), "applied": apply}
+        return {**proposal.model_dump(mode="json"), "applied": applied}
 
     def duplicates(self, report_id: str, *, k: int = 5) -> list[dict[str, Any]]:
         """Likely duplicates of a stored report (nothing is marked)."""
