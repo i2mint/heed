@@ -60,6 +60,19 @@ describe("screenshot", () => {
     expect(file.size).toBe(4);
   });
 
+  it("opens full size from its preview, until a new one is taken", async () => {
+    const el = mount(async () => png());
+    el.open();
+    const link = $<HTMLAnchorElement>(el, ".shot a");
+    expect(link.hasAttribute("href")).toBe(false);
+    await previewShown(el);
+    expect(link.href).toBe($<HTMLImageElement>(el, ".preview").src);
+    expect(link.target).toBe("_blank");
+    el.close();
+    el.open();
+    expect(link.hasAttribute("href")).toBe(false);
+  });
+
   it("is not sent when the visitor unticks it", async () => {
     const fetch = ok();
     vi.stubGlobal("fetch", fetch);

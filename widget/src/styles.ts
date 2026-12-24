@@ -39,51 +39,54 @@ export const CSS = `
 }
 .launcher {
   position: fixed; bottom: var(--_offset); z-index: var(--heed-z-index, 2147483000);
-  font: inherit; font-weight: 600; cursor: pointer;
   padding: 10px 16px; border: 0; border-radius: 999px;
   background: var(--_accent); color: var(--_accent-fg);
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
 }
-.launcher.bottom-right { right: var(--_offset); }
-.launcher.bottom-left { left: var(--_offset); }
-.launcher:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--_accent); outline-offset: 2px;
-}
+.bottom-right { right: var(--_offset); }
+.bottom-left { left: var(--_offset); }
+:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+button { font: inherit; font-weight: 600; cursor: pointer; }
 dialog {
-  width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+  width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
+  accent-color: var(--_accent);
   padding: 20px; border: 1px solid var(--_border); border-radius: var(--_radius);
-  background: var(--_bg); color: var(--_fg); font: inherit;
+  background: var(--_bg); color: var(--_fg);
   box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 h2 { margin: 0 0 12px; font-size: 18px; line-height: 1.3; }
 form, .done { display: grid; gap: 12px; }
 [hidden] { display: none !important; }
-label { display: grid; gap: 4px; font-weight: 600; }
+label, .messages, .shot, .logs { display: grid; gap: 4px; }
+label { font-weight: 600; }
 input, select, textarea {
-  font: inherit; font-weight: 400; color: inherit; width: 100%;
+  font: inherit; font-weight: 400; width: 100%; color: inherit;
   padding: 8px 10px; border: 1px solid var(--_border); border-radius: 6px; background: transparent;
 }
 select option { color: #111827; background: #fff; }
 textarea { min-height: 110px; resize: vertical; }
 .note { margin: 0; color: var(--_muted); font-size: 12.5px; }
-.messages { display: grid; gap: 4px; }
 .messages:has(.status:empty + .status:empty) { display: none; }
 .status { margin: 0; }
-.status.error { color: var(--_error); }
+.error { color: var(--_error); }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .actions button {
-  font: inherit; font-weight: 600; cursor: pointer; padding: 8px 14px;
-  border-radius: 6px; border: 1px solid var(--_border); background: transparent; color: inherit;
+  color: inherit;
+  padding: 8px 14px; border: 1px solid var(--_border); border-radius: 6px; background: transparent;
 }
-.actions button.primary { background: var(--_accent); color: var(--_accent-fg); border-color: transparent; }
-.actions button:disabled { opacity: 0.6; cursor: progress; }
-.done a { color: var(--_accent); }
-.shot, .logs { display: grid; gap: 6px; }
+.actions .primary { background: var(--_accent); color: var(--_accent-fg); border-color: transparent; }
+button:disabled { opacity: 0.6; cursor: progress; }
+a { justify-self: start; color: var(--_accent); }
 label.check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
-label.check input { width: auto; margin: 0; }
-.preview { max-width: 100%; max-height: 240px; object-fit: contain; justify-self: start; border: 1px solid var(--_border); border-radius: 6px; }
-.hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.check input { width: auto; margin: 0; }
+.preview { max-width: 100%; max-height: 240px; border: 1px solid var(--_border); border-radius: 6px; }
+@media (pointer: coarse) {
+  .actions button, .check { min-height: 44px; }
+  .preview { max-height: 96px; }
+  textarea { min-height: 72px; }
+}
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .gate:empty { display: none; }
 `;
 

@@ -16,6 +16,7 @@ import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -599,6 +600,46 @@ def test_screenshot_of_the_visible_page_with_masking(browser):
         # under the dialog (its own fields are not masked onto the page).
         assert _pixel(png, 800, 400) == (255, 255, 255)
         assert _pixel(png, 512, 350) == (255, 255, 255)
+
+
+# A 390 x 844 phone, less what its browser's own bars take.
+PHONE = {
+    "viewport": {"width": 390, "height": 664},
+    "has_touch": True,
+    "is_mobile": True,
+}
+
+
+@pytest.fixture
+def phone(browser):
+    context = browser.new_context(**PHONE)
+    yield context
+    context.close()
+
+
+def _phone_page(backend: str) -> str:
+    """``_shot_page`` laid out at the phone's width, not as a scaled desktop."""
+    viewport = '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    return _shot_page(backend, extra=viewport)
+
+
+def test_the_dialog_fits_a_phone_and_its_preview_opens_full_size(phone):
+    tabs = SimpleNamespace(new_page=lambda **_: phone.new_page())
+    with _site(tabs, page=_phone_page) as (page, problems, _store, _origin):
+        page.get_by_role("button", name="Feedback").tap()
+        preview = page.get_by_role("img", name="Screenshot to be sent")
+        preview.wait_for(timeout=15_000)
+        width = page.evaluate("document.documentElement.clientWidth")
+        assert width == PHONE["viewport"]["width"]
+        dialog = page.get_by_role("dialog").bounding_box()
+        for name in ("Cancel", "Send"):
+            button = page.get_by_role("button", name=name).bounding_box()
+            assert button["y"] + button["height"] <= dialog["y"] + dialog["height"]
+            assert round(button["height"]) >= 44
+        with phone.expect_page() as opened:
+            preview.tap()
+        assert opened.value.url.startswith("blob:")
+        assert problems == []
 
 
 def test_untick_the_screenshot_and_none_is_sent(browser):
