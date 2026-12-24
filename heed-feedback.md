@@ -1,4 +1,4 @@
-> built 2026-12-24 10:21 UTC from 5bc2b96 (main) · heed-feedback 0.0.1. Details: build_info.json
+> built 2026-12-24 10:27 UTC from 83a8b17 (main) · heed-feedback 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -1277,7 +1277,7 @@ Record that stored report `report_id` duplicates `of` (both must exist).
 * **Return type:**
   [`Report`](_autosummary/heed.base.html.md#heed.base.Report)
 
-### heed.mk_feedback_tool(sink=None, \*, server, version='', consent='elicit', recent_calls=None, caller=<function \_token_caller>, redactor=<function redact_text>, operator='the team that maintains this connector', name='give_feedback', ttl_s=1800, pending=None, clock=<built-in function time>, submit=None, pipeline_options=None, rate_limit=(30, 3600.0), elicit_timeout_s=120.0, include_caller=None, retention_days=365, destination=None, facts=None, about_call_pattern=None)
+### heed.mk_feedback_tool(sink=None, \*, server, version='', consent='elicit', recent_calls=None, caller=<function \_token_caller>, redactor=None, operator='the team that maintains this connector', name='give_feedback', ttl_s=1800, pending=None, clock=<built-in function time>, submit=None, pipeline_options=None, rate_limit=(30, 3600.0), elicit_timeout_s=120.0, include_caller=None, retention_days=365, destination=None, facts=None, about_call_pattern=None)
 
 A `give_feedback` tool for an MCP server, as an async function.
 
@@ -1292,8 +1292,9 @@ A `give_feedback` tool for an MCP server, as an async function.
   * **recent_calls** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`RecentCalls`](_autosummary/heed.connector.html.md#heed.connector.RecentCalls)]) – a [`RecentCalls`](_autosummary/heed.html.md#heed.RecentCalls) the server’s usage logger feeds; its last
     calls for the session or caller are attached (names and outcomes only).
   * **caller** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – who is calling; default the verified OAuth token’s e-mail or subject.
-  * **redactor** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – masks text before the preview (default
-    [`heed.redact.redact_text()`](_autosummary/heed.redact.html.md#heed.redact.redact_text)).
+  * **redactor** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – masks text before the preview. Default: secrets and personal data
+    go, record ids and version numbers stay (see the module); with `consent`
+    `"none"`, [`heed.redact.redact_text()`](_autosummary/heed.redact.html.md#heed.redact.redact_text), which masks more.
   * **operator** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – how the preview names who receives the feedback.
   * **name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the tool’s name.
   * **ttl_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – how long a preview waits for its yes.
@@ -2047,10 +2048,13 @@ into what the server itself knows about that answer (the data snapshot, the vers
 the part that answered), so a note can be tied to the call it criticises without
 trusting the assistant for anything but the id. The preview lists those facts too. The
 person’s own words are included only as the assistant quotes them in `user_words`,
-and are shown in the preview like everything else. Text is masked with
-[`heed.redact.redact_text()`](_autosummary/heed.redact.html.md#heed.redact.redact_text) (e-mail addresses, tokens) *before* the preview. The
-preview also says whose name it is sent under (`include_caller=False` attaches none)
-and that a technical session id goes with it; nothing else is stored.
+and are shown in the preview like everything else. Text is masked *before* the preview:
+e-mail addresses, phone, card and bank account numbers, IP addresses, tokens and
+passwords go; record ids, version numbers and ordinary query values stay, since the
+person reads the text before it is sent. With `consent="none"` nobody does, so the
+stricter [`heed.redact.redact_text()`](_autosummary/heed.redact.html.md#heed.redact.redact_text) applies. The preview also says whose name it is
+sent under (`include_caller=False` attaches none) and that a technical session id goes
+with it; nothing else is stored.
 
 **Retention.** Reports in the default store older than `retention_days` (365 by
 default) are deleted at each send; [`reports_of()`](_autosummary/heed.connector.html.md#heed.connector.reports_of) and [`forget()`](_autosummary/heed.connector.html.md#heed.connector.forget) find and delete
@@ -2210,7 +2214,7 @@ configured from the environment (`HEED_FEEDBACK_SERVER`, `HEED_FEEDBACK_VERSION`
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### heed.connector.mk_feedback_tool(sink=None, \*, server, version='', consent='elicit', recent_calls=None, caller=<function \_token_caller>, redactor=<function redact_text>, operator='the team that maintains this connector', name='give_feedback', ttl_s=1800, pending=None, clock=<built-in function time>, submit=None, pipeline_options=None, rate_limit=(30, 3600.0), elicit_timeout_s=120.0, include_caller=None, retention_days=365, destination=None, facts=None, about_call_pattern=None)
+### heed.connector.mk_feedback_tool(sink=None, \*, server, version='', consent='elicit', recent_calls=None, caller=<function \_token_caller>, redactor=None, operator='the team that maintains this connector', name='give_feedback', ttl_s=1800, pending=None, clock=<built-in function time>, submit=None, pipeline_options=None, rate_limit=(30, 3600.0), elicit_timeout_s=120.0, include_caller=None, retention_days=365, destination=None, facts=None, about_call_pattern=None)
 
 A `give_feedback` tool for an MCP server, as an async function.
 
@@ -2225,8 +2229,9 @@ A `give_feedback` tool for an MCP server, as an async function.
   * **recent_calls** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`RecentCalls`](_autosummary/heed.connector.html.md#heed.connector.RecentCalls)]) – a [`RecentCalls`](_autosummary/heed.connector.html.md#heed.connector.RecentCalls) the server’s usage logger feeds; its last
     calls for the session or caller are attached (names and outcomes only).
   * **caller** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – who is calling; default the verified OAuth token’s e-mail or subject.
-  * **redactor** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – masks text before the preview (default
-    [`heed.redact.redact_text()`](_autosummary/heed.redact.html.md#heed.redact.redact_text)).
+  * **redactor** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – masks text before the preview. Default: secrets and personal data
+    go, record ids and version numbers stay (see the module); with `consent`
+    `"none"`, [`heed.redact.redact_text()`](_autosummary/heed.redact.html.md#heed.redact.redact_text), which masks more.
   * **operator** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – how the preview names who receives the feedback.
   * **name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the tool’s name.
   * **ttl_s** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – how long a preview waits for its yes.
@@ -5143,7 +5148,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 10:21 UTC** from commit 5bc2b96 on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-24 10:27 UTC** from commit 83a8b17 on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5152,7 +5157,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 5bc2b96171c2220c22803690e951ccd5a35531c5 |
+| Commit              | 83a8b17f63641a7506d6a278be5e3acb69966584 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -5163,9 +5168,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/heed                                                                   |
-| Run          | 51564225763                                                                   |
+| Run          | 51565327312                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 5bc2b96171c2220c22803690e951ccd5a35531c5 (in the history of the built commit) |
+| Event commit | 83a8b17f63641a7506d6a278be5e3acb69966584 (in the history of the built commit) |
 
 ## Tools
 
@@ -5196,7 +5201,7 @@ heed-feedback is not on PyPI.
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout 5bc2b96171c2220c22803690e951ccd5a35531c5
+git checkout 83a8b17f63641a7506d6a278be5e3acb69966584
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

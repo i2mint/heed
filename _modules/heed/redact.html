@@ -763,7 +763,13 @@ window.runMermaid = runMermaid;</script>
 <span class="n">_SENSITIVE_KEY</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"(?i)[</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">]*(?:</span><span class="si">{</span><span class="n">_LONG_KEYS</span><span class="si">}</span><span class="s2">)[</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">]*|</span><span class="si">{</span><span class="n">_SHORT_KEYS</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_secret_value</span><span class="p">(</span><span class="n">replacement</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">re</span><span class="o">.</span><span class="n">Match</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_sensitive_key</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_SENSITIVE_KEY</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_secret_value</span><span class="p">(</span>
+    <span class="n">replacement</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_secret</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="n">_is_sensitive_key</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">re</span><span class="o">.</span><span class="n">Match</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span> <span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""When group 1 is a sensitive key, replace the value (group 3), keeping its quotes.</span>
 
 <span class="sd">    The key is checked here rather than in the pattern: a pattern with the key words</span>
@@ -772,7 +778,7 @@ window.runMermaid = runMermaid;</script>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">sub</span><span class="p">(</span><span class="n">m</span><span class="p">:</span> <span class="n">re</span><span class="o">.</span><span class="n">Match</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="n">key</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">_SENSITIVE_KEY</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">is_secret</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">()</span>
         <span class="n">quote</span> <span class="o">=</span> <span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">value</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"'"</span><span class="p">,</span> <span class="s1">'"'</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}{</span><span class="n">sep</span><span class="si">}{</span><span class="n">quote</span><span class="si">}{</span><span class="n">replacement</span><span class="si">}{</span><span class="n">quote</span><span class="si">}</span><span class="s2">"</span>
@@ -792,10 +798,36 @@ window.runMermaid = runMermaid;</script>
 
 
 <span class="n">_Replacement</span> <span class="o">=</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">re</span><span class="o">.</span><span class="n">Match</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span> <span class="nb">str</span><span class="p">]</span>
+<span class="n">_Rule</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">re</span><span class="o">.</span><span class="n">Pattern</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">_Replacement</span><span class="p">]</span>
+
+<span class="c1"># The rules that text a person reads before it is sent narrows (``heed._prose``).</span>
+
+<span class="c1"># Authorization schemes followed by a credential</span>
+<span class="n">_SCHEME_RULE</span><span class="p">:</span> <span class="n">_Rule</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?i)\b(bearer|basic|digest|token)(\s+)(?!\[)[A-Za-z0-9._~+/=-]{3,}"</span><span class="p">),</span>
+    <span class="sa">rf</span><span class="s2">"\1\2</span><span class="si">{</span><span class="n">REDACTED</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># key=value / key: value / "key": "value" with a sensitive key</span>
+<span class="n">_KEY_VALUE_RULE</span><span class="p">:</span> <span class="n">_Rule</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+        <span class="sa">rf</span><span class="s2">"(?&lt;![</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">])([</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">]+)([</span><span class="se">\"</span><span class="s2">']?\s*[:=]\s*)"</span>
+        <span class="sa">r</span><span class="s2">"(</span><span class="se">\"</span><span class="s2">[^</span><span class="se">\"</span><span class="s2">\n]*</span><span class="se">\"</span><span class="s2">|'[^'\n]*'|[^\s</span><span class="se">\"</span><span class="s2">'&amp;,;}{\[]+)"</span>
+    <span class="p">),</span>
+    <span class="n">_secret_value</span><span class="p">(</span><span class="n">REDACTED</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="c1"># Long runs of letters and digits (ids, hashes, keys)</span>
+<span class="n">_LONG_RUN_RULE</span><span class="p">:</span> <span class="n">_Rule</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"(?&lt;![</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">])[</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">]</span><span class="se">{{</span><span class="s2">32,</span><span class="se">}}</span><span class="s2">"</span><span class="p">),</span>
+    <span class="n">_if_mixed</span><span class="p">(</span><span class="s2">"[id]"</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">_IPV4_RULE</span><span class="p">:</span> <span class="n">_Rule</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;![\d.])(?:\d{1,3}\.)</span><span class="si">{3}</span><span class="s2">\d{1,3}(?![\d.])"</span><span class="p">),</span>
+    <span class="s2">"[ip]"</span><span class="p">,</span>
+<span class="p">)</span>
 
 <span class="c1"># (pattern, replacement), applied in order: the specific shapes (an Authorization</span>
 <span class="c1"># header, a JWT, a provider key) before the generic ones.</span>
-<span class="n">_RULES</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">re</span><span class="o">.</span><span class="n">Pattern</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">_Replacement</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+<span class="n">_RULES</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">_Rule</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
     <span class="c1"># The whole value of an Authorization header: scheme and credential</span>
     <span class="p">(</span>
         <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
@@ -814,21 +846,8 @@ window.runMermaid = runMermaid;</script>
         <span class="p">),</span>
         <span class="s2">"[key]"</span><span class="p">,</span>
     <span class="p">),</span>
-    <span class="c1"># Authorization schemes followed by a credential</span>
-    <span class="p">(</span>
-        <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-            <span class="sa">r</span><span class="s2">"(?i)\b(bearer|basic|digest|token)(\s+)(?!\[)[A-Za-z0-9._~+/=-]{3,}"</span>
-        <span class="p">),</span>
-        <span class="sa">rf</span><span class="s2">"\1\2</span><span class="si">{</span><span class="n">REDACTED</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="c1"># key=value / key: value / "key": "value" with a sensitive key</span>
-    <span class="p">(</span>
-        <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-            <span class="sa">rf</span><span class="s2">"(?&lt;![</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">])([</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">]+)([</span><span class="se">\"</span><span class="s2">']?\s*[:=]\s*)"</span>
-            <span class="sa">r</span><span class="s2">"(</span><span class="se">\"</span><span class="s2">[^</span><span class="se">\"</span><span class="s2">\n]*</span><span class="se">\"</span><span class="s2">|'[^'\n]*'|[^\s</span><span class="se">\"</span><span class="s2">'&amp;,;}{\[]+)"</span>
-        <span class="p">),</span>
-        <span class="n">_secret_value</span><span class="p">(</span><span class="n">REDACTED</span><span class="p">),</span>
-    <span class="p">),</span>
+    <span class="n">_SCHEME_RULE</span><span class="p">,</span>
+    <span class="n">_KEY_VALUE_RULE</span><span class="p">,</span>
     <span class="c1"># E-mail addresses</span>
     <span class="p">(</span>
         <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
@@ -841,8 +860,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;![A-Za-z0-9/+=])[A-Za-z0-9/+]</span><span class="si">{40}</span><span class="s2">(?![A-Za-z0-9/+=])"</span><span class="p">),</span>
         <span class="n">_if_mixed</span><span class="p">(</span><span class="s2">"[key]"</span><span class="p">),</span>
     <span class="p">),</span>
-    <span class="c1"># Long runs of letters and digits (ids, hashes, keys)</span>
-    <span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"(?&lt;![</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">])[</span><span class="si">{</span><span class="n">_W</span><span class="si">}</span><span class="s2">]</span><span class="se">{{</span><span class="s2">32,</span><span class="se">}}</span><span class="s2">"</span><span class="p">),</span> <span class="n">_if_mixed</span><span class="p">(</span><span class="s2">"[id]"</span><span class="p">)),</span>
+    <span class="n">_LONG_RUN_RULE</span><span class="p">,</span>
     <span class="c1"># IPv6 (full, or compressed with "::" between groups) and IPv4 addresses</span>
     <span class="p">(</span>
         <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
@@ -851,7 +869,7 @@ window.runMermaid = runMermaid;</script>
         <span class="p">),</span>
         <span class="s2">"[ip]"</span><span class="p">,</span>
     <span class="p">),</span>
-    <span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;![\d.])(?:\d{1,3}\.)</span><span class="si">{3}</span><span class="s2">\d{1,3}(?![\d.])"</span><span class="p">),</span> <span class="s2">"[ip]"</span><span class="p">),</span>
+    <span class="n">_IPV4_RULE</span><span class="p">,</span>
     <span class="c1"># US social security numbers, then phone numbers (North American and international)</span>
     <span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;![\w-])\d</span><span class="si">{3}</span><span class="s2">-\d</span><span class="si">{2}</span><span class="s2">-\d</span><span class="si">{4}</span><span class="s2">(?![\w-])"</span><span class="p">),</span> <span class="s2">"[ssn]"</span><span class="p">),</span>
     <span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;![\w(])\(?\d</span><span class="si">{3}</span><span class="s2">\)?[ .-]\d</span><span class="si">{3}</span><span class="s2">[ .-]\d</span><span class="si">{4}</span><span class="s2">(?!\w)"</span><span class="p">),</span> <span class="s2">"[phone]"</span><span class="p">),</span>

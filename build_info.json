@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T10:21:08Z",
+  "built_at": "2026-12-24T10:27:57Z",
   "package": {
     "name": "heed-feedback",
     "version": "0.0.1",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "5bc2b96171c2220c22803690e951ccd5a35531c5",
-    "short_commit": "5bc2b96",
+    "commit": "83a8b17f63641a7506d6a278be5e3acb69966584",
+    "short_commit": "83a8b17",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/heed",
-    "commit_url": "https://github.com/i2mint/heed/commit/5bc2b96171c2220c22803690e951ccd5a35531c5",
+    "commit_url": "https://github.com/i2mint/heed/commit/83a8b17f63641a7506d6a278be5e3acb69966584",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/heed",
-    "sha": "5bc2b96171c2220c22803690e951ccd5a35531c5",
+    "sha": "83a8b17f63641a7506d6a278be5e3acb69966584",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51564225763",
-    "run_url": "https://github.com/i2mint/heed/actions/runs/51564225763",
+    "run_id": "51565327312",
+    "run_url": "https://github.com/i2mint/heed/actions/runs/51565327312",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -64,7 +64,7 @@
     "relation": "unknown",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/heed && cd heed\ngit checkout 5bc2b96171c2220c22803690e951ccd5a35531c5\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/heed && cd heed\ngit checkout 83a8b17f63641a7506d6a278be5e3acb69966584\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

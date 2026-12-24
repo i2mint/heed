@@ -33,7 +33,7 @@
 - [heed.threads](_autosummary/heed.threads.html.md): Comment threads: a persistent, public, append-mostly conversation per key.
 - [heed.widget](_autosummary/heed.widget.html.md): Serve the embeddable widget, and state the contract it is built against.
 - [For AI agents](ai-agents.html.md): heed-feedback ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 10:21 UTC from commit 5bc2b96 on branch main, for heed-fe...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 10:27 UTC from commit 83a8b17 on branch main, for heed-fe...
 
 ## Optional
 
