@@ -203,8 +203,8 @@ This is the dimension dev-side tools never face, and it shapes the backend:
   it from the parent's OpenAPI/route table).
 - Auth is injected via `Depends`, so when **`enlace_auth`** is present the report's
   `identity.user` binds to the logged-in user; absent it, reports are anonymous.
-- The `enlace` dependency is an **optional extra** (`enlace`) imported lazily —
-  the core has zero enlace import at module load.
+- The core uses `enlace.ratelimit` only (rate limits and the client address,
+  standard library only); running under enlace is optional.
 
 ## 12. OSS reuse posture (don't reinvent — but stay license-clean)
 
@@ -228,7 +228,7 @@ clean-room from public data models/APIs.
 
 ## 13. Phasing
 
-- **Phase 0 (now)** — design phase: this doc, the research report, repo, plan.
+- **Phase 0** — design phase: this doc, the research report, repo, plan.
 - **Phase 1** — the typed `Report` model; the `Sink` protocol + `GitHubIssuesSink`; the
   mountable ingest router; public-endpoint hardening; the minimal widget (screenshot +
   url + env → issue). Default-minimal capture only.

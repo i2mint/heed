@@ -34,8 +34,8 @@ Python::
     >>> url == "https://apps.example/review/#" + page.id
     True
 
-CLI: ``heed review publish cut1.mp4 --title "Plot car"`` prints the link;
-``heed review comments <id>`` reads the thread back (``--json`` for agents).
+CLI: ``heed-feedback review publish cut1.mp4 --title "Plot car"`` prints the link;
+``heed-feedback review comments <id>`` reads the thread back (``--json`` for agents).
 """
 
 from __future__ import annotations
@@ -300,7 +300,7 @@ def page_shell(*, api: str = "", title: str = "Review") -> str:
     """The page's HTML shell: it loads the script and style from ``{api}/ui/``.
 
     A host that serves static files (enlace's ``frontend_dir``) writes this once:
-    ``heed review page-shell --api /api/review > frontend/index.html``.
+    ``heed-feedback review page-shell --api /api/review > frontend/index.html``.
     """
     api = api.rstrip("/")
     return f"""<!doctype html>
@@ -351,8 +351,8 @@ def make_review_app(
     ``ls`` lists them).
 
     A page given a password, an expiry or a revoke (:func:`publish_review`,
-    ``heed review revoke``) is gated by ``gate`` (a :class:`ReviewGate`, built over
-    ``rootdir`` with ``trusted_proxies`` by default): 401 until ``POST
+    ``heed-feedback review revoke``) is gated by ``gate`` (a :class:`ReviewGate`, built
+    over ``rootdir`` with ``trusted_proxies`` by default): 401 until ``POST
     /pages/{id}/unlock`` ``{"password": ...}`` sets a cookie, 410 once expired, 404
     once revoked. Pages with no such record are open, as ever.
     """
@@ -479,10 +479,10 @@ def _print_comments(stores: ReviewStores, page_id: str, *, as_json: bool) -> int
 
 
 def main(argv: list[str] | None = None) -> int:
-    """``heed review ...``: publish pages, read their comments, moderate, serve."""
+    """``heed-feedback review``: publish pages, read their comments, moderate, serve."""
     import argparse
 
-    p = argparse.ArgumentParser(prog="heed review", description=main.__doc__)
+    p = argparse.ArgumentParser(prog="heed-feedback review", description=main.__doc__)
     p.add_argument("--dir", default=None, help=f"data root (default {DEFAULT_DIR})")
     sub = p.add_subparsers(dest="cmd", required=True)
 

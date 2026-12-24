@@ -294,7 +294,7 @@ def make_attachment_router(
         logger.warning(
             "heed: Pillow is not installed, so screenshots ingested here with the "
             "default sanitizer were stripped, not re-encoded: compressed pixel data is "
-            "stored as sent. Where attachments are served, "
+            "stored as sent. Where attachments are served, install it: "
             f"{pip_install('images')}"
         )
     router = APIRouter(redirect_slashes=False)  # no redirect to whatever Host says

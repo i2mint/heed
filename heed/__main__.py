@@ -1,8 +1,9 @@
-"""Command-line entry point for ``heed``.
+"""Command-line entry point, installed as ``heed-feedback``.
 
-``heed review ...`` publishes media review pages and reads their comment threads back
-(see :mod:`heed.review`); ``heed scores DIR`` prints feedback as score lines (see
-:mod:`heed.scores`); ``heed`` alone reports the version and where the plan lives.
+``heed-feedback review ...`` publishes media review pages and reads their comment
+threads back (see :mod:`heed.review`); ``heed-feedback scores DIR`` prints feedback as
+score lines (see :mod:`heed.scores`); ``heed-feedback`` alone reports the version and
+where the plan lives.
 """
 
 import sys
@@ -22,8 +23,9 @@ def main(argv=None):
 
         return scores_main(argv[1:])
     print(f"heed {__version__} — embeddable end-user feedback")
-    print("Commands: heed review {publish,comments,ls,delete-comment,page-shell,serve}")
-    print("          heed scores REPORT_DIR  (feedback as score lines, JSON lines)")
+    print("Commands, after heed-feedback:")
+    print("  review {publish,comments,ls,delete-comment,page-shell,serve}")
+    print("  scores REPORT_DIR  (feedback as score lines, JSON lines)")
     print("Plan & docs: https://github.com/i2mint/heed  |  see misc/docs/")
     return 0
 

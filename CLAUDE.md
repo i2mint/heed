@@ -31,7 +31,7 @@ contract between the two halves.
   `heed.security` keeps heed's names as thin adapters over it. Fix or extend it in
   enlace, not here.
 - **Pluggable sinks = strategy pattern.** A `Sink` protocol with registered adapters
-  (`github`, later `board`/`email`/`slack`/`store`). Never branch on sink type in a
+  (`github`, `store`, `category`; later `board`/`email`/`slack`). Never branch on sink type in a
   dispatcher; register adapters.
 - **Privacy by default.** Screenshot + URL + env are the default capture. Console,
   network, and session replay are **opt-in** and must mask PII. Design masking in.

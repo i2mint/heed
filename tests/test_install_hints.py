@@ -41,3 +41,5 @@ def test_every_extra_named_in_a_hint_exists(folder):
     }
     assert named <= set(PROJECT["optional-dependencies"])
     assert not re.search(r"\bheed\[\w", text)  # another project's name on PyPI
+    for hint in re.findall(r"pip install .*heed-feedback.*", text):
+        assert "@ git+" in hint

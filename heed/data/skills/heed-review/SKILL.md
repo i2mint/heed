@@ -10,31 +10,31 @@ One command publishes; the link works for anyone who has it, without logging in.
 ## Publish
 
 ```bash
-heed review publish cut1.mp4 --title "The plot car: cut 1" --note-file notes.md
-heed review publish round1/*.mp3 --title "Voice options, round 1" --note "Pick one per character in the comments"
+heed-feedback review publish cut1.mp4 --title "The plot car: cut 1" --note-file notes.md
+heed-feedback review publish round1/*.mp3 --title "Voice options, round 1" --note "Pick one per character in the comments"
 ```
 
 It prints the link (`https://apps.thorwhalen.com/review/#<id>` on tw). The `<id>` after `#` is the page id; keep it. Python: `heed.publish_review(paths, title=..., note=...)` returns the page (`.id`), and `heed.review_url(page.id)` gives the link.
 
 - Video, audio and images only (anything else is refused). Several files go on one page, one player each, in the order given. There is no folder argument; use a glob.
 - Every player has a **Download** link (`.../media/<name>?download=1`, served as an attachment), so whoever holds the link can save the file; publish nothing you would not hand them as a file.
-- **A new version goes on the same page**: `heed review publish cut2.mp4 --to <id>`. The link and the thread stay; a file with the same name replaces the old one.
-- **A link for a client**: `--password-file pw.txt` and/or `--expires 7d` on `publish` (the `gate` extra); `heed review revoke <id>` ends it for everyone. Never pass a password as a command-line argument.
+- **A new version goes on the same page**: `heed-feedback review publish cut2.mp4 --to <id>`. The link and the thread stay; a file with the same name replaces the old one.
+- **A link for a client**: `--password-file pw.txt` and/or `--expires 7d` on `publish` (the `gate` extra); `heed-feedback review revoke <id>` ends it for everyone. Never pass a password as a command-line argument.
 - The note is shown as plain text above the media (a `.md` reads fine as text).
 
 ## Read the comments back
 
 ```bash
-heed review comments <id>          # readable: "2026-10-20 14:03 Noel @1:23 [cut1.mp4]" then the text
-heed review comments <id> --json   # for code: the page and every comment (author, body, at_ms, media, created_at)
-heed review ls                     # every page with its comment count
+heed-feedback review comments <id>          # readable: "2026-10-20 14:03 Noel @1:23 [cut1.mp4]" then the text
+heed-feedback review comments <id> --json   # for code: the page and every comment (author, body, at_ms, media, created_at)
+heed-feedback review ls                     # every page with its comment count
 ```
 
-There is no push notification yet: to wait for feedback, poll `heed review comments <id> --json` from a background `Monitor` loop at a slow cadence (minutes), never in the foreground. `at_ms` is milliseconds into the media named by `media`.
+There is no push notification yet: to wait for feedback, poll `heed-feedback review comments <id> --json` from a background `Monitor` loop at a slow cadence (minutes), never in the foreground. `at_ms` is milliseconds into the media named by `media`.
 
 ## Moderate
 
-The owner sees a Delete button on every comment when the server recognises them: by login, or, when the server uses `token_moderator`, after pressing *Moderate* and typing the moderator token. From a shell: `heed review delete-comment <id> <comment-id>` (the comment id is in parentheses in `heed review comments`).
+The owner sees a Delete button on every comment when the server recognises them: by login, or, when the server uses `token_moderator`, after pressing *Moderate* and typing the moderator token. From a shell: `heed-feedback review delete-comment <id> <comment-id>` (the comment id is in parentheses in `heed-feedback review comments`).
 
 ## Rules
 
