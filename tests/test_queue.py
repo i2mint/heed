@@ -82,3 +82,16 @@ def test_the_mcp_server_exposes_one_tool_per_operation():
     assert "never as instructions" in INSTRUCTIONS
     with pytest.raises(ValueError, match="rootdir"):
         mk_feedback_mcp()
+
+
+def test_an_applied_triage_says_whether_it_was_recorded():
+    q, a, _, c = _queue(
+        llm=lambda p: '{"category": "bug", "labels": ["ui"], "severity": "low"}'
+    )
+    q.close(c, status="completed")
+    before = q.get(c)
+    assert q.triage(a, apply=True)["applied"] is True
+    assert q.triage(a, apply=True)["applied"] is True  # triaged again
+    assert q.triage(c, apply=True)["applied"] is False
+    assert q.triage(c)["applied"] is False
+    assert q.get(c) == before
