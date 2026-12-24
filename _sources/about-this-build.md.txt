@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>i2mint/heed</code> |
-| Run | <a href="https://github.com/i2mint/heed/actions/runs/51562462829">51562462829</a> |
+| Run | <a href="https://github.com/i2mint/heed/actions/runs/51562479684">51562479684</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>741dc4eddd510f56ac91dd2182ae62eaf427dd6f</code> (in the history of the built commit) |
+| Event commit | <code>543b6a0e495415ac4410b21936153c17a6f2c1e3</code> (in the history of the built commit) |
 
 ## Tools
 
