@@ -49,8 +49,8 @@ export const CSS = `
 button { font: inherit; font-weight: 600; cursor: pointer; }
 dialog {
   width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
-  scroll-padding-bottom: 60px; accent-color: var(--_accent);
-  padding: 20px 20px 0; border: 1px solid var(--_border); border-radius: var(--_radius);
+  accent-color: var(--_accent);
+  padding: 20px; border: 1px solid var(--_border); border-radius: var(--_radius);
   background: var(--_bg); color: var(--_fg);
   box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
 }
@@ -70,10 +70,7 @@ textarea { min-height: 110px; resize: vertical; }
 .messages:has(.status:empty + .status:empty) { display: none; }
 .status { margin: 0; }
 .error { color: var(--_error); }
-.actions {
-  display: flex; justify-content: flex-end; gap: 8px;
-  position: sticky; bottom: 0; background: var(--_bg); margin-top: -8px; padding: 8px 0 20px;
-}
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
 .actions button {
   color: inherit;
   padding: 8px 14px; border: 1px solid var(--_border); border-radius: 6px; background: transparent;
@@ -87,8 +84,9 @@ label.check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
 @media (pointer: coarse) {
   .actions button, .check { min-height: 44px; }
   .preview { max-height: 96px; }
+  textarea { min-height: 72px; }
 }
-.hp { position: absolute; left: -10000px; }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .gate:empty { display: none; }
 `;
 
