@@ -13,6 +13,7 @@ from heed.connector import (
     RecentCalls,
     _default_desk,
     feedback_instructions,
+    feedback_tool_from_env,
     forget,
     mk_feedback_tool,
     prune,
@@ -690,3 +691,27 @@ def test_feedback_tool_from_env_options_win_over_the_environment(monkeypatch):
     assert tool.get_desk().consent == "none"
     assert "sent at once" in tool.__doc__
     assert run(tool(kind="praise", summary="Right"))["sent"] is True
+
+
+def test_a_renamed_tool_goes_by_its_own_name():
+    recent = RecentCalls()
+    for tool_name in ("search", "send_note"):
+        recent({"caller": "ana@x.org", "tool": tool_name, "outcome": "ok"})
+    options = {
+        "sink": StoreSink({}),
+        "name": "send_note",
+        "consent": "preview",
+        "recent_calls": recent,
+        "caller": lambda: "ana@x.org",
+    }
+    for tool in (
+        mk_feedback_tool(server="demo", **options),
+        feedback_tool_from_env(defaults={"server": "demo"}, **options),
+    ):
+        preview = run(tool(kind="correction", summary="Wrong"))
+        assert "`search` ok" in preview["will_send"]["text"]
+        assert "send_note" not in preview["will_send"]["text"]
+        assert preview["next"].count("call send_note again") == 2
+        expired = run(tool(confirm="unknown"))
+        assert "Call send_note again" in expired["note"]
+        assert "give_feedback" not in preview["next"] + expired["note"]

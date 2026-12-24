@@ -6,7 +6,8 @@ composes them and deployments swap implementations without touching it:
 - **Origins / CORS**: :func:`origin_allowed`, :func:`cors_headers`,
   :func:`preflight_headers`.
 - **Client identity for rate limiting**: :func:`client_ip` (honours
-  ``X-Forwarded-For`` only from trusted proxies).
+  ``X-Forwarded-For`` only from trusted proxies), and :func:`request_client_ip`, the
+  one place that reads it from a request.
 - **Rate limiting**: the :class:`RateLimiter` protocol, an in-memory default
   (:class:`InMemoryRateLimiter`, per process) and :class:`RedisRateLimiter` (shared
   across workers), looked up by name via :func:`make_rate_limiter`.
@@ -40,6 +41,9 @@ from enlace.ratelimit import (
     client_address,
     parse_networks,
 )
+from starlette.requests import HTTPConnection
+
+from heed._install import pip_install
 
 logger = logging.getLogger("heed.security")
 
@@ -141,6 +145,27 @@ def client_ip(
     return client_address(peer, forwarded_for, trusted=parse_networks(trusted_proxies))
 
 
+def request_client_ip(
+    request: HTTPConnection, *, trusted_proxies: Iterable[str | Network] = ()
+) -> str:
+    """The client address of ``request``: :func:`client_ip` over its peer and headers.
+
+    Every ``X-Forwarded-For`` line counts, joined in the order received: a proxy may
+    append its own line rather than extend the one it was given.
+
+    >>> from starlette.requests import Request
+    >>> lines = [(b"x-forwarded-for", b"6.6.6.6"), (b"x-forwarded-for", b"1.2.3.4")]
+    >>> scope = {"type": "http", "client": ("10.0.0.1", 5000), "headers": lines}
+    >>> request_client_ip(Request(scope), trusted_proxies=["10.0.0.0/8"])
+    '1.2.3.4'
+    """
+    return client_ip(
+        request.client.host if request.client else None,
+        ", ".join(request.headers.getlist("x-forwarded-for")) or None,
+        trusted_proxies=trusted_proxies,
+    )
+
+
 def rate_limit_key(ip: str, *, ipv6_prefix: int = DEFAULT_IPV6_PREFIX) -> str:
     """The bucket key for ``ip``: IPv4 as-is, IPv6 grouped by its /``ipv6_prefix``.
 
@@ -236,7 +261,7 @@ class RedisRateLimiter(_WindowKnobs, RedisLimiter):
     yours). Counters are named ``{namespace}:{window}:{key}:{window number}``.
     """
 
-    install_hint = "pip install 'heed[redis]'"
+    install_hint = pip_install("redis")
 
     def __init__(
         self,

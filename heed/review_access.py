@@ -2,7 +2,7 @@
 
 A review page is a capability (its 128-bit id), and by default stays one forever. This
 module adds what a link sent to a client needs, on top of `caplinks
-<https://github.com/i2mint/caplinks>`_ (the optional ``heed[gate]`` extra): a password,
+<https://github.com/i2mint/caplinks>`_ (the optional ``gate`` extra): a password,
 an expiry, and a revoke, kept as one record per page under ``<root>/access/<id>.json``.
 
 A page **with no record is open**, exactly as before; a page with one is gated. So
@@ -40,7 +40,13 @@ from pathlib import Path
 from fastapi import HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from heed.security import RateLimiter, client_ip, make_rate_limiter, rate_limit_key
+from heed._install import pip_install
+from heed.security import (
+    RateLimiter,
+    make_rate_limiter,
+    rate_limit_key,
+    request_client_ip,
+)
 from heed.threads import read_capped
 
 ACCESS_DIR = "access"
@@ -57,7 +63,7 @@ DFLT_ATTEMPT_WINDOW_S = 300.0
 DFLT_UNLOCK_MAX_AGE_S = 7 * 24 * 3600
 MAX_UNLOCK_BYTES = 2_048
 _MISSING_EXTRA = (
-    "gated review pages need caplinks: pip install 'heed[gate]' (or caplinks itself)"
+    f"gated review pages need caplinks: {pip_install('gate')} (or caplinks itself)"
 )
 
 
@@ -239,10 +245,6 @@ class ReviewGate:
         return response
 
     def _client(self, request: Request) -> str:
-        peer = request.client.host if request.client else None
-        ip = client_ip(
-            peer,
-            request.headers.get("x-forwarded-for"),
-            trusted_proxies=self.trusted_proxies,
+        return rate_limit_key(
+            request_client_ip(request, trusted_proxies=self.trusted_proxies)
         )
-        return rate_limit_key(ip)

@@ -361,10 +361,12 @@ class _FeedbackDesk:
         destination: Optional[str] = None,
         facts: Optional[Callable[[str], Mapping[str, Any]]] = None,
         about_call_pattern: Optional[str] = None,
+        name: str = "give_feedback",
     ):
         if consent not in CONSENT_MODES:
             raise ValueError(f"consent must be one of {CONSENT_MODES}, got {consent!r}")
         self._sink = sink
+        self.name = name  # the tool's name, as the assistant sees it
         self.server = _clip(server, MAX_SHORT_CHARS)
         self.version = _clip(version, MAX_SHORT_CHARS)
         self.consent = consent
@@ -445,7 +447,7 @@ class _FeedbackDesk:
         session, caller = _session_of(ctx), self.caller()
         calls = (
             self.recent_calls.recent(
-                session=session, caller=caller, exclude=("give_feedback",)
+                session=session, caller=caller, exclude=(self.name,)
             )
             if self.recent_calls is not None
             else []
@@ -523,9 +525,9 @@ class _FeedbackDesk:
                 f"'sent as' line above exactly as written, say it goes to "
                 f"{self.operator} and will be {self.destination}, and ask whether "
                 f"to send it. Only after a clear "
-                f"yes, call give_feedback again with confirm='{token}' (other "
+                f"yes, call {self.name} again with confirm='{token}' (other "
                 f"arguments are then ignored). If they want changes, call "
-                f"give_feedback again without confirm to get a new preview."
+                f"{self.name} again without confirm to get a new preview."
             ),
         }
 
@@ -659,7 +661,7 @@ class _FeedbackDesk:
                     "sent": False,
                     "note": (
                         "That preview is unknown or expired; nothing was sent. Call "
-                        "give_feedback again without confirm to show a new preview."
+                        f"{self.name} again without confirm to show a new preview."
                     ),
                 }
             answer = self.send(item, consent="preview")
@@ -1073,6 +1075,7 @@ def mk_feedback_tool(
         destination=destination,
         facts=facts,
         about_call_pattern=about_call_pattern,
+        name=name,
     )
     tool = _make_tool(lambda: desk, name=name, consent=consent)
     tool.desk = desk  # for tests and for a host that wants the pending count
@@ -1139,7 +1142,7 @@ def feedback_tool_from_env(
 
     def get_desk() -> _FeedbackDesk:
         if not desk:
-            desk.append(_desk_from_env(defaults, **options))
+            desk.append(_desk_from_env(defaults, name=name, **options))
         return desk[0]
 
     tool = _make_tool(get_desk, name=name, consent=options.get("consent", _ENV_CONSENT))

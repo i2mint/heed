@@ -1,4 +1,4 @@
-"""The feedback queue as an MCP server (``pip install 'heed[mcp]'``) (#8).
+"""The feedback queue as an MCP server (the ``mcp`` extra) (#8).
 
 Each :class:`~heed.queue.FeedbackQueue` operation becomes one MCP tool through
 ``py2mcp`` (imported only here, on use), so an agent such as Claude Code can list,
@@ -20,6 +20,7 @@ import sys
 from collections.abc import MutableMapping
 from typing import Any
 
+from heed._install import pip_install
 from heed.dedup import Confirm
 from heed.queue import FeedbackQueue
 from heed.triage import LLM
@@ -47,7 +48,7 @@ def mk_feedback_mcp(
     try:
         from py2mcp import mk_mcp_server
     except ImportError as e:  # pragma: no cover - depends on the environment
-        raise ImportError("the MCP server needs py2mcp: pip install 'heed[mcp]'") from e
+        raise ImportError(f"the MCP server needs py2mcp: {pip_install('mcp')}") from e
     if store is None:
         from heed.storage import make_report_store
 
