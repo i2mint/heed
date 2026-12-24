@@ -1,4 +1,4 @@
-> built 2026-12-18 09:55 UTC from 1e1ca3f (main) · heed-feedback 0.0.1. Details: build_info.json
+> built 2026-12-24 09:53 UTC from 99f165a (main) · heed-feedback 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -13,7 +13,7 @@ enlace platform to run. It only reuses enlace’s stdlib-only rate-limit helpers
 installing heed installs the `enlace` package with its own dependencies (uvicorn, cw).
 
 > **Status: design phase.** The competitive landscape, the design rationale, and the
-> roadmap live in [`misc/docs/`](misc/docs/). Work is tracked in GitHub
+> roadmap live in [`misc/docs/`](). Work is tracked in GitHub
 > [issues](https://github.com/i2mint/heed/issues); design decisions in GitHub
 > [discussions](https://github.com/i2mint/heed/discussions).
 
@@ -72,7 +72,7 @@ config = HeedConfig.from_env()   # e.g. HEED_ALLOWED_ORIGINS=https://myapp.examp
 app = make_app(StoreSink({}), config=config)
 ```
 
-For production, set `allowed_origins`, `trusted_proxies` (behind a reverse proxy), `rate_limit_backend="redis"` with `redis_url` (several workers), and `bot_secret` to turn the bot gate on. Embedders also need a Content-Security-Policy that allows the widget: see [`misc/docs/embedding-security.md`](misc/docs/embedding-security.md).
+For production, set `allowed_origins`, `trusted_proxies` (behind a reverse proxy), `rate_limit_backend="redis"` with `redis_url` (several workers), and `bot_secret` to turn the bot gate on. Embedders also need a Content-Security-Policy that allows the widget: see [`misc/docs/embedding-security.md`]().
 
 ## One inbox for bugs, ideas and questions
 
@@ -97,7 +97,7 @@ The backend serves the widget too, so a site adds one tag:
 <script async src="https://feedback.example/heed/widget/heed.js"></script>
 ```
 
-Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, screenshots and their masking, pinning a build with SRI, events, theming and CSP notes: [`widget/README.md`](widget/README.md).
+Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, screenshots and their masking, pinning a build with SRI, events, theming and CSP notes: [`widget/README.md`]().
 
 ## Feedback from inside a conversation (MCP connectors)
 
@@ -135,16 +135,16 @@ heed-feedback review publish cut2.mp4 --to <page-id> --password-file pw.txt --ex
 heed-feedback review revoke <page-id>                                          # end the link for everyone
 ```
 
-A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`](misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md).
+A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`]().
 
 ## Documents
 
-- [`misc/docs/research-report.md`](misc/docs/research-report.md) — the competitive
+- [`misc/docs/research-report.md`]() — the competitive
   landscape: what to reuse / steal / avoid, design patterns, and gotchas (deep
   research with adversarial verification).
-- [`misc/docs/design.md`](misc/docs/design.md) — architecture, the data model, the
+- [`misc/docs/design.md`]() — architecture, the data model, the
   sink interface, and the spectrum of approaches with pros/cons.
-- [`misc/docs/embedding-security.md`](misc/docs/embedding-security.md) — hardening knobs for operators and CSP guidance for sites that embed the widget.
+- [`misc/docs/embedding-security.md`]() — hardening knobs for operators and CSP guidance for sites that embed the widget.
 
 ---
 
@@ -813,8 +813,8 @@ Configuration for the model, should be a dictionary conforming to [`ConfigDict`]
 
 #### retry_after *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
 
-Set with `ok=False` when the sink took nothing \*because it is over a limit it
-keeps for its destination\*: the seconds after which the same report may be
+Set with `ok=False` when the sink took nothing *because it is over a limit it
+keeps for its destination*: the seconds after which the same report may be
 sent again. The ingest endpoint answers it as a retryable 503, not as a
 lost report.
 
@@ -2389,8 +2389,8 @@ malformed or refused image, looked up by name in `image_sanitizers`:
 - `"strip"`: pure Python, no dependency. Walks the container, keeps an allow-list of
   chunks/segments (each length-checked where the format fixes it), rejects unknown
   JPEG markers, and truncates at the end marker. Trailing payloads, metadata (EXIF, XMP,
-  ICC, text chunks, comments) and animation are gone; the \*\*compressed pixel data is
-  kept as sent\*\*, so attacker-chosen bytes can survive inside it.
+  ICC, text chunks, comments) and animation are gone; the **compressed pixel data is
+  kept as sent**, so attacker-chosen bytes can survive inside it.
 - `"none"`: store the bytes as received (explicit opt-out).
 
 Neither rewrite makes a stored file safe to serve on its own (even re-encoded pixel data
@@ -3563,7 +3563,8 @@ composes them and deployments swap implementations without touching it:
 - **Origins / CORS**: [`origin_allowed()`](_autosummary/heed.security.html.md#heed.security.origin_allowed), [`cors_headers()`](_autosummary/heed.security.html.md#heed.security.cors_headers),
   [`preflight_headers()`](_autosummary/heed.security.html.md#heed.security.preflight_headers).
 - **Client identity for rate limiting**: [`client_ip()`](_autosummary/heed.security.html.md#heed.security.client_ip) (honours
-  `X-Forwarded-For` only from trusted proxies).
+  `X-Forwarded-For` only from trusted proxies), and [`request_client_ip()`](_autosummary/heed.security.html.md#heed.security.request_client_ip), the
+  one place that reads it from a request.
 - **Rate limiting**: the [`RateLimiter`](_autosummary/heed.security.html.md#heed.security.RateLimiter) protocol, an in-memory default
   ([`InMemoryRateLimiter`](_autosummary/heed.security.html.md#heed.security.InMemoryRateLimiter), per process) and [`RedisRateLimiter`](_autosummary/heed.security.html.md#heed.security.RedisRateLimiter) (shared
   across workers), looked up by name via [`make_rate_limiter()`](_autosummary/heed.security.html.md#heed.security.make_rate_limiter).
@@ -3580,17 +3581,18 @@ composes them and deployments swap implementations without touching it:
 
 ### Functions
 
-| [`attachment_headers`](_autosummary/heed.security.html.md#heed.security.attachment_headers)(media_type, \*[, ...])         | Headers for serving a stored screenshot (issue #15).                            |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`client_ip`](_autosummary/heed.security.html.md#heed.security.client_ip)(peer, forwarded_for, \*[, ...])         | The client address to rate-limit on (`enlace.ratelimit.client_address()`).      |
-| [`cors_headers`](_autosummary/heed.security.html.md#heed.security.cors_headers)(origin, allowed, \*[, ...])          | CORS response headers for `origin`, or `{}` when it is not allowed.             |
-| [`make_bot_verifier`](_autosummary/heed.security.html.md#heed.security.make_bot_verifier)(provider, secret, \*\*kwargs)   | Return a verifier, or `None` (gate off) when no secret is configured.           |
-| [`make_rate_limiter`](_autosummary/heed.security.html.md#heed.security.make_rate_limiter)([backend, window_seconds, ...]) | Build a limiter from the `rate_limiter_backends` registry by name.              |
-| [`normalize_origin`](_autosummary/heed.security.html.md#heed.security.normalize_origin)(origin)                          | Canonical form of an origin for comparison (lower-case, no trailing slash).     |
-| [`origin_allowed`](_autosummary/heed.security.html.md#heed.security.origin_allowed)(origin, allowed)                   | True if origin is permitted; `allowed=None` allows any (the dev default).       |
-| [`preflight_headers`](_autosummary/heed.security.html.md#heed.security.preflight_headers)(origin, allowed, \*[, ...])     | Headers answering a CORS preflight, or `{}` when the origin is not allowed.     |
-| [`rate_limit_key`](_autosummary/heed.security.html.md#heed.security.rate_limit_key)(ip, \*[, ipv6_prefix])             | The bucket key for `ip`: IPv4 as-is, IPv6 grouped by its /`ipv6_prefix`.        |
-| [`sniff_image_type`](_autosummary/heed.security.html.md#heed.security.sniff_image_type)(data)                            | The media type of `data` from its magic bytes, or None if not an allowed image. |
+| [`attachment_headers`](_autosummary/heed.security.html.md#heed.security.attachment_headers)(media_type, \*[, ...])         | Headers for serving a stored screenshot (issue #15).                                                                     |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| [`client_ip`](_autosummary/heed.security.html.md#heed.security.client_ip)(peer, forwarded_for, \*[, ...])         | The client address to rate-limit on (`enlace.ratelimit.client_address()`).                                               |
+| [`cors_headers`](_autosummary/heed.security.html.md#heed.security.cors_headers)(origin, allowed, \*[, ...])          | CORS response headers for `origin`, or `{}` when it is not allowed.                                                      |
+| [`make_bot_verifier`](_autosummary/heed.security.html.md#heed.security.make_bot_verifier)(provider, secret, \*\*kwargs)   | Return a verifier, or `None` (gate off) when no secret is configured.                                                    |
+| [`make_rate_limiter`](_autosummary/heed.security.html.md#heed.security.make_rate_limiter)([backend, window_seconds, ...]) | Build a limiter from the `rate_limiter_backends` registry by name.                                                       |
+| [`normalize_origin`](_autosummary/heed.security.html.md#heed.security.normalize_origin)(origin)                          | Canonical form of an origin for comparison (lower-case, no trailing slash).                                              |
+| [`origin_allowed`](_autosummary/heed.security.html.md#heed.security.origin_allowed)(origin, allowed)                   | True if origin is permitted; `allowed=None` allows any (the dev default).                                                |
+| [`preflight_headers`](_autosummary/heed.security.html.md#heed.security.preflight_headers)(origin, allowed, \*[, ...])     | Headers answering a CORS preflight, or `{}` when the origin is not allowed.                                              |
+| [`rate_limit_key`](_autosummary/heed.security.html.md#heed.security.rate_limit_key)(ip, \*[, ipv6_prefix])             | The bucket key for `ip`: IPv4 as-is, IPv6 grouped by its /`ipv6_prefix`.                                                 |
+| [`request_client_ip`](_autosummary/heed.security.html.md#heed.security.request_client_ip)(request, \*[, trusted_proxies]) | The client address of `request`: [`client_ip()`](_autosummary/heed.security.html.md#heed.security.client_ip) over its peer and headers. |
+| [`sniff_image_type`](_autosummary/heed.security.html.md#heed.security.sniff_image_type)(data)                            | The media type of `data` from its magic bytes, or None if not an allowed image.                                          |
 
 ### Classes
 
@@ -3774,6 +3776,24 @@ dodged by rotating addresses (`enlace.ratelimit.bucket_key()`).
 >>> rate_limit_key("2001:db8::1") == rate_limit_key("2001:db8::ffff")
 True
 >>> rate_limit_key("1.2.3.4")
+'1.2.3.4'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### heed.security.request_client_ip(request, `*`, trusted_proxies=())
+
+The client address of `request`: [`client_ip()`](_autosummary/heed.security.html.md#heed.security.client_ip) over its peer and headers.
+
+Every `X-Forwarded-For` line counts, joined in the order received: a proxy may
+append its own line rather than extend the one it was given.
+
+```pycon
+>>> from starlette.requests import Request
+>>> lines = [(b"x-forwarded-for", b"6.6.6.6"), (b"x-forwarded-for", b"1.2.3.4")]
+>>> scope = {"type": "http", "client": ("10.0.0.1", 5000), "headers": lines}
+>>> request_client_ip(Request(scope), trusted_proxies=["10.0.0.0/8"])
 '1.2.3.4'
 ```
 
@@ -4140,8 +4160,8 @@ Configuration for the model, should be a dictionary conforming to [`ConfigDict`]
 
 #### retry_after *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
 
-Set with `ok=False` when the sink took nothing \*because it is over a limit it
-keeps for its destination\*: the seconds after which the same report may be
+Set with `ok=False` when the sink took nothing *because it is over a limit it
+keeps for its destination*: the seconds after which the same report may be
 sent again. The ingest endpoint answers it as a retryable 503, not as a
 lost report.
 
@@ -4273,8 +4293,8 @@ Configuration for the model, should be a dictionary conforming to [`ConfigDict`]
 
 #### retry_after *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
 
-Set with `ok=False` when the sink took nothing \*because it is over a limit it
-keeps for its destination\*: the seconds after which the same report may be
+Set with `ok=False` when the sink took nothing *because it is over a limit it
+keeps for its destination*: the seconds after which the same report may be
 sent again. The ingest endpoint answers it as a retryable 503, not as a
 lost report.
 
@@ -5115,7 +5135,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-18 09:55 UTC** from commit 1e1ca3f on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-24 09:53 UTC** from commit 99f165a on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5124,7 +5144,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 1e1ca3fe69fa890936bb6c69d9c82bf0c49c252c |
+| Commit              | 99f165a1f948f2c31e599d98bf67b6297c45ad3f |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -5135,15 +5155,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/heed                                                                   |
-| Run          | 50270567591                                                                   |
+| Run          | 51559583131                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 1e1ca3fe69fa890936bb6c69d9c82bf0c49c252c (in the history of the built commit) |
+| Event commit | 99f165a1f948f2c31e599d98bf67b6297c45ad3f (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -5168,8 +5188,8 @@ heed-feedback is not on PyPI.
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout 1e1ca3fe69fa890936bb6c69d9c82bf0c49c252c
-pip install "epythet==0.2.26"
+git checkout 99f165a1f948f2c31e599d98bf67b6297c45ad3f
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

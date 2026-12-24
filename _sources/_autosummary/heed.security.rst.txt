@@ -23,6 +23,7 @@ heed.security
       origin_allowed
       preflight_headers
       rate_limit_key
+      request_client_ip
       sniff_image_type
    
    .. rubric:: Classes

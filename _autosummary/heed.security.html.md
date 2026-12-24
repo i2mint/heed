@@ -8,7 +8,8 @@ composes them and deployments swap implementations without touching it:
 - **Origins / CORS**: [`origin_allowed()`](#heed.security.origin_allowed), [`cors_headers()`](#heed.security.cors_headers),
   [`preflight_headers()`](#heed.security.preflight_headers).
 - **Client identity for rate limiting**: [`client_ip()`](#heed.security.client_ip) (honours
-  `X-Forwarded-For` only from trusted proxies).
+  `X-Forwarded-For` only from trusted proxies), and [`request_client_ip()`](#heed.security.request_client_ip), the
+  one place that reads it from a request.
 - **Rate limiting**: the [`RateLimiter`](#heed.security.RateLimiter) protocol, an in-memory default
   ([`InMemoryRateLimiter`](#heed.security.InMemoryRateLimiter), per process) and [`RedisRateLimiter`](#heed.security.RedisRateLimiter) (shared
   across workers), looked up by name via [`make_rate_limiter()`](#heed.security.make_rate_limiter).
@@ -25,17 +26,18 @@ composes them and deployments swap implementations without touching it:
 
 ### Functions
 
-| [`attachment_headers`](#heed.security.attachment_headers)(media_type, \*[, ...])         | Headers for serving a stored screenshot (issue #15).                            |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`client_ip`](#heed.security.client_ip)(peer, forwarded_for, \*[, ...])         | The client address to rate-limit on (`enlace.ratelimit.client_address()`).      |
-| [`cors_headers`](#heed.security.cors_headers)(origin, allowed, \*[, ...])          | CORS response headers for `origin`, or `{}` when it is not allowed.             |
-| [`make_bot_verifier`](#heed.security.make_bot_verifier)(provider, secret, \*\*kwargs)   | Return a verifier, or `None` (gate off) when no secret is configured.           |
-| [`make_rate_limiter`](#heed.security.make_rate_limiter)([backend, window_seconds, ...]) | Build a limiter from the `rate_limiter_backends` registry by name.              |
-| [`normalize_origin`](#heed.security.normalize_origin)(origin)                          | Canonical form of an origin for comparison (lower-case, no trailing slash).     |
-| [`origin_allowed`](#heed.security.origin_allowed)(origin, allowed)                   | True if origin is permitted; `allowed=None` allows any (the dev default).       |
-| [`preflight_headers`](#heed.security.preflight_headers)(origin, allowed, \*[, ...])     | Headers answering a CORS preflight, or `{}` when the origin is not allowed.     |
-| [`rate_limit_key`](#heed.security.rate_limit_key)(ip, \*[, ipv6_prefix])             | The bucket key for `ip`: IPv4 as-is, IPv6 grouped by its /`ipv6_prefix`.        |
-| [`sniff_image_type`](#heed.security.sniff_image_type)(data)                            | The media type of `data` from its magic bytes, or None if not an allowed image. |
+| [`attachment_headers`](#heed.security.attachment_headers)(media_type, \*[, ...])         | Headers for serving a stored screenshot (issue #15).                                                                     |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| [`client_ip`](#heed.security.client_ip)(peer, forwarded_for, \*[, ...])         | The client address to rate-limit on (`enlace.ratelimit.client_address()`).                                               |
+| [`cors_headers`](#heed.security.cors_headers)(origin, allowed, \*[, ...])          | CORS response headers for `origin`, or `{}` when it is not allowed.                                                      |
+| [`make_bot_verifier`](#heed.security.make_bot_verifier)(provider, secret, \*\*kwargs)   | Return a verifier, or `None` (gate off) when no secret is configured.                                                    |
+| [`make_rate_limiter`](#heed.security.make_rate_limiter)([backend, window_seconds, ...]) | Build a limiter from the `rate_limiter_backends` registry by name.                                                       |
+| [`normalize_origin`](#heed.security.normalize_origin)(origin)                          | Canonical form of an origin for comparison (lower-case, no trailing slash).                                              |
+| [`origin_allowed`](#heed.security.origin_allowed)(origin, allowed)                   | True if origin is permitted; `allowed=None` allows any (the dev default).                                                |
+| [`preflight_headers`](#heed.security.preflight_headers)(origin, allowed, \*[, ...])     | Headers answering a CORS preflight, or `{}` when the origin is not allowed.                                              |
+| [`rate_limit_key`](#heed.security.rate_limit_key)(ip, \*[, ipv6_prefix])             | The bucket key for `ip`: IPv4 as-is, IPv6 grouped by its /`ipv6_prefix`.                                                 |
+| [`request_client_ip`](#heed.security.request_client_ip)(request, \*[, trusted_proxies]) | The client address of `request`: [`client_ip()`](#heed.security.client_ip) over its peer and headers. |
+| [`sniff_image_type`](#heed.security.sniff_image_type)(data)                            | The media type of `data` from its magic bytes, or None if not an allowed image.                                          |
 
 ### Classes
 
@@ -219,6 +221,24 @@ dodged by rotating addresses (`enlace.ratelimit.bucket_key()`).
 >>> rate_limit_key("2001:db8::1") == rate_limit_key("2001:db8::ffff")
 True
 >>> rate_limit_key("1.2.3.4")
+'1.2.3.4'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### heed.security.request_client_ip(request, `*`, trusted_proxies=())
+
+The client address of `request`: [`client_ip()`](#heed.security.client_ip) over its peer and headers.
+
+Every `X-Forwarded-For` line counts, joined in the order received: a proxy may
+append its own line rather than extend the one it was given.
+
+```pycon
+>>> from starlette.requests import Request
+>>> lines = [(b"x-forwarded-for", b"6.6.6.6"), (b"x-forwarded-for", b"1.2.3.4")]
+>>> scope = {"type": "http", "client": ("10.0.0.1", 5000), "headers": lines}
+>>> request_client_ip(Request(scope), trusted_proxies=["10.0.0.0/8"])
 '1.2.3.4'
 ```
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-18T09:55:47Z",
+  "built_at": "2026-12-24T09:53:23Z",
   "package": {
     "name": "heed-feedback",
     "version": "0.0.1",
@@ -9,28 +9,28 @@
   },
   "git": {
     "available": true,
-    "commit": "1e1ca3fe69fa890936bb6c69d9c82bf0c49c252c",
-    "short_commit": "1e1ca3f",
+    "commit": "99f165a1f948f2c31e599d98bf67b6297c45ad3f",
+    "short_commit": "99f165a",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/heed",
-    "commit_url": "https://github.com/i2mint/heed/commit/1e1ca3fe69fa890936bb6c69d9c82bf0c49c252c",
+    "commit_url": "https://github.com/i2mint/heed/commit/99f165a1f948f2c31e599d98bf67b6297c45ad3f",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/heed",
-    "sha": "1e1ca3fe69fa890936bb6c69d9c82bf0c49c252c",
+    "sha": "99f165a1f948f2c31e599d98bf67b6297c45ad3f",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50270567591",
-    "run_url": "https://github.com/i2mint/heed/actions/runs/50270567591",
+    "run_id": "51559583131",
+    "run_url": "https://github.com/i2mint/heed/actions/runs/51559583131",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.26",
+    "epythet": "0.2.32",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -56,7 +56,7 @@
   },
   "site": {
     "modules_documented": 26,
-    "objects_documented": 376
+    "objects_documented": 377
   },
   "pypi": {
     "checked": true,
@@ -64,7 +64,7 @@
     "relation": "unknown",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/heed && cd heed\ngit checkout 1e1ca3fe69fa890936bb6c69d9c82bf0c49c252c\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/heed && cd heed\ngit checkout 99f165a1f948f2c31e599d98bf67b6297c45ad3f\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

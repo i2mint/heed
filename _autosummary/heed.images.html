@@ -432,8 +432,8 @@ raised (the router answers 503).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;strip&quot;</span></code>: pure Python, no dependency. Walks the container, keeps an allow-list of
 chunks/segments (each length-checked where the format fixes it), rejects unknown
 JPEG markers, and truncates at the end marker. Trailing payloads, metadata (EXIF, XMP,
-ICC, text chunks, comments) and animation are gone; the **compressed pixel data is
-kept as sent**, so attacker-chosen bytes can survive inside it.</p></li>
+ICC, text chunks, comments) and animation are gone; the <strong>compressed pixel data is
+kept as sent</strong>, so attacker-chosen bytes can survive inside it.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>: store the bytes as received (explicit opt-out).</p></li>
 </ul>
 <p>Neither rewrite makes a stored file safe to serve on its own (even re-encoded pixel data

@@ -421,7 +421,8 @@ composes them and deployments swap implementations without touching it:</p>
 <li><p><strong>Origins / CORS</strong>: <a class="reference internal" href="#heed.security.origin_allowed" title="heed.security.origin_allowed"><code class="xref py py-func docutils literal notranslate"><span class="pre">origin_allowed()</span></code></a>, <a class="reference internal" href="#heed.security.cors_headers" title="heed.security.cors_headers"><code class="xref py py-func docutils literal notranslate"><span class="pre">cors_headers()</span></code></a>,
 <a class="reference internal" href="#heed.security.preflight_headers" title="heed.security.preflight_headers"><code class="xref py py-func docutils literal notranslate"><span class="pre">preflight_headers()</span></code></a>.</p></li>
 <li><p><strong>Client identity for rate limiting</strong>: <a class="reference internal" href="#heed.security.client_ip" title="heed.security.client_ip"><code class="xref py py-func docutils literal notranslate"><span class="pre">client_ip()</span></code></a> (honours
-<code class="docutils literal notranslate"><span class="pre">X-Forwarded-For</span></code> only from trusted proxies).</p></li>
+<code class="docutils literal notranslate"><span class="pre">X-Forwarded-For</span></code> only from trusted proxies), and <a class="reference internal" href="#heed.security.request_client_ip" title="heed.security.request_client_ip"><code class="xref py py-func docutils literal notranslate"><span class="pre">request_client_ip()</span></code></a>, the
+one place that reads it from a request.</p></li>
 <li><p><strong>Rate limiting</strong>: the <a class="reference internal" href="#heed.security.RateLimiter" title="heed.security.RateLimiter"><code class="xref py py-class docutils literal notranslate"><span class="pre">RateLimiter</span></code></a> protocol, an in-memory default
 (<a class="reference internal" href="#heed.security.InMemoryRateLimiter" title="heed.security.InMemoryRateLimiter"><code class="xref py py-class docutils literal notranslate"><span class="pre">InMemoryRateLimiter</span></code></a>, per process) and <a class="reference internal" href="#heed.security.RedisRateLimiter" title="heed.security.RedisRateLimiter"><code class="xref py py-class docutils literal notranslate"><span class="pre">RedisRateLimiter</span></code></a> (shared
 across workers), looked up by name via <a class="reference internal" href="#heed.security.make_rate_limiter" title="heed.security.make_rate_limiter"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_rate_limiter()</span></code></a>.</p></li>
@@ -470,7 +471,10 @@ secret is configured (off otherwise).</p></li>
 <tr class="row-odd"><td><p><a class="reference internal" href="#heed.security.rate_limit_key" title="heed.security.rate_limit_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rate_limit_key</span></code></a>(ip, *[, ipv6_prefix])</p></td>
 <td><p>The bucket key for <code class="docutils literal notranslate"><span class="pre">ip</span></code>: IPv4 as-is, IPv6 grouped by its /<code class="docutils literal notranslate"><span class="pre">ipv6_prefix</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#heed.security.sniff_image_type" title="heed.security.sniff_image_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sniff_image_type</span></code></a>(data)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#heed.security.request_client_ip" title="heed.security.request_client_ip"><code class="xref py py-obj docutils literal notranslate"><span class="pre">request_client_ip</span></code></a>(request, *[, trusted_proxies])</p></td>
+<td><p>The client address of <code class="docutils literal notranslate"><span class="pre">request</span></code>: <a class="reference internal" href="#heed.security.client_ip" title="heed.security.client_ip"><code class="xref py py-func docutils literal notranslate"><span class="pre">client_ip()</span></code></a> over its peer and headers.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#heed.security.sniff_image_type" title="heed.security.sniff_image_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sniff_image_type</span></code></a>(data)</p></td>
 <td><p>The media type of <code class="docutils literal notranslate"><span class="pre">data</span></code> from its magic bytes, or None if not an allowed image.</p></td>
 </tr>
 </tbody>
@@ -714,6 +718,26 @@ dodged by rotating addresses (<code class="xref py py-func docutils literal notr
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="heed.security.request_client_ip">
+<span class="sig-prename descclassname"><span class="pre">heed.security.</span></span><span class="sig-name descname"><span class="pre">request_client_ip</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">trusted_proxies</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/security.html#request_client_ip"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.security.request_client_ip" title="Link to this definition">#</a></dt>
+<dd><p>The client address of <code class="docutils literal notranslate"><span class="pre">request</span></code>: <a class="reference internal" href="#heed.security.client_ip" title="heed.security.client_ip"><code class="xref py py-func docutils literal notranslate"><span class="pre">client_ip()</span></code></a> over its peer and headers.</p>
+<p>Every <code class="docutils literal notranslate"><span class="pre">X-Forwarded-For</span></code> line counts, joined in the order received: a proxy may
+append its own line rather than extend the one it was given.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">starlette.requests</span><span class="w"> </span><span class="kn">import</span> <span class="n">Request</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">lines</span> <span class="o">=</span> <span class="p">[(</span><span class="sa">b</span><span class="s2">"x-forwarded-for"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"6.6.6.6"</span><span class="p">),</span> <span class="p">(</span><span class="sa">b</span><span class="s2">"x-forwarded-for"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"1.2.3.4"</span><span class="p">)]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">scope</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"http"</span><span class="p">,</span> <span class="s2">"client"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"10.0.0.1"</span><span class="p">,</span> <span class="mi">5000</span><span class="p">),</span> <span class="s2">"headers"</span><span class="p">:</span> <span class="n">lines</span><span class="p">}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">request_client_ip</span><span class="p">(</span><span class="n">Request</span><span class="p">(</span><span class="n">scope</span><span class="p">),</span> <span class="n">trusted_proxies</span><span class="o">=</span><span class="p">[</span><span class="s2">"10.0.0.0/8"</span><span class="p">])</span>
+<span class="go">'1.2.3.4'</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="heed.security.sniff_image_type">
 <span class="sig-prename descclassname"><span class="pre">heed.security.</span></span><span class="sig-name descname"><span class="pre">sniff_image_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/security.html#sniff_image_type"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.security.sniff_image_type" title="Link to this definition">#</a></dt>
 <dd><p>The media type of <code class="docutils literal notranslate"><span class="pre">data</span></code> from its magic bytes, or None if not an allowed image.</p>
@@ -798,6 +822,7 @@ dodged by rotating addresses (<code class="xref py py-func docutils literal notr
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.security.origin_allowed"><code class="docutils literal notranslate"><span class="pre">origin_allowed()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.security.preflight_headers"><code class="docutils literal notranslate"><span class="pre">preflight_headers()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.security.rate_limit_key"><code class="docutils literal notranslate"><span class="pre">rate_limit_key()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.security.request_client_ip"><code class="docutils literal notranslate"><span class="pre">request_client_ip()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#heed.security.sniff_image_type"><code class="docutils literal notranslate"><span class="pre">sniff_image_type()</span></code></a></li>
 </ul>
   </nav></div>

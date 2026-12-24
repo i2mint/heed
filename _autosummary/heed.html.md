@@ -650,8 +650,8 @@ Configuration for the model, should be a dictionary conforming to [`ConfigDict`]
 
 #### retry_after *: [float](https://docs.python.org/3/builtins/functions.html#float) | [None](https://docs.python.org/3/builtins/constants.html#None)*
 
-Set with `ok=False` when the sink took nothing \*because it is over a limit it
-keeps for its destination\*: the seconds after which the same report may be
+Set with `ok=False` when the sink took nothing *because it is over a limit it
+keeps for its destination*: the seconds after which the same report may be
 sent again. The ingest endpoint answers it as a retryable 503, not as a
 lost report.
 

@@ -518,8 +518,8 @@ destinations are added by writing a sink, never by editing a dispatcher.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="heed.sinks.base.SinkResult.retry_after">
 <span class="sig-name descname"><span class="pre">retry_after</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#heed.sinks.base.SinkResult.retry_after" title="Link to this definition">#</a></dt>
-<dd><p>Set with <code class="docutils literal notranslate"><span class="pre">ok=False</span></code> when the sink took nothing *because it is over a limit it
-keeps for its destination*: the seconds after which the same report may be
+<dd><p>Set with <code class="docutils literal notranslate"><span class="pre">ok=False</span></code> when the sink took nothing <em>because it is over a limit it
+keeps for its destination</em>: the seconds after which the same report may be
 sent again. The ingest endpoint answers it as a retryable 503, not as a
 lost report.</p>
 </dd></dl>

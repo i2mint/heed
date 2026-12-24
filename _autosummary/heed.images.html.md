@@ -20,8 +20,8 @@ malformed or refused image, looked up by name in `image_sanitizers`:
 - `"strip"`: pure Python, no dependency. Walks the container, keeps an allow-list of
   chunks/segments (each length-checked where the format fixes it), rejects unknown
   JPEG markers, and truncates at the end marker. Trailing payloads, metadata (EXIF, XMP,
-  ICC, text chunks, comments) and animation are gone; the \*\*compressed pixel data is
-  kept as sent\*\*, so attacker-chosen bytes can survive inside it.
+  ICC, text chunks, comments) and animation are gone; the **compressed pixel data is
+  kept as sent**, so attacker-chosen bytes can survive inside it.
 - `"none"`: store the bytes as received (explicit opt-out).
 
 Neither rewrite makes a stored file safe to serve on its own (even re-encoded pixel data

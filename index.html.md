@@ -9,7 +9,7 @@ enlace platform to run. It only reuses enlace’s stdlib-only rate-limit helpers
 installing heed installs the `enlace` package with its own dependencies (uvicorn, cw).
 
 > **Status: design phase.** The competitive landscape, the design rationale, and the
-> roadmap live in [`misc/docs/`](misc/docs/). Work is tracked in GitHub
+> roadmap live in [`misc/docs/`](). Work is tracked in GitHub
 > [issues](https://github.com/i2mint/heed/issues); design decisions in GitHub
 > [discussions](https://github.com/i2mint/heed/discussions).
 
@@ -68,7 +68,7 @@ config = HeedConfig.from_env()   # e.g. HEED_ALLOWED_ORIGINS=https://myapp.examp
 app = make_app(StoreSink({}), config=config)
 ```
 
-For production, set `allowed_origins`, `trusted_proxies` (behind a reverse proxy), `rate_limit_backend="redis"` with `redis_url` (several workers), and `bot_secret` to turn the bot gate on. Embedders also need a Content-Security-Policy that allows the widget: see [`misc/docs/embedding-security.md`](misc/docs/embedding-security.md).
+For production, set `allowed_origins`, `trusted_proxies` (behind a reverse proxy), `rate_limit_backend="redis"` with `redis_url` (several workers), and `bot_secret` to turn the bot gate on. Embedders also need a Content-Security-Policy that allows the widget: see [`misc/docs/embedding-security.md`]().
 
 ## One inbox for bugs, ideas and questions
 
@@ -93,7 +93,7 @@ The backend serves the widget too, so a site adds one tag:
 <script async src="https://feedback.example/heed/widget/heed.js"></script>
 ```
 
-Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, screenshots and their masking, pinning a build with SRI, events, theming and CSP notes: [`widget/README.md`](widget/README.md).
+Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, screenshots and their masking, pinning a build with SRI, events, theming and CSP notes: [`widget/README.md`]().
 
 ## Feedback from inside a conversation (MCP connectors)
 
@@ -131,16 +131,16 @@ heed-feedback review publish cut2.mp4 --to <page-id> --password-file pw.txt --ex
 heed-feedback review revoke <page-id>                                          # end the link for everyone
 ```
 
-A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`](misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md).
+A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`]().
 
 ## Documents
 
-- [`misc/docs/research-report.md`](misc/docs/research-report.md) — the competitive
+- [`misc/docs/research-report.md`]() — the competitive
   landscape: what to reuse / steal / avoid, design patterns, and gotchas (deep
   research with adversarial verification).
-- [`misc/docs/design.md`](misc/docs/design.md) — architecture, the data model, the
+- [`misc/docs/design.md`]() — architecture, the data model, the
   sink interface, and the spectrum of approaches with pros/cons.
-- [`misc/docs/embedding-security.md`](misc/docs/embedding-security.md) — hardening knobs for operators and CSP guidance for sites that embed the widget.
+- [`misc/docs/embedding-security.md`]() — hardening knobs for operators and CSP guidance for sites that embed the widget.
 
 ---
 
