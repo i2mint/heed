@@ -62,7 +62,6 @@ from heed.routing import Moderator, SinkResolver, accept_all
 from heed.security import (
     BotVerifier,
     RateLimiter,
-    client_ip,
     cors_headers,
     make_bot_verifier,
     make_rate_limiter,
@@ -71,6 +70,7 @@ from heed.security import (
     parse_networks,
     preflight_headers,
     rate_limit_key,
+    request_client_ip,
     sniff_image_type,
 )
 from heed.sinks.base import Sink
@@ -510,13 +510,7 @@ def make_router(
             raise HTTPException(
                 status_code=403, detail="origin not allowed", headers=_RESPONSE_HEADERS
             )
-        ip = client_ip(
-            request.client.host if request.client else None,
-            # Every X-Forwarded-For line, in order: a proxy appends its own line, so
-            # reading only the first would let the client's forged line choose the IP.
-            ", ".join(request.headers.getlist("x-forwarded-for")) or None,
-            trusted_proxies=trusted_networks,
-        )
+        ip = request_client_ip(request, trusted_proxies=trusted_networks)
         bucket = rate_limit_key(ip, ipv6_prefix=cfg.ipv6_rate_limit_prefix)
         await _enforce_limit(ip_limiter, bucket, origin)
         site_sink = _sink_for(origin)

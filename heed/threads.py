@@ -51,7 +51,12 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, ValidationError
 
 from heed.base import _clean_text, _non_blank, normalize_newlines
-from heed.security import RateLimiter, client_ip, make_rate_limiter, rate_limit_key
+from heed.security import (
+    RateLimiter,
+    make_rate_limiter,
+    rate_limit_key,
+    request_client_ip,
+)
 
 logger = logging.getLogger("heed.threads")
 
@@ -357,12 +362,9 @@ def make_thread_router(
                 "trusted_proxies are set, so every visitor shares one rate-limit "
                 "bucket; pass trusted_proxies=['127.0.0.1', '::1'] behind a proxy"
             )
-        ip = client_ip(
-            peer,
-            request.headers.get("x-forwarded-for"),
-            trusted_proxies=trusted_proxies,
+        return rate_limit_key(
+            request_client_ip(request, trusted_proxies=trusted_proxies)
         )
-        return rate_limit_key(ip)
 
     @router.get("/threads/{thread}")
     def get_thread(thread: str, request: Request, response: Response):
