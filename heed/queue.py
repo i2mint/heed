@@ -168,8 +168,8 @@ class FeedbackQueue:
             return self.get(report_id)
 
         def triage_report(report_id: str, apply: bool = False) -> dict:
-            """Propose category, labels, severity, summary; apply=True records it, unless
-            the report is past triage (`applied` in the answer says whether it did)."""
+            """Propose category, labels, severity, summary; apply=True records it,
+            unless the report is past triage (`applied` in the answer says which)."""
             return self.triage(report_id, apply=apply)
 
         def find_duplicate_reports(report_id: str, k: int = 5) -> list[dict]:
