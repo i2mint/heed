@@ -4,7 +4,7 @@ The issue-creating call is dependency-injected (``create_issue``) so the sink is
 testable without network access and so the credential-brokering strategy (a GitHub App
 minting short-lived installation tokens, or a server-side token) is pluggable. A
 convenience factory builds a ``create_issue`` from a token via ``ghapi`` (lazy import,
-the ``heed[github]`` extra).
+the ``github`` extra).
 
 Hard platform limit (see misc/docs/design.md): there is no GitHub API to attach an image
 to an issue. Resolve a ``screenshot_url`` (committed-file / attachment-store URL) and
@@ -25,6 +25,7 @@ from typing import Any, Optional
 
 from pydantic import TypeAdapter
 
+from heed._install import pip_install
 from heed.base import Category, Report, Status
 from heed.board import PublicItem
 from heed.sinks.base import BaseSink, SinkResult
@@ -480,7 +481,7 @@ def _collapsible(summary: str, content: str) -> list[str]:
 def github_sink_from_token(repo: str, token: str, **kwargs) -> GitHubIssuesSink:
     """Build a GitHubIssuesSink that creates issues in ``repo`` ('owner/name').
 
-    Requires the ``heed[github]`` extra. ``token`` is a server-side credential (a GitHub
+    Requires the ``github`` extra. ``token`` is a server-side credential (a GitHub
     App installation token or a PAT) — never shipped to the browser.
     """
     try:
@@ -488,7 +489,7 @@ def github_sink_from_token(repo: str, token: str, **kwargs) -> GitHubIssuesSink:
     except ImportError as e:  # pragma: no cover - exercised only without the extra
         raise ImportError(
             "GitHubIssuesSink via token needs the 'github' extra: "
-            "pip install 'heed[github]'"
+            f"{pip_install('github')}"
         ) from e
 
     owner, _, name = repo.partition("/")

@@ -181,7 +181,7 @@ def test_reencode_without_pillow_fails_at_construction(monkeypatch):
     import heed.images
 
     monkeypatch.setattr(heed.images, "pillow_available", lambda: False)
-    with pytest.raises(ImportError, match="heed\\[images\\]"):
+    with pytest.raises(ImportError, match="heed-feedback\\[images\\]"):
         make_image_sanitizer("reencode")
     # and "auto" falls back to the pure-Python strip
     assert make_image_sanitizer("auto") is strip_image

@@ -11,7 +11,7 @@ malformed or refused image, looked up by name in :data:`image_sanitizers`:
 - ``"auto"`` (default): ``"reencode"`` when Pillow is installed, else ``"strip"`` (with
   a warning at startup).
 - ``"reencode"``: ``strip`` first (structure and cost checks), then decode and re-save
-  the first frame with Pillow (``pip install heed[images]``). Only freshly encoded
+  the first frame with Pillow (the ``images`` extra). Only freshly encoded
   pixels are stored: no metadata, comments, extra frames or trailing data. At most
   ``max_concurrent`` re-encodes run at once; beyond that :class:`SanitizerBusy` is
   raised (the router answers 503).
@@ -41,6 +41,8 @@ import struct
 import threading
 import zlib
 from collections.abc import Callable
+
+from heed._install import pip_install
 
 logger = logging.getLogger("heed.images")
 
@@ -334,8 +336,8 @@ def _reencode_sanitizer(
 ) -> ImageSanitizer:
     if not pillow_available():
         raise ImportError(
-            "screenshot_sanitizer='reencode' needs Pillow: pip install 'heed[images]' "
-            "(or use 'strip', which needs nothing)"
+            "screenshot_sanitizer='reencode' needs Pillow: "
+            f"{pip_install('images')} (or use 'strip', which needs nothing)"
         )
     if max_concurrent < 1:
         raise ValueError(f"max_concurrent must be at least 1, got {max_concurrent}")
@@ -358,7 +360,7 @@ def _auto_sanitizer(**kwargs) -> ImageSanitizer:
     logger.warning(
         "heed: Pillow is not installed, so screenshots are only stripped, not "
         "re-encoded (compressed pixel data is kept as sent). "
-        "Install heed[images] for re-encoding."
+        f"For re-encoding: {pip_install('images')}"
     )
     return _strip_sanitizer(**kwargs)
 
