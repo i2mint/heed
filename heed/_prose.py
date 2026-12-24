@@ -50,6 +50,9 @@ _UUID = re.compile(r"(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 _REFERENCE_PIECE = re.compile(r"[^\W\d_]*\d*(?:[vT]\d+)?|.{1,3}")
 
 
+_MIN_LETTER_KEY = 30  # letters in a row, more than a long word has
+
+
 def _has_digit(text: str) -> bool:
     return any(c.isdigit() for c in text)
 
@@ -82,9 +85,10 @@ def _is_opaque(text: str) -> bool:
     if _has_digit(text) and _reads_as_reference(text):
         return False
     return _looks_like_token(text) or any(  # "hf_" and a long run of letters
-        _looks_like_token(piece)
+        len(piece) >= _MIN_LETTER_KEY
+        and not _has_digit(piece)
+        and _looks_like_token(piece)
         for piece in re.split(r"[-_]", text)
-        if not _has_digit(piece)
     )
 
 
@@ -283,7 +287,9 @@ def _mask_card(m: re.Match[str]) -> str:
 
 # -------------------------------------------------------------------------------- URLs
 
-_PASSWORD_KEY = re.compile(r"(?:.*_)?(?:pw|mdp|passcode|passphrase)")
+_PASSWORD_KEY = re.compile(
+    r"(?:.*_)?(?:pw|mdp|pass|pass_?(?:code|phrase|key)|pin_?code)"
+)
 # Query keys that carry a login step as often as a filter: only a plain word is kept.
 _LOGIN_KEY = re.compile(
     r"(?:.*_)?(?:state|ticket|key|jwt|nonce|assertion|otp|magic|hmac|sig|sess|[a-z]*sid)"
