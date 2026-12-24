@@ -5,12 +5,13 @@ rules are greedy. A note about a wrong answer is different: the person sees the 
 text and says yes, and the note is useless without the version, the record or the page
 it is about. :func:`mask_prose` starts from the same rules and swaps the ones that
 take ordinary words, record ids and version numbers for narrower ones. Secrets, e-mail
-addresses, phone numbers and card numbers still go.
+addresses, phone numbers and card numbers still go. Text that nobody reads first keeps
+the rules of :mod:`heed.redact`.
 
-It also masks IBANs and phone numbers written the national way, with a leading 0
-(``06 12 34 56 78``, ``030 1234567``). Those two rules are here and not in ``redact.py``
-because the widget's recorder, which mirrors that file, has no room left in its size
-budget.
+It also masks IBANs and phone numbers written the national way with a leading 0
+(``06 12 34 56 78``, ``030 1234567``); a number that starts otherwise is only masked in
+its international form. Those two rules are here and not in ``redact.py`` because the
+widget's recorder, which mirrors that file, has no room left in its size budget.
 
 >>> mask_prose("In version 1.2.3.4 the basic plan of ana@example.com shows no author")
 'In version 1.2.3.4 the basic plan of [email] shows no author'
@@ -20,6 +21,7 @@ budget.
 
 from __future__ import annotations
 
+import base64
 import re
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
@@ -40,17 +42,20 @@ from heed.redact import (
     _secret_value,
 )
 
-# ------------------------------------------------------------------- what is a secret
+# ------------------------------------------------------------ references and tokens
 
 _UUID = re.compile(r"(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
-_CASE_CHANGE = re.compile(r"[a-z][A-Z]")
-_MIN_KEY_LEN = 8  # after "Bearer": "hunter42", not "B2B" or "GPT4"
-_MIN_CASED_LEN = 12  # case changing twice or more: "dXNlcjpwYXNz", not "JavaScript"
-_MAX_ODD_PIECE = 3  # a reference's pieces are words, numbers, or short ("q3", "v2")
+# A reference's pieces: a word, a number, both ("LEGIARTI000006", "12345v2", "24T10"),
+# or short ("q3b")
+_REFERENCE_PIECE = re.compile(r"[^\W\d_]*\d*(?:[vT]\d+)?|.{1,3}")
 
 
 def _has_digit(text: str) -> bool:
     return any(c.isdigit() for c in text)
+
+
+def _has_letter(text: str) -> bool:
+    return any(c.isalpha() for c in text)
 
 
 def _reads_as_reference(run: str) -> bool:
@@ -62,13 +67,12 @@ def _reads_as_reference(run: str) -> bool:
     False
     """
     return bool(_UUID.fullmatch(run)) or all(
-        len(piece) <= _MAX_ODD_PIECE or piece.isdigit() or piece.isalpha()
-        for piece in re.split(r"[-_.]", run)
+        _REFERENCE_PIECE.fullmatch(piece) for piece in re.split(r"[-_.]", run)
     )
 
 
 def _is_opaque(text: str) -> bool:
-    """Whether a piece of a URL is a token: like a request URL's, references aside.
+    """Whether a piece of a URL is a token: as in a request URL, references aside.
 
     >>> [_is_opaque(s) for s in ("9f8e7d6c5b4a3f2e", "AbCdEfGhIjKlMnOpQrSt")]
     [True, True]
@@ -80,66 +84,90 @@ def _is_opaque(text: str) -> bool:
     return _looks_like_token(text)
 
 
-def _is_credential(scheme: str, value: str) -> bool:
-    """Whether what follows an authorization ``scheme`` is a key, not the next word.
-
-    >>> [_is_credential("bearer", s) for s in ("abcdef123456", "qwertyuiop", "token")]
-    [True, True, False]
-    >>> [_is_credential("basic", s) for s in ("dXNlcjpwYXNz", "plan", "JavaScript")]
-    [True, False, False]
-    """
-    if value.endswith("=") or _UUID.fullmatch(value) or _is_opaque(value):
-        return True
-    if len(value) < _MIN_KEY_LEN:
-        return False
-    if value.isdigit() or (_has_digit(value) and not _reads_as_reference(value)):
-        return True
-    if scheme.lower() == "bearer":  # few words follow this one in a sentence
-        return not value.lower().startswith(("auth", "token"))
-    return len(value) >= _MIN_CASED_LEN and len(_CASE_CHANGE.findall(value)) > 1
+_WORDY = re.compile(
+    r"[^\W\d_]{5,}"
+)  # what a slug has and a grouped licence key has not
 
 
-# ------------------------------------------------------------------- narrower rules
+def _mask_long_run(m: re.Match[str]) -> str:
+    run = m.group()
+    slug = _WORDY.search(run) and _reads_as_reference(run)
+    keep = slug or _UUID.fullmatch(run) or not (_has_digit(run) and _has_letter(run))
+    return run if keep else "[id]"
 
-_AUTH_OR_TOKEN = re.compile(r"(?i)auth|token")
+
+# --------------------------------------------------------------- keys and credentials
+
+# Ordinary words that hold a sensitive one ("auth", "secret").
+_ORDINARY_WORD = re.compile(
+    r"(?i)author(?:s|ed|ity|ities)?(?!i[sz])|authentic(?:ated|ity)?(?!at)"
+    r"|secretar(?:y|ies|iat)"
+)
+_TOKEN_COUNT = re.compile(r"(?i)(?:\w*[_-])?tokens|token[_-]?(?:count|limit|usage)")
+_COUNT = re.compile(r"\d{1,7}\.?")
 
 
 def _is_secret_key(key: str) -> bool:
     """Whether the value of ``key`` is a secret, in a sentence as in a setting.
 
-    As in ``redact.py``, except that "auth" and "token" count only as a word of the
-    key or at the end of one.
-
-    >>> [_is_secret_key(k) for k in ("token", "access_token", "authToken", "password")]
+    >>> [_is_secret_key(k) for k in ("token", "authToken", "GITHUB_TOKEN2", "password")]
     [True, True, True, True]
-    >>> [_is_secret_key(k) for k in ("author", "authority", "tokens", "page")]
+    >>> [_is_secret_key(k) for k in ("author", "authority", "secretary", "page")]
     [False, False, False, False]
     """
-    words = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", key).lower()
-    return any(
-        word.endswith(("auth", "token"))
-        or word.startswith(("authtoken", "authkey", "authcode"))
-        for word in re.split(r"[_-]", words)
-    ) or _is_sensitive_key(_AUTH_OR_TOKEN.sub("", key))
+    return _is_sensitive_key(_ORDINARY_WORD.sub("", key))
+
+
+_mask_secret_value = _secret_value(REDACTED, is_secret=_is_secret_key)
+
+
+def _mask_key_value(m: re.Match[str]) -> str:
+    if _TOKEN_COUNT.fullmatch(m.group(1)) and _COUNT.fullmatch(m.group(3)):
+        return m.group()  # "tokens: 1200"
+    return _mask_secret_value(m)
+
+
+def _is_basic_credential(value: str) -> bool:
+    """Whether ``value`` is base64 for ``user:password``."""
+    try:
+        text = base64.b64decode(value + "=" * (-len(value) % 4), validate=True).decode()
+    except ValueError:
+        return False
+    return ":" in text and text.isprintable()
+
+
+def _is_credential(scheme: str, value: str) -> bool:
+    """Whether what follows an authorization ``scheme`` is a key, not the next word.
+
+    >>> [_is_credential("Bearer", s) for s in ("abc123", "qwertyuiop", "token")]
+    [True, True, False]
+    >>> [_is_credential("basic", s) for s in ("YTpi", "plan", "B2B", "JavaScript")]
+    [True, False, False, False]
+    """
+    if value.endswith("=") or _UUID.fullmatch(value) or _is_opaque(value):
+        return True
+    if _has_digit(value):
+        if scheme.lower() in ("bearer", "token"):
+            return _has_letter(value) or len(value) >= 8
+        return len(value) >= 8 and not _reads_as_reference(value)
+    if scheme in ("Bearer", "BEARER"):  # as in a header, not "the bearer presents it"
+        return len(value) >= 7 and not value.lower().startswith(("auth", "token"))
+    return scheme.lower() == "basic" and _is_basic_credential(value)
 
 
 def _mask_after_scheme(m: re.Match[str]) -> str:
-    """``Bearer <credential>`` goes; "basic plan" and "token limit" stay."""
     scheme, space = m.group(1), m.group(2)
     value = m.group()[len(scheme + space) :].rstrip(".")
     return f"{scheme}{space}{REDACTED}" if _is_credential(scheme, value) else m.group()
 
 
-def _mask_long_run(m: re.Match[str]) -> str:
-    run = m.group()
-    mixed = _has_digit(run) and any(c.isalpha() for c in run)
-    return "[id]" if mixed and not _reads_as_reference(run) else run
+# ------------------------------------------------------------------- version numbers
 
-
-# "version 1.2.3.4", "v1.2.3.4", "from version 1.2.3.4 to 1.2.3.5"
+# "version 1.2.3.4", "v1.2.3.4", "from version 1.2.3.4 to 1.2.3.5", "/releases/1.2.3.4"
+_VERSION_WORD = r"versions?|ver|releases?|build|firmware|chrome|section"
 _VERSION_BEFORE = re.compile(
-    r"(?i)(?:\b(?:versions?|ver|release|build)\.?(?: (?:is|was|number))?[ :=]*"
-    r"(?:v?\d[\d.]*,? (?:(?:to|and|or|than) )?)*v?|\bv\.? ?)$"
+    rf"(?i)(?:\b(?:{_VERSION_WORD})\.?(?: (?:is|was|number))?[ :=/]*"
+    r"(?:v?\d[\d.]*,? (?:(?:to|and|or|than|et|ou|à|und|oder|bis) )?)*v?|\bv\.? ?)$"
 )
 _VERSION_WINDOW = 48  # characters before a dotted number that may name it a version
 
@@ -152,32 +180,46 @@ def _mask_ipv4(m: re.Match[str]) -> str:
 
 _NARROWER: dict[_Rule, _Replacement] = {
     _SCHEME_RULE: _mask_after_scheme,
-    _KEY_VALUE_RULE: _secret_value(REDACTED, is_secret=_is_secret_key),
+    _KEY_VALUE_RULE: _mask_key_value,
     _LONG_RUN_RULE: _mask_long_run,
     _IPV4_RULE: _mask_ipv4,
 }
 
 # ------------------------------------------------------- phone numbers with a leading 0
 
+_GAP = r"[ \u00a0\u202f./-]"
 _NATIONAL_PHONE = re.compile(
-    r"(?<![\w.+-])(?=(?:[ ()/.-]{0,3}\d){9})(?:"  # at least nine digits
-    r"0[1-9]([ .-]?)\d\d(?:\1\d\d){3}"  # 06 12 34 56 78, 0612345678
-    r"|(?<!\d[ /])(?:"  # the others: not in the middle of a longer number
-    r"\(?0[1-9]\d{0,4}\)?(?: ?[/-] ?| )\d{6,8}"  # 030 1234567, 06-12345678
-    r"|\(?0[1-9]\d{1,4}\)?(?: ?[/-] ?| )\d{2,4}(?:[ -]\d{2,4}){1,3}"  # 020 7946 0958
-    r"|0[1-9][ /]\d{3}(?:[ .]\d\d){2}"  # 02 123 45 67
-    r"|00[1-9]\d{0,2}[ .-][\d ().-]{6,16}\d"  # 0033 6 12 34 56 78
+    r"(?<![\w.+-])(?:"
+    rf"0[1-9]({_GAP}?)\d\d(?:\1\d\d){{3}}"  # 06 12 34 56 78, 0612345678
+    r"|0[1-9]\d{9}"  # 07700900123
+    r"|(?<!\d[ /])"  # the others: not in the middle of a longer number, not a date,
+    rf"(?!0\d{_GAP}\d\d?{_GAP}(?:19|20)\d\d(?!\d))"
+    r"(?=(?:[ \u00a0\u202f()/.-]{0,3}\d){9})(?:"  # and at least nine digits
+    r"00[1-9]\d{0,2}[ .-][\d ().-]{6,16}\d"  # 0033 6 12 34 56 78
+    # 030 1234567, (030) 123 45 67, 06-12345678, 0470/12.34.56, 020 7946 0958
+    rf"|\(?0[1-9]\d{{0,4}}\)?(?: ?[/-] ?|{_GAP})\d{{2,8}}(?:{_GAP}\d{{2,4}}){{0,3}}"
     r"))(?!\w)",
     re.ASCII,
 )
+_REFERENCE_BEFORE = re.compile(
+    r"(?i)\b(?:invoice|order|lot|isbn|commande|facture|rechnung|konto"
+    r"|(?:kunden|bestell|rechnungs)nummer)\W{0,3}$"
+)
+
+
+def _mask_phone(m: re.Match[str]) -> str:
+    before = m.string[max(0, m.start() - 20) : m.start()]
+    return m.group() if _REFERENCE_BEFORE.search(before) else "[phone]"
+
 
 # ------------------------------------------------------------------------------- IBANs
 
 _IBAN = re.compile(
-    r"(?<![A-Za-z0-9_-])[A-Za-z]{2}[0-9]{2}(?:[ \u00a0\u202f]?[A-Za-z0-9]){11,30}"
-    r"(?![A-Za-z0-9])"
+    r"(?:(?<![A-Za-z0-9_-])|(?<=IBAN))(?![0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-)"  # not a UUID
+    r"(?:[A-Za-z]{2}|[A-Z]{2} )[0-9]{2}"
+    r"(?:[ .\t\u00a0\u2009\u202f-]{0,2}[A-Za-z0-9]){11,30}(?![A-Za-z0-9])"
 )
-_MIN_IBAN_LEN = 15
+_MIN_IBAN_LEN, _MIN_IBAN_DIGITS = 15, 10
 
 
 def _iban_ok(compact: str) -> bool:
@@ -186,16 +228,19 @@ def _iban_ok(compact: str) -> bool:
     >>> _iban_ok("GB82WEST12345698765432"), _iban_ok("GB82WEST12345698765433")
     (True, False)
     """
+    if len(compact) < _MIN_IBAN_LEN or len(re.findall(r"\d", compact)) < (
+        _MIN_IBAN_DIGITS
+    ):
+        return False
     digits = "".join(str(int(c, 36)) for c in compact[4:] + compact[:4])
     return int(digits) % 97 == 1
 
 
 def _iban_end(m: re.Match[str]) -> int | None:
     """Where the IBAN starting ``m`` ends: words after it may be in the match."""
-    ends = [m.end(), *(m.start() + s.start() for s in re.finditer(r"\s", m.group()))]
-    for end in sorted(ends, reverse=True):
-        compact = re.sub(r"\s", "", m.string[m.start() : end])
-        if len(compact) >= _MIN_IBAN_LEN and _iban_ok(compact):
+    gaps = re.finditer(r"[^A-Za-z0-9]+", m.group())
+    for end in [m.end(), *reversed([m.start() + gap.start() for gap in gaps])]:
+        if _iban_ok(re.sub(r"[^A-Za-z0-9]", "", m.string[m.start() : end])):
             return end
     return None
 
@@ -232,9 +277,24 @@ def _mask_card(m: re.Match[str]) -> str:
 # -------------------------------------------------------------------------------- URLs
 
 # Query keys that carry a login step as often as a filter: only a plain word is kept.
-# So do keys that end in "key" or "sid" (accessKey, PHPSESSID).
-_LOGIN_KEYS = frozenset("code state ticket key jwt nonce assertion otp".split())
-_PLAIN_WORD = re.compile(r"[a-z]{1,12}|[A-Z]{1,12}|[A-Z][a-z]{1,11}")
+_LOGIN_KEY = re.compile(
+    r"(?:.*_)?(?:state|ticket|key|jwt|nonce|assertion|otp|magic|pw|passcode|passphrase"
+    r"|mdp|hmac|sig|sess|[a-z]*sid)"
+    r"|(?:(?:verification|confirmation|user|device|access|login|reset|invite)_)?code"
+    r"(?:_verifier|_challenge)?"
+)
+_PLAIN_WORD = re.compile(r"[a-z]{1,8}|[A-Z]{1,3}|[A-Z][a-z]{1,11}")
+# Words in a path that make what follows a key: the link itself lets its holder in.
+_LOGIN_PATH = re.compile(
+    r"(?i)(?:^|[_-])(?:reset|verify|verification|confirm|confirmation|activate"
+    r"|activation|invites?|invitations?|magic|login|signin|signup|join|share|shared"
+    r"|unsubscribe|(?:web)?hooks?|tokens?|auth|oauth2?|sso|callback)(?:$|[_-])"
+)
+_URL_RUN = re.compile(r"[A-Za-z0-9_.~-]+")
+_PADDED_BASE64 = re.compile(r"[A-Za-z0-9+ /_-]{8,}={1,2}")  # a "+" may read as " "
+_IS_ADDRESS = re.compile(
+    r"/|[^?\s]*\?[^=\s]*="
+)  # "/cb?code=1": an address on this site
 _MAX_DEPTH = 3  # an address inside an address inside an address
 
 
@@ -245,42 +305,74 @@ def _decoded(raw: str) -> str:
     return raw
 
 
-def _mask_piece(raw: str, depth: int) -> str:
-    """One piece of a URL, unchanged unless something in it is masked."""
+def _mask_piece(
+    raw: str, depth: int, *, before: str = "", is_value: bool = False
+) -> str:
+    """One piece of a URL, unchanged unless something in it is masked.
+
+    ``before`` is a word just before it that may name it a version; a query value
+    (``is_value``) may be an address itself.
+    """
     text = _decoded(raw)
-    if any(_is_opaque(part) for part in text.split("/")):
+    if _PADDED_BASE64.fullmatch(text):
         return "[id]"
-    masked = _mask(text, depth + 1)
-    return raw if masked == text else quote(masked, safe="[]:/@")
+    if is_value and _IS_ADDRESS.match(text):
+        masked = _mask_url(text, depth + 1)
+    else:
+        masked = _URL_RUN.sub(
+            lambda m: "[id]" if _is_opaque(m.group()) else m.group(), text
+        )
+    before = f"{before} " if re.fullmatch(_VERSION_WORD, before, re.I) else ""
+    masked = _mask(before + masked, depth + 1)[len(before) :]
+    return raw if masked == text else quote(masked, safe="[]:/@?=", errors="replace")
 
 
-def _mask_pair(pair: str, depth: int) -> str:
+def _is_login_key(key: str) -> bool:
+    words = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", key)
+    return bool(_LOGIN_KEY.fullmatch(re.sub(r"[\W_]+", "_", words).strip("_").lower()))
+
+
+def _mask_pair(pair: str, depth: int, *, login: bool) -> str:
     raw_key, sep, raw_value = pair.partition("=")
     if not (sep and raw_value):
         return _mask_piece(raw_key, depth) + sep
     key = _decoded(raw_key)
-    login = key.lower() in _LOGIN_KEYS or key.lower().endswith(("key", "sid"))
-    secret = _is_secret_key(key) or (login and not _PLAIN_WORD.fullmatch(raw_value))
-    value = REDACTED if secret else _mask_piece(raw_value.replace("+", " "), depth)
-    if value == raw_value.replace("+", " "):
-        value = raw_value
-    return f"{_mask_piece(raw_key, depth)}={value}"
+    value = raw_value.replace("+", " ")
+    if (
+        any(_is_secret_key(name) for name in re.findall(r"[\w-]+", key))
+        or (_is_login_key(key) and not _PLAIN_WORD.fullmatch(value))
+        or (login and _has_digit(value))
+    ):
+        masked = REDACTED
+    else:
+        masked = _mask_piece(value, depth, before=key, is_value=True)
+    return f"{_mask_piece(raw_key, depth)}={raw_value if masked == value else masked}"
 
 
-def _mask_segment(raw: str, depth: int) -> str:
-    raw = raw.split(";", 1)[0]  # path parameters (;jsessionid=...)
-    if raw.startswith("@"):
-        return "[user]"
-    if _is_opaque(_decoded(raw).replace("/", "")):  # a token holding an encoded slash
-        return "[id]"
-    return _mask_piece(raw, depth)
+def _mask_path(path: str, depth: int) -> tuple[str, bool]:
+    """``path`` masked, and whether a word in it makes the rest of the URL a key."""
+    out, login, before = [], False, ""
+    for raw in path.split("/"):
+        raw = raw.split(";", 1)[0]  # path parameters (;jsessionid=...)
+        text = _decoded(raw)
+        if re.match(r"@[^\W\d]", text):  # a handle, not a place on a map
+            out.append("[user]")
+        elif (login and _has_digit(text)) or _is_opaque(text.replace("/", "")):
+            out.append("[id]")  # the second: a token may hold an encoded slash
+        else:
+            out.append(_mask_piece(raw, depth, before=before))
+        login = login or bool(_LOGIN_PATH.search(text))
+        before = text
+    return "/".join(out), login
 
 
 def _mask_url(url: str, depth: int = 0) -> str:
-    """``url`` without credentials or fragment; secrets in its path and query masked.
+    """``url`` without its credentials; secrets in its path, query and fragment masked.
 
-    >>> _mask_url("https://u:pw@app.example/reset/9f8e7d6c5b4a3f2e?page=2#top")
-    'https://app.example/reset/[id]?page=2'
+    >>> _mask_url("https://u:pw@app.example/files/9f8e7d6c5b4a3f2e?page=2#top")
+    'https://app.example/files/[id]?page=2#top'
+    >>> _mask_url("https://app.example/reset/123e4567-e89b-42d3-a456-426614174000")
+    'https://app.example/reset/[id]'
     """
     if depth > _MAX_DEPTH:
         return REDACTED
@@ -288,21 +380,33 @@ def _mask_url(url: str, depth: int = 0) -> str:
         parts = urlsplit(url)
     except ValueError:
         return REDACTED
+    path, login = _mask_path(parts.path, depth)
+    query = "&".join(
+        _mask_pair(p, depth, login=login) for p in parts.query.split("&") if p
+    )
+    fragment = parts.fragment
+    if "=" in fragment and "?" not in fragment:  # "#access_token=..."
+        fragment = _mask_url(f"?{fragment}", depth + 1).removeprefix("?")
+    elif fragment:  # "#top", "#/orders/4217?page=2"
+        fragment = _mask_url(fragment, depth + 1)
     netloc = parts.netloc.rpartition("@")[2]
-    path = "/".join(_mask_segment(s, depth) for s in parts.path.split("/"))
-    query = "&".join(_mask_pair(p, depth) for p in parts.query.split("&") if p)
-    return urlunsplit((parts.scheme, netloc, path, query, ""))
+    return urlunsplit((parts.scheme, netloc, path, query, fragment))
+
+
+def _mask_url_in_text(url: str, depth: int) -> str:
+    bare = url.rstrip("?;.,!:")  # the sentence's own
+    return _mask_url(bare, depth) + url[len(bare) :]
 
 
 # -------------------------------------------------------------------------------- text
 
 
 def _mask(text: str, depth: int) -> str:
-    text = _URL_IN_TEXT.sub(lambda m: _mask_url(m.group(), depth), text)
+    text = _URL_IN_TEXT.sub(lambda m: _mask_url_in_text(m.group(), depth), text)
     text = _mask_ibans(text)
     for rule in _RULES:
         text = rule[0].sub(_NARROWER.get(rule, rule[1]), text)
-    text = _NATIONAL_PHONE.sub("[phone]", text)
+    text = _NATIONAL_PHONE.sub(_mask_phone, text)
     return _CARD_CANDIDATE.sub(_mask_card, text)
 
 
