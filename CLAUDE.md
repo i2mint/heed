@@ -17,7 +17,7 @@ WIDGET (frontend, framework-agnostic)          BACKEND (Python, mountable)
  console/network OPT-IN; POST a Report          pluggable SINK (GitHub first)
 ```
 
-The `Report` (Pydantic, in `base.py` once built) is the single source of truth
+The `Report` (Pydantic, in `heed/base.py`) is the single source of truth
 contract between the two halves.
 
 ## Design rules (do not break)
@@ -53,5 +53,7 @@ contract between the two halves.
 
 ## Status
 
-Design phase. No backend code yet — the plan lives in the GitHub issues and the
-design docs. Start there.
+Working, before its first release: the backend (`heed/`), the widget (`widget/`, built
+into `heed/static/widget/`), the sinks, the review pages and the assistant tool
+(`heed/connector.py`) are built and tested. The distribution, `heed-feedback`, is not on
+PyPI yet (publishing is off in `pyproject.toml`). Work is in the GitHub issues.

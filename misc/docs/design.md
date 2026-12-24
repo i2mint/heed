@@ -203,7 +203,7 @@ This is the dimension dev-side tools never face, and it shapes the backend:
   it from the parent's OpenAPI/route table).
 - Auth is injected via `Depends`, so when **`enlace_auth`** is present the report's
   `identity.user` binds to the logged-in user; absent it, reports are anonymous.
-- The `enlace` dependency is an **optional extra** (`heed[enlace]`) imported lazily —
+- The `enlace` dependency is an **optional extra** (`enlace`) imported lazily —
   the core has zero enlace import at module load.
 
 ## 12. OSS reuse posture (don't reinvent — but stay license-clean)

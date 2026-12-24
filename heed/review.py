@@ -249,7 +249,7 @@ def publish_review(
     """Publish ``media`` as a new review page (or add it to page ``to``).
 
     ``password`` and ``expires`` (``"7d"``, ``"2026-11-01"``, ``"never"``) gate the
-    page (:mod:`heed.review_access`, needs ``heed[gate]``); on an existing page they
+    page (:mod:`heed.review_access`, needs the ``gate`` extra); on an existing page they
     change only what is given. Neither: the page is open to whoever has the link.
 
     The files are copied into the data root. Adding to an existing page keeps its
