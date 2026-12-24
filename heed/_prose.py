@@ -81,7 +81,11 @@ def _is_opaque(text: str) -> bool:
     """
     if _has_digit(text) and _reads_as_reference(text):
         return False
-    return _looks_like_token(text)
+    return _looks_like_token(text) or any(  # "hf_" and a long run of letters
+        _looks_like_token(piece)
+        for piece in re.split(r"[-_]", text)
+        if not _has_digit(piece)
+    )
 
 
 _WORDY = re.compile(
@@ -148,7 +152,7 @@ def _is_credential(scheme: str, value: str) -> bool:
         return True
     if _has_digit(value):
         if scheme.lower() in ("bearer", "token"):
-            return _has_letter(value) or len(value) >= 8
+            return _has_letter(value) or len(value) >= 6
         return len(value) >= 8 and not _reads_as_reference(value)
     if scheme in ("Bearer", "BEARER"):  # as in a header, not "the bearer presents it"
         return len(value) >= 7 and not value.lower().startswith(("auth", "token"))
@@ -167,7 +171,8 @@ def _mask_after_scheme(m: re.Match[str]) -> str:
 _VERSION_WORD = r"versions?|ver|releases?|build|firmware|chrome|section"
 _VERSION_BEFORE = re.compile(
     rf"(?i)(?:\b(?:{_VERSION_WORD})\.?(?: (?:is|was|number))?[ :=/]*"
-    r"(?:v?\d[\d.]*,? (?:(?:to|and|or|than|et|ou|à|und|oder|bis) )?)*v?|\bv\.? ?)$"
+    r"(?:v?\d+(?:\.\d+){3},? (?:(?:to|and|or|than|et|ou|à|und|oder|bis) )?)*v?"
+    r"|\bv\.? ?)$"
 )
 _VERSION_WINDOW = 48  # characters before a dotted number that may name it a version
 
@@ -202,13 +207,15 @@ _NATIONAL_PHONE = re.compile(
     re.ASCII,
 )
 _REFERENCE_BEFORE = re.compile(
-    r"(?i)\b(?:invoice|order|lot|isbn|commande|facture|rechnung|konto"
-    r"|(?:kunden|bestell|rechnungs)nummer)\W{0,3}$"
+    r"(?i)\b(?:invoice|order|ticket|lot|isbn(?:-1[03])?|siren|siret|commande|facture"
+    r"|rechnung|konto|(?:kunden|bestell|rechnungs)nummer)"
+    r"(?: (?:number|no|n°|numéro))?\W{0,3}$"
 )
+_REFERENCE_WINDOW = 24  # characters before a number that may name it a reference
 
 
 def _mask_phone(m: re.Match[str]) -> str:
-    before = m.string[max(0, m.start() - 20) : m.start()]
+    before = m.string[max(0, m.start() - _REFERENCE_WINDOW) : m.start()]
     return m.group() if _REFERENCE_BEFORE.search(before) else "[phone]"
 
 
@@ -276,14 +283,15 @@ def _mask_card(m: re.Match[str]) -> str:
 
 # -------------------------------------------------------------------------------- URLs
 
+_PASSWORD_KEY = re.compile(r"(?:.*_)?(?:pw|mdp|passcode|passphrase)")
 # Query keys that carry a login step as often as a filter: only a plain word is kept.
 _LOGIN_KEY = re.compile(
-    r"(?:.*_)?(?:state|ticket|key|jwt|nonce|assertion|otp|magic|pw|passcode|passphrase"
-    r"|mdp|hmac|sig|sess|[a-z]*sid)"
-    r"|(?:(?:verification|confirmation|user|device|access|login|reset|invite)_)?code"
-    r"(?:_verifier|_challenge)?"
+    r"(?:.*_)?(?:state|ticket|key|jwt|nonce|assertion|otp|magic|hmac|sig|sess|[a-z]*sid)"
+    r"|invite|invitation|reset|confirm|verify|activate"
+    r"|(?:(?:verification|confirmation|activation|security|user|device|access|login"
+    r"|reset|invite|confirm|otp|mfa|sms)_)?code(?:_verifier|_challenge)?"
 )
-_PLAIN_WORD = re.compile(r"[a-z]{1,8}|[A-Z]{1,3}|[A-Z][a-z]{1,11}")
+_PLAIN_WORD = re.compile(r"\d|[a-z]{1,8}|[A-Z]{1,3}|[A-Z][a-z]{1,11}")
 # Words in a path that make what follows a key: the link itself lets its holder in.
 _LOGIN_PATH = re.compile(
     r"(?i)(?:^|[_-])(?:reset|verify|verification|confirm|confirmation|activate"
@@ -327,9 +335,15 @@ def _mask_piece(
     return raw if masked == text else quote(masked, safe="[]:/@?=", errors="replace")
 
 
-def _is_login_key(key: str) -> bool:
+def _holds_a_key(key: str, value: str) -> bool:
+    """Whether the query parameter ``key=value`` lets its reader in."""
     words = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", key)
-    return bool(_LOGIN_KEY.fullmatch(re.sub(r"[\W_]+", "_", words).strip("_").lower()))
+    name = re.sub(r"[\W_]+", "_", words).strip("_").lower()
+    return (
+        any(_is_secret_key(part) for part in re.findall(r"[\w-]+", key))
+        or bool(_PASSWORD_KEY.fullmatch(name))
+        or bool(_LOGIN_KEY.fullmatch(name) and not _PLAIN_WORD.fullmatch(value))
+    )
 
 
 def _mask_pair(pair: str, depth: int, *, login: bool) -> str:
@@ -338,11 +352,7 @@ def _mask_pair(pair: str, depth: int, *, login: bool) -> str:
         return _mask_piece(raw_key, depth) + sep
     key = _decoded(raw_key)
     value = raw_value.replace("+", " ")
-    if (
-        any(_is_secret_key(name) for name in re.findall(r"[\w-]+", key))
-        or (_is_login_key(key) and not _PLAIN_WORD.fullmatch(value))
-        or (login and _has_digit(value))
-    ):
+    if _holds_a_key(key, value) or (login and _has_digit(value)):
         masked = REDACTED
     else:
         masked = _mask_piece(value, depth, before=key, is_value=True)

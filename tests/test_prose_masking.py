@@ -46,7 +46,8 @@ from heed.connector import mk_feedback_tool
         ("Basic dXNlcjpwYXNzd29yZA==", "Basic [redacted]"),
         ("digest 9f8e7d6c5b", "digest [redacted]"),
         ("token abc-123-def-4567", "token [redacted]"),
-        ("token 12345678", "token [redacted]"),
+        ("token 483920", "token [redacted]"),
+        ("token hf_" + "AbCdEfGhIjKlMnOpQr" * 2, "token [redacted]"),
         ("token 123e4567-e89b-42d3-a456-426614174000", "token [redacted]"),
         # settings
         ("token=abc", "token=[redacted]"),
@@ -70,6 +71,7 @@ from heed.connector import mk_feedback_tool
         ("from 192.0.2.20", "from [ip]"),
         ("from 2001:db8::1", "from [ip]"),
         ("a release on 192.0.2.20", "a release on [ip]"),
+        ("version 1.2.3 and 192.0.2.20", "version 1.2.3 and [ip]"),
         ("card 4111-1111-1111-1111 ok", "card [card] ok"),
         ("card 3056 930902 5904 ok", "card [card] ok"),
         ("ssn 123-45-6789", "ssn [ssn]"),
@@ -94,6 +96,9 @@ def test_secrets_and_personal_data_go(text, expected):
         "from 01-12-2026 to 02-12-2026",
         "order 000123456",
         "Invoice 0123456789",
+        "facture n° 0123456789",
+        "order number 0123456789",
+        "SIREN 055 501 234",
         "Bestellnummer: 0301234567",
         "ref 12 0123 456 789",
         "code A-0123456789",
@@ -148,7 +153,7 @@ A = "https://app.example"
         "/orders/123e4567-e89b-42d3-a456-426614174000?path=docs/2026/q3",
         "/id/LEGIARTI000006419320?ref=CMD20261224017",
         "/abs/2301.12345v2",
-        "/list?state=CA&author=ana&empty=&flag",
+        "/list?state=CA&author=ana&reset=1&country_code=FR&empty=&flag",
         "/releases/1.2.3.4/notes?version=1.2.3.4",
         "/caf%C3%A9?q=th%C3%A9%20vert",
         "/wiki/Paris#Histoire",
@@ -170,11 +175,17 @@ def test_a_url_keeps_what_it_asks_for(path):
         ("/a?user%5Bpassword%5D=abc", "/a?user%5Bpassword%5D=[redacted]"),
         ("/a?PHPSESSID=q1w2e3r4", "/a?PHPSESSID=[redacted]"),
         ("/a?accessKey=q1", "/a?accessKey=[redacted]"),
+        ("/a?pw=sunshine", "/a?pw=[redacted]"),
+        ("/a?passphrase=sunshine", "/a?passphrase=[redacted]"),
+        ("/a?authenticity_token=abc", "/a?authenticity_token=[redacted]"),
+        ("/a?otp_code=483920", "/a?otp_code=[redacted]"),
+        ("/a?invite=a1b2c3", "/a?invite=[redacted]"),
         ("/a?verification_code=483920", "/a?verification_code=[redacted]"),
         ("/cb?code=4/0AbC&state=x9", "/cb?code=[redacted]&state=[redacted]"),
         # a token as a value, a key, a path segment, or inside a longer value
         ("/a?k=9f8e7d6c5b4a3f2e", "/a?k=[id]"),
         ("/a?9f8e7d6c5b4a3f2e", "/a?[id]"),
+        ("/a?k=hf_" + "AbCdEfGhIjKlMnOpQr" * 2, "/a?k=[id]"),
         ("/a?k=user:9f8e7d6c5b4a3f2e", "/a?k=user:[id]"),
         ("/a?k=Ab9+Cd8/Ef7+Gh6/Ij5==", "/a?k=[id]"),
         ("/f/9f8e7d6c5b4a3f2e;s=1", "/f/[id]"),
@@ -189,6 +200,8 @@ def test_a_url_keeps_what_it_asks_for(path):
         ("/a?tel=06+39+98+01+23", "/a?tel=[phone]"),
         # the fragment, and an address inside an address
         ("/a#access_token=abc", "/a#access_token=[redacted]"),
+        ("/a#code=q1", "/a#code=[redacted]"),
+        ("/#/reset/a1b2c3", "/#/reset/[id]"),
         ("/a?next=/cb?t=9f8e7d6c5b4a3f2e", "/a?next=/cb?t=[id]"),
         ("/a?next=%2Fcb%3Fcode%3Dq1", "/a?next=/cb?code=[redacted]"),
         (
@@ -207,6 +220,10 @@ def test_a_url_loses_secrets_and_personal_data(path, expected):
 
 def test_a_url_loses_its_credentials():
     assert mask_prose("https://u:pw@app.example/a") == f"{A}/a"
+
+
+def test_an_address_that_cannot_be_read_goes_whole():
+    assert mask_prose("see https://[bad now") == "see [redacted] now"
 
 
 # -------------------------------------------------------------------------- limits
