@@ -88,6 +88,7 @@ interface Ui {
   shotRow: HTMLDivElement;
   shotBox: HTMLInputElement;
   shotState: HTMLParagraphElement;
+  shotLink: HTMLAnchorElement;
   preview: HTMLImageElement;
   logsRow: HTMLDivElement;
   logsBox: HTMLInputElement;
@@ -243,7 +244,8 @@ export class HeedFeedbackElement extends Base {
     const shotState = h(doc, "p", { class: "note", role: "status" });
     const preview = h(doc, "img", { class: "preview", hidden: true, part: "preview" });
     const gate = h(doc, "div", { class: "gate", part: "gate" });
-    const shotRow = h(doc, "div", { class: "shot" }, h(doc, "label", { class: "check" }, shotBox, tx("shotLabel")), shotState, preview);
+    const shotLink = h(doc, "a", { target: "_blank" }, preview); // opens the image full size
+    const shotRow = h(doc, "div", { class: "shot" }, h(doc, "label", { class: "check" }, shotBox, tx("shotLabel")), shotState, shotLink);
     // Consent for opt-in capture: unticked, per report (heed#7); nothing recorded leaves the page without it.
     const logsBox = h(doc, "input", { type: "checkbox" });
     const logsRow = h(doc, "div", { class: "logs", hidden: true }, h(doc, "label", { class: "check" }, logsBox, tx("logsLabel")));
@@ -286,7 +288,7 @@ export class HeedFeedbackElement extends Base {
     title.addEventListener("input", () => {
       if (error.textContent) this.#setStatus("", false);
     });
-    return { root: rootBox, launcher, dialog, heading, form, categoryLabel, category, title, body, honeypot, note, gate, shotRow, shotBox, shotState, preview, logsRow, logsBox, status, error, submit, doneClose, done, doneMessage, doneLink };
+    return { root: rootBox, launcher, dialog, heading, form, categoryLabel, category, title, body, honeypot, note, gate, shotRow, shotBox, shotState, shotLink, preview, logsRow, logsBox, status, error, submit, doneClose, done, doneMessage, doneLink };
   }
 
   /** The visitor's language: `lang`, else the nearest `lang` above the element, else the browser's. */
@@ -586,6 +588,7 @@ export class HeedFeedbackElement extends Base {
               if (this.#shot === shot) {
                 if (ok) {
                   shot.shown = true;
+                  ui.shotLink.href = shot.url!;
                   ui.shotState.textContent = "";
                 } else fail(this.#msgs().shotNoPreview); // e.g. a CSP without img-src blob:
               }
@@ -606,10 +609,12 @@ export class HeedFeedbackElement extends Base {
     this.#shot?.release();
     this.#shot?.cancel();
     this.#shot = null;
-    if (!this.#ui) return;
-    this.#ui.preview.hidden = true;
-    this.#ui.preview.removeAttribute("src");
-    this.#ui.shotState.textContent = "";
+    const ui = this.#ui;
+    if (!ui) return;
+    ui.preview.hidden = true;
+    ui.preview.removeAttribute("src");
+    ui.shotLink.removeAttribute("href");
+    ui.shotState.textContent = "";
   }
 
   #showForm(): void {
