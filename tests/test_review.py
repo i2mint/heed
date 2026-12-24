@@ -488,3 +488,50 @@ def test_a_dangling_or_symlinked_record_closes_the_page_and_revoke_replaces_it(
     assert (
         not record.is_symlink() and client.get(f"/pages/{page.id}").status_code == 404
     )
+
+
+# ------------------------------------------- the client's address behind a proxy
+
+PROXY = "127.0.0.1"
+
+
+def _via_proxy(first_line):
+    """Two ``X-Forwarded-For`` lines: one received, one the proxy added."""
+    return [("x-forwarded-for", first_line), ("x-forwarded-for", "1.2.3.4")]
+
+
+def test_comment_limits_count_every_forwarded_line(root, clip):
+    page = publish_review([clip], title="x", rootdir=root)
+    app = make_review_app(root, rate_limit_per_minute=1, trusted_proxies=[PROXY])
+    client = TestClient(app, client=(PROXY, 50000))
+    codes = [
+        client.post(
+            f"/threads/{page.id}",
+            json={"author": "a", "body": "b"},
+            headers=_via_proxy(line),
+        ).status_code
+        for line in ("9.9.9.1", "9.9.9.2")
+    ]
+    assert codes == [201, 429]
+
+
+def test_unlock_limits_count_every_forwarded_line(root, clip):
+    from heed.review_access import ReviewGate
+    from heed.security import InMemoryRateLimiter
+
+    page = publish_review([clip], title="Cut", rootdir=root, password=PW)
+    gate = ReviewGate(
+        root,
+        rate_limiter=InMemoryRateLimiter(max_per_window=1),
+        trusted_proxies=[PROXY],
+    )
+    client = TestClient(make_review_app(root, gate=gate), client=(PROXY, 50000))
+    codes = [
+        client.post(
+            f"/pages/{page.id}/unlock",
+            json={"password": "nope"},
+            headers=_via_proxy(line),
+        ).status_code
+        for line in ("9.9.9.1", "9.9.9.2")
+    ]
+    assert codes == [401, 429]

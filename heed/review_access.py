@@ -40,7 +40,12 @@ from pathlib import Path
 from fastapi import HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from heed.security import RateLimiter, client_ip, make_rate_limiter, rate_limit_key
+from heed.security import (
+    RateLimiter,
+    make_rate_limiter,
+    rate_limit_key,
+    request_client_ip,
+)
 from heed.threads import read_capped
 
 ACCESS_DIR = "access"
@@ -239,10 +244,6 @@ class ReviewGate:
         return response
 
     def _client(self, request: Request) -> str:
-        peer = request.client.host if request.client else None
-        ip = client_ip(
-            peer,
-            request.headers.get("x-forwarded-for"),
-            trusted_proxies=self.trusted_proxies,
+        return rate_limit_key(
+            request_client_ip(request, trusted_proxies=self.trusted_proxies)
         )
-        return rate_limit_key(ip)
