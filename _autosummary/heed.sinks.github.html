@@ -422,7 +422,7 @@
 testable without network access and so the credential-brokering strategy (a GitHub App
 minting short-lived installation tokens, or a server-side token) is pluggable. A
 convenience factory builds a <code class="docutils literal notranslate"><span class="pre">create_issue</span></code> from a token via <code class="docutils literal notranslate"><span class="pre">ghapi</span></code> (lazy import,
-the <code class="docutils literal notranslate"><span class="pre">heed[github]</span></code> extra).</p>
+the <code class="docutils literal notranslate"><span class="pre">github</span></code> extra).</p>
 <p>Hard platform limit (see misc/docs/design.md): there is no GitHub API to attach an image
 to an issue. Resolve a <code class="docutils literal notranslate"><span class="pre">screenshot_url</span></code> (committed-file / attachment-store URL) and
 embed it in the body; base64 data-URIs do not render.</p>
@@ -585,7 +585,7 @@ environment and identity).</p>
 <dt class="sig sig-object py" id="heed.sinks.github.github_sink_from_token">
 <span class="sig-prename descclassname"><span class="pre">heed.sinks.github.</span></span><span class="sig-name descname"><span class="pre">github_sink_from_token</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/heed/sinks/github.html#github_sink_from_token"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#heed.sinks.github.github_sink_from_token" title="Link to this definition">#</a></dt>
 <dd><p>Build a GitHubIssuesSink that creates issues in <code class="docutils literal notranslate"><span class="pre">repo</span></code> (‘owner/name’).</p>
-<p>Requires the <code class="docutils literal notranslate"><span class="pre">heed[github]</span></code> extra. <code class="docutils literal notranslate"><span class="pre">token</span></code> is a server-side credential (a GitHub
+<p>Requires the <code class="docutils literal notranslate"><span class="pre">github</span></code> extra. <code class="docutils literal notranslate"><span class="pre">token</span></code> is a server-side credential (a GitHub
 App installation token or a PAT) — never shipped to the browser.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>

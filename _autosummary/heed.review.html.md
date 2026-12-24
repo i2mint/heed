@@ -40,8 +40,8 @@ Python:
 True
 ```
 
-CLI: `heed review publish cut1.mp4 --title "Plot car"` prints the link;
-`heed review comments <id>` reads the thread back (`--json` for agents).
+CLI: `heed-feedback review publish cut1.mp4 --title "Plot car"` prints the link;
+`heed-feedback review comments <id>` reads the thread back (`--json` for agents).
 
 ### Module Attributes
 
@@ -52,16 +52,16 @@ CLI: `heed review publish cut1.mp4 --title "Plot car"` prints the link;
 
 ### Functions
 
-| [`default_base_url`](#heed.review.default_base_url)()                            | `HEED_REVIEW_BASE_URL`, else `[review] base_url` in the config file.     |
-|------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
-| [`default_rootdir`](#heed.review.default_rootdir)()                             | `HEED_REVIEW_DIR`, else `[review] dir` in the config file, else default. |
-| [`main`](#heed.review.main)([argv])                                  | `heed review ...`: publish pages, read their comments, moderate, serve.  |
-| [`make_review_app`](#heed.review.make_review_app)([rootdir, is_moderator, ...]) | The review API (and, with `serve_shell`, the page at `/`).               |
-| [`media_kind`](#heed.review.media_kind)(filename)                          | `(kind, content_type)` of a media file, refusing anything not media.     |
-| [`page_shell`](#heed.review.page_shell)(\*[, api, title])                  | The page's HTML shell: it loads the script and style from `{api}/ui/`.   |
-| [`publish_review`](#heed.review.publish_review)(media, \*[, title, note, ...]) | Publish `media` as a new review page (or add it to page `to`).           |
-| [`review_url`](#heed.review.review_url)(page_id[, base_url])               | The shareable link of a page: the base URL with the id as its fragment.  |
-| [`safe_media_name`](#heed.review.safe_media_name)(filename)                     | A file name made safe to store and serve (no path, no odd characters).   |
+| [`default_base_url`](#heed.review.default_base_url)()                            | `HEED_REVIEW_BASE_URL`, else `[review] base_url` in the config file.         |
+|------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`default_rootdir`](#heed.review.default_rootdir)()                             | `HEED_REVIEW_DIR`, else `[review] dir` in the config file, else default.     |
+| [`main`](#heed.review.main)([argv])                                  | `heed-feedback review`: publish pages, read their comments, moderate, serve. |
+| [`make_review_app`](#heed.review.make_review_app)([rootdir, is_moderator, ...]) | The review API (and, with `serve_shell`, the page at `/`).                   |
+| [`media_kind`](#heed.review.media_kind)(filename)                          | `(kind, content_type)` of a media file, refusing anything not media.         |
+| [`page_shell`](#heed.review.page_shell)(\*[, api, title])                  | The page's HTML shell: it loads the script and style from `{api}/ui/`.       |
+| [`publish_review`](#heed.review.publish_review)(media, \*[, title, note, ...]) | Publish `media` as a new review page (or add it to page `to`).               |
+| [`review_url`](#heed.review.review_url)(page_id[, base_url])               | The shareable link of a page: the base URL with the id as its fragment.      |
+| [`safe_media_name`](#heed.review.safe_media_name)(filename)                     | A file name made safe to store and serve (no path, no odd characters).       |
 
 ### Classes
 
@@ -166,7 +166,7 @@ Write `page`.
 
 ### heed.review.main(argv=None)
 
-`heed review ...`: publish pages, read their comments, moderate, serve.
+`heed-feedback review`: publish pages, read their comments, moderate, serve.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -183,8 +183,8 @@ it would hand every capability to any script running as the owner (the CLI’s
 `ls` lists them).
 
 A page given a password, an expiry or a revoke ([`publish_review()`](#heed.review.publish_review),
-`heed review revoke`) is gated by `gate` (a `ReviewGate`, built over
-`rootdir` with `trusted_proxies` by default): 401 until `POST
+`heed-feedback review revoke`) is gated by `gate` (a `ReviewGate`, built
+over `rootdir` with `trusted_proxies` by default): 401 until `POST
 /pages/{id}/unlock` `{"password": ...}` sets a cookie, 410 once expired, 404
 once revoked. Pages with no such record are open, as ever.
 
@@ -212,7 +212,7 @@ ValueError: Not a video, audio or image file: 'a.html' (text/html)
 The page’s HTML shell: it loads the script and style from `{api}/ui/`.
 
 A host that serves static files (enlace’s `frontend_dir`) writes this once:
-`heed review page-shell --api /api/review > frontend/index.html`.
+`heed-feedback review page-shell --api /api/review > frontend/index.html`.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -222,7 +222,7 @@ A host that serves static files (enlace’s `frontend_dir`) writes this once:
 Publish `media` as a new review page (or add it to page `to`).
 
 `password` and `expires` (`"7d"`, `"2026-11-01"`, `"never"`) gate the
-page ([`heed.review_access`](heed.review_access.html.md#module-heed.review_access), needs `heed[gate]`); on an existing page they
+page ([`heed.review_access`](heed.review_access.html.md#module-heed.review_access), needs the `gate` extra); on an existing page they
 change only what is given. Neither: the page is open to whoever has the link.
 
 The files are copied into the data root. Adding to an existing page keeps its

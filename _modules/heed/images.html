@@ -725,7 +725,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">- ``"auto"`` (default): ``"reencode"`` when Pillow is installed, else ``"strip"`` (with</span>
 <span class="sd">  a warning at startup).</span>
 <span class="sd">- ``"reencode"``: ``strip`` first (structure and cost checks), then decode and re-save</span>
-<span class="sd">  the first frame with Pillow (``pip install heed[images]``). Only freshly encoded</span>
+<span class="sd">  the first frame with Pillow (the ``images`` extra). Only freshly encoded</span>
 <span class="sd">  pixels are stored: no metadata, comments, extra frames or trailing data. At most</span>
 <span class="sd">  ``max_concurrent`` re-encodes run at once; beyond that :class:`SanitizerBusy` is</span>
 <span class="sd">  raised (the router answers 503).</span>
@@ -755,6 +755,8 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">zlib</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">heed._install</span><span class="w"> </span><span class="kn">import</span> <span class="n">pip_install</span>
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"heed.images"</span><span class="p">)</span>
 
@@ -1060,8 +1062,8 @@ window.runMermaid = runMermaid;</script>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ImageSanitizer</span><span class="p">:</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">pillow_available</span><span class="p">():</span>
         <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
-            <span class="s2">"screenshot_sanitizer='reencode' needs Pillow: pip install 'heed[images]' "</span>
-            <span class="s2">"(or use 'strip', which needs nothing)"</span>
+            <span class="s2">"screenshot_sanitizer='reencode' needs Pillow: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pip_install</span><span class="p">(</span><span class="s1">'images'</span><span class="p">)</span><span class="si">}</span><span class="s2"> (or use 'strip', which needs nothing)"</span>
         <span class="p">)</span>
     <span class="k">if</span> <span class="n">max_concurrent</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"max_concurrent must be at least 1, got </span><span class="si">{</span><span class="n">max_concurrent</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -1084,7 +1086,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
         <span class="s2">"heed: Pillow is not installed, so screenshots are only stripped, not "</span>
         <span class="s2">"re-encoded (compressed pixel data is kept as sent). "</span>
-        <span class="s2">"Install heed[images] for re-encoding."</span>
+        <span class="sa">f</span><span class="s2">"For re-encoding: </span><span class="si">{</span><span class="n">pip_install</span><span class="p">(</span><span class="s1">'images'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">_strip_sanitizer</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 

@@ -197,7 +197,7 @@ Return a registered sink class by short name (e.g. ‘github’, ‘store’).
 
 Build a GitHubIssuesSink that creates issues in `repo` (‘owner/name’).
 
-Requires the `heed[github]` extra. `token` is a server-side credential (a GitHub
+Requires the `github` extra. `token` is a server-side credential (a GitHub
 App installation token or a PAT) — never shipped to the browser.
 
 * **Return type:**

@@ -823,10 +823,12 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../_autosummary/heed.queue.html#heed.FeedbackQueue.triage">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">triage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">report_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">apply</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""A triage proposal; with ``apply``, its category and labels are recorded and</span>
-<span class="sd">        the status becomes ``triaged`` (a report already closed is left as it is)."""</span>
+<span class="sd">        the status becomes ``triaged`` (a report past triage is left as it is).</span>
+<span class="sd">        ``applied`` in the answer says whether it was recorded."""</span>
         <span class="n">report</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">(</span><span class="n">report_id</span><span class="p">)</span>
         <span class="n">proposal</span> <span class="o">=</span> <span class="n">triage</span><span class="p">(</span><span class="n">report</span><span class="p">,</span> <span class="n">llm</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">llm</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">apply</span> <span class="ow">and</span> <span class="n">report</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Status</span><span class="o">.</span><span class="n">received</span><span class="p">,</span> <span class="n">Status</span><span class="o">.</span><span class="n">triaged</span><span class="p">):</span>
+        <span class="n">applied</span> <span class="o">=</span> <span class="n">apply</span> <span class="ow">and</span> <span class="n">report</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Status</span><span class="o">.</span><span class="n">received</span><span class="p">,</span> <span class="n">Status</span><span class="o">.</span><span class="n">triaged</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">applied</span><span class="p">:</span>
             <span class="n">report</span> <span class="o">=</span> <span class="n">report</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span>
                 <span class="n">update</span><span class="o">=</span><span class="p">{</span>
                     <span class="s2">"category"</span><span class="p">:</span> <span class="n">proposal</span><span class="o">.</span><span class="n">category</span><span class="p">,</span>
@@ -836,7 +838,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="p">}</span>
             <span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_save</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>
-        <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">proposal</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"json"</span><span class="p">),</span> <span class="s2">"applied"</span><span class="p">:</span> <span class="n">apply</span><span class="p">}</span></div>
+        <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">proposal</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"json"</span><span class="p">),</span> <span class="s2">"applied"</span><span class="p">:</span> <span class="n">applied</span><span class="p">}</span></div>
 
 
 <div class="viewcode-block" id="FeedbackQueue.duplicates">
@@ -902,7 +904,8 @@ window.runMermaid = runMermaid;</script>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">report_id</span><span class="p">)</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">triage_report</span><span class="p">(</span><span class="n">report_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">apply</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">            </span><span class="sd">"""Propose category, labels, severity, summary; apply=True records it."""</span>
+<span class="w">            </span><span class="sd">"""Propose category, labels, severity, summary; apply=True records it,</span>
+<span class="sd">            unless the report is past triage (`applied` in the answer says which)."""</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">triage</span><span class="p">(</span><span class="n">report_id</span><span class="p">,</span> <span class="n">apply</span><span class="o">=</span><span class="n">apply</span><span class="p">)</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">find_duplicate_reports</span><span class="p">(</span><span class="n">report_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>

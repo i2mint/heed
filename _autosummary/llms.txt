@@ -12,7 +12,7 @@
 - [heed.dedup](heed.dedup.html.md): Duplicate detection in two stages: cheap retrieval, then confirmation (#8).
 - [heed.images](heed.images.html.md): Neutralise uploaded screenshots before they are stored (issue #15).
 - [heed.ingest](heed.ingest.html.md): The ingest layer — build a Report from a submission and route it to a sink.
-- [heed.mcp](heed.mcp.html.md): The feedback queue as an MCP server (pip install 'heed&#91;mcp&#93;') (#8).
+- [heed.mcp](heed.mcp.html.md): The feedback queue as an MCP server (the mcp extra) (#8).
 - [heed.pipeline](heed.pipeline.html.md): The submission pipeline: a ReportSubmission becomes a Report.
 - [heed.queue](heed.queue.html.md): The feedback queue as plain functions: list, get, triage, dedup, create, close (#8).
 - [heed.redact](heed.redact.html.md): Redaction of personal data and secrets in captured console and network entries.

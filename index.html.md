@@ -8,8 +8,10 @@ Issues first). Works standalone; integrates cleanly with
 enlace platform to run. It only reuses enlace’s stdlib-only rate-limit helpers, though
 installing heed installs the `enlace` package with its own dependencies (uvicorn, cw).
 
-> **Status: design phase.** The competitive landscape, the design rationale, and the
-> roadmap live in [`misc/docs/`](). Work is tracked in GitHub
+> **Status: working, before its first release.** The backend, the widget, the sinks,
+> the review pages and the assistant tool are here and tested; there is no PyPI release
+> yet. The competitive landscape and the design rationale live in
+> [`misc/docs/`](). Work is tracked in GitHub
 > [issues](https://github.com/i2mint/heed/issues); design decisions in GitHub
 > [discussions](https://github.com/i2mint/heed/discussions).
 
@@ -21,7 +23,7 @@ site, or asking for a feature. `heed` is the missing piece: a **public, zero-ins
 capture-and-report widget plus a small self-hostable backend that *you* own and that
 routes wherever you want.
 
-## The shape (planned)
+## The shape
 
 - **Widget** — one `<script>` tag injects a Shadow-DOM-isolated custom element; drops
   into React, plain HTML, or server-rendered pages alike. Captures a screenshot, page
@@ -29,8 +31,8 @@ routes wherever you want.
 - **Backend** — a mountable FastAPI router (run on its own, or mounted into `enlace`)
   that validates, stores attachments (via `dol`), and dispatches to a **pluggable
   sink**.
-- **Sinks** (strategy pattern) — GitHub Issues / Discussions first; email, Slack, a
-  built-in board, or a database later.
+- **Sinks** (strategy pattern) — GitHub Issues, a report store, or one sink per category;
+  add your own (e-mail, Slack, a database) by implementing `Sink`.
 - **Agent hand-off** — an optional MCP server (`py2mcp`) so Claude Code can pull the
   feedback queue and act on reports.
 
@@ -51,11 +53,15 @@ routes wherever you want.
 ## Install
 
 ```bash
-pip install heed-feedback                 # core (backend + models)
-pip install "heed-feedback[github]"       # + GitHub sink
-pip install "heed-feedback[enlace,mcp]"   # + enlace mount + MCP feedback queue
-pip install "heed-feedback[redis]"        # + rate limits shared across workers
+pip install "heed-feedback @ git+https://github.com/i2mint/heed"           # core (backend + models)
+pip install "heed-feedback[github] @ git+https://github.com/i2mint/heed"   # + GitHub sink
+pip install "heed-feedback[mcp] @ git+https://github.com/i2mint/heed"      # + MCP feedback queue and give_feedback tool
+pip install "heed-feedback[redis] @ git+https://github.com/i2mint/heed"    # + rate limits shared across workers
+pip install "heed-feedback[images] @ git+https://github.com/i2mint/heed"   # + screenshots re-encoded with Pillow
+pip install "heed-feedback[gate] @ git+https://github.com/i2mint/heed"     # + passwords and expiry on review pages
 ```
+
+The distribution is `heed-feedback`, not on PyPI yet (`heed` there is another project); the import package is `heed`.
 
 ## Running the ingest endpoint safely
 
@@ -97,7 +103,7 @@ Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, scr
 
 ## Feedback from inside a conversation (MCP connectors)
 
-A person using your MCP connector in Claude says “no, that’s wrong” or “that’s exactly it”. Give the connector one more tool and that becomes a report, with the person’s yes (`pip install heed-feedback[mcp]`):
+A person using your MCP connector in Claude says “no, that’s wrong” or “that’s exactly it”. Give the connector one more tool and that becomes a report, with the person’s yes (the `mcp` extra):
 
 ```python
 from heed.connector import mk_feedback_tool, feedback_instructions
@@ -127,11 +133,11 @@ Publish a video, audio takes or images and get a link; whoever has it watches, r
 heed-feedback review publish cut1.mp4 --title "Cut 1" --note-file notes.md   # prints the link
 heed-feedback review publish cut2.mp4 --to <page-id>                          # a new cut, same link and thread
 heed-feedback review comments <page-id> --json                                # read the feedback back
-heed-feedback review publish cut2.mp4 --to <page-id> --password-file pw.txt --expires 7d   # gate it (pip install 'heed-feedback[gate]')
+heed-feedback review publish cut2.mp4 --to <page-id> --password-file pw.txt --expires 7d   # gate it (the gate extra)
 heed-feedback review revoke <page-id>                                          # end the link for everyone
 ```
 
-A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`]().
+A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed-feedback review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed-feedback review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`]().
 
 ## Documents
 

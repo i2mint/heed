@@ -757,6 +757,8 @@ window.runMermaid = runMermaid;</script>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">starlette.requests</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPConnection</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">heed._install</span><span class="w"> </span><span class="kn">import</span> <span class="n">pip_install</span>
+
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"heed.security"</span><span class="p">)</span>
 
 <span class="c1"># --------------------------------------------------------------------------- origins</span>
@@ -1002,7 +1004,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    yours). Counters are named ``{namespace}:{window}:{key}:{window number}``.</span>
 <span class="sd">    """</span>
 
-    <span class="n">install_hint</span> <span class="o">=</span> <span class="s2">"pip install 'heed[redis]'"</span>
+    <span class="n">install_hint</span> <span class="o">=</span> <span class="n">pip_install</span><span class="p">(</span><span class="s2">"redis"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>

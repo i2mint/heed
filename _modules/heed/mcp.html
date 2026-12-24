@@ -712,7 +712,7 @@ window.runMermaid = runMermaid;</script>
                 <article class="bd-article">
                   
   <h1>Source code for heed.mcp</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""The feedback queue as an MCP server (``pip install 'heed[mcp]'``) (#8).</span>
+<span></span><span class="sd">"""The feedback queue as an MCP server (the ``mcp`` extra) (#8).</span>
 
 <span class="sd">Each :class:`~heed.queue.FeedbackQueue` operation becomes one MCP tool through</span>
 <span class="sd">``py2mcp`` (imported only here, on use), so an agent such as Claude Code can list,</span>
@@ -734,6 +734,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">MutableMapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">heed._install</span><span class="w"> </span><span class="kn">import</span> <span class="n">pip_install</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">heed.dedup</span><span class="w"> </span><span class="kn">import</span> <span class="n">Confirm</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">heed.queue</span><span class="w"> </span><span class="kn">import</span> <span class="n">FeedbackQueue</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">heed.triage</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLM</span>
@@ -763,7 +764,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">try</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">py2mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">mk_mcp_server</span>
     <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># pragma: no cover - depends on the environment</span>
-        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="s2">"the MCP server needs py2mcp: pip install 'heed[mcp]'"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the MCP server needs py2mcp: </span><span class="si">{</span><span class="n">pip_install</span><span class="p">(</span><span class="s1">'mcp'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
     <span class="k">if</span> <span class="n">store</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">heed.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_report_store</span>
 

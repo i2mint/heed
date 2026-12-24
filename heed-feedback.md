@@ -1,4 +1,4 @@
-> built 2026-12-24 10:10 UTC from 543b6a0 (main) · heed-feedback 0.0.1. Details: build_info.json
+> built 2026-12-24 10:21 UTC from 5bc2b96 (main) · heed-feedback 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -12,8 +12,10 @@ Issues first). Works standalone; integrates cleanly with
 enlace platform to run. It only reuses enlace’s stdlib-only rate-limit helpers, though
 installing heed installs the `enlace` package with its own dependencies (uvicorn, cw).
 
-> **Status: design phase.** The competitive landscape, the design rationale, and the
-> roadmap live in [`misc/docs/`](). Work is tracked in GitHub
+> **Status: working, before its first release.** The backend, the widget, the sinks,
+> the review pages and the assistant tool are here and tested; there is no PyPI release
+> yet. The competitive landscape and the design rationale live in
+> [`misc/docs/`](). Work is tracked in GitHub
 > [issues](https://github.com/i2mint/heed/issues); design decisions in GitHub
 > [discussions](https://github.com/i2mint/heed/discussions).
 
@@ -25,7 +27,7 @@ site, or asking for a feature. `heed` is the missing piece: a **public, zero-ins
 capture-and-report widget plus a small self-hostable backend that *you* own and that
 routes wherever you want.
 
-## The shape (planned)
+## The shape
 
 - **Widget** — one `<script>` tag injects a Shadow-DOM-isolated custom element; drops
   into React, plain HTML, or server-rendered pages alike. Captures a screenshot, page
@@ -33,8 +35,8 @@ routes wherever you want.
 - **Backend** — a mountable FastAPI router (run on its own, or mounted into `enlace`)
   that validates, stores attachments (via `dol`), and dispatches to a **pluggable
   sink**.
-- **Sinks** (strategy pattern) — GitHub Issues / Discussions first; email, Slack, a
-  built-in board, or a database later.
+- **Sinks** (strategy pattern) — GitHub Issues, a report store, or one sink per category;
+  add your own (e-mail, Slack, a database) by implementing `Sink`.
 - **Agent hand-off** — an optional MCP server (`py2mcp`) so Claude Code can pull the
   feedback queue and act on reports.
 
@@ -55,11 +57,15 @@ routes wherever you want.
 ## Install
 
 ```bash
-pip install heed-feedback                 # core (backend + models)
-pip install "heed-feedback[github]"       # + GitHub sink
-pip install "heed-feedback[enlace,mcp]"   # + enlace mount + MCP feedback queue
-pip install "heed-feedback[redis]"        # + rate limits shared across workers
+pip install "heed-feedback @ git+https://github.com/i2mint/heed"           # core (backend + models)
+pip install "heed-feedback[github] @ git+https://github.com/i2mint/heed"   # + GitHub sink
+pip install "heed-feedback[mcp] @ git+https://github.com/i2mint/heed"      # + MCP feedback queue and give_feedback tool
+pip install "heed-feedback[redis] @ git+https://github.com/i2mint/heed"    # + rate limits shared across workers
+pip install "heed-feedback[images] @ git+https://github.com/i2mint/heed"   # + screenshots re-encoded with Pillow
+pip install "heed-feedback[gate] @ git+https://github.com/i2mint/heed"     # + passwords and expiry on review pages
 ```
+
+The distribution is `heed-feedback`, not on PyPI yet (`heed` there is another project); the import package is `heed`.
 
 ## Running the ingest endpoint safely
 
@@ -101,7 +107,7 @@ Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, scr
 
 ## Feedback from inside a conversation (MCP connectors)
 
-A person using your MCP connector in Claude says “no, that’s wrong” or “that’s exactly it”. Give the connector one more tool and that becomes a report, with the person’s yes (`pip install heed-feedback[mcp]`):
+A person using your MCP connector in Claude says “no, that’s wrong” or “that’s exactly it”. Give the connector one more tool and that becomes a report, with the person’s yes (the `mcp` extra):
 
 ```python
 from heed.connector import mk_feedback_tool, feedback_instructions
@@ -131,11 +137,11 @@ Publish a video, audio takes or images and get a link; whoever has it watches, r
 heed-feedback review publish cut1.mp4 --title "Cut 1" --note-file notes.md   # prints the link
 heed-feedback review publish cut2.mp4 --to <page-id>                          # a new cut, same link and thread
 heed-feedback review comments <page-id> --json                                # read the feedback back
-heed-feedback review publish cut2.mp4 --to <page-id> --password-file pw.txt --expires 7d   # gate it (pip install 'heed-feedback[gate]')
+heed-feedback review publish cut2.mp4 --to <page-id> --password-file pw.txt --expires 7d   # gate it (the gate extra)
 heed-feedback review revoke <page-id>                                          # end the link for everyone
 ```
 
-A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`]().
+A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed-feedback review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed-feedback review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`]().
 
 ## Documents
 
@@ -209,7 +215,7 @@ Public API (Phase 1):
     make_thread_router (a public, persistent comment thread per key)
   <br/>
   Review    ReviewPage, publish_review, review_url, make_review_app (media + a
-  : thread under it, behind a capability link; CLI `heed review`)
+  : thread under it, behind a capability link; CLI `heed-feedback review`)
   <br/>
   Triage    triage, Triage, Severity (a proposal per report: injected LLM,
   : fenced and whitelisted, or keyword rules without one);
@@ -577,7 +583,8 @@ The operations as named functions (the MCP tools, one per operation).
 #### triage(report_id, `*`, apply=False)
 
 A triage proposal; with `apply`, its category and labels are recorded and
-the status becomes `triaged` (a report already closed is left as it is).
+the status becomes `triaged` (a report past triage is left as it is).
+`applied` in the answer says whether it was recorded.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -755,7 +762,7 @@ per interval, not one per request; one warning per outage is logged, on the
 `acquire` too, so `.fallback` is then that wrapper (its `.limiter` is
 yours). Counters are named `{namespace}:{window}:{key}:{window number}`.
 
-#### install_hint *= "pip install 'heed[redis]'"*
+#### install_hint *= 'pip install "heed-feedback[redis] @ git+https://github.com/i2mint/heed"'*
 
 Shown when the optional `redis` client is not installed.
 
@@ -979,7 +986,7 @@ Delete every report filed under `caller` (an erasure request); the count.
 
 Build a GitHubIssuesSink that creates issues in `repo` (‘owner/name’).
 
-Requires the `heed[github]` extra. `token` is a server-side credential (a GitHub
+Requires the `github` extra. `token` is a server-side credential (a GitHub
 App installation token or a PAT) — never shipped to the browser.
 
 * **Return type:**
@@ -1187,8 +1194,8 @@ it would hand every capability to any script running as the owner (the CLI’s
 `ls` lists them).
 
 A page given a password, an expiry or a revoke ([`publish_review()`](_autosummary/heed.html.md#heed.publish_review),
-`heed review revoke`) is gated by `gate` (a `ReviewGate`, built over
-`rootdir` with `trusted_proxies` by default): 401 until `POST
+`heed-feedback review revoke`) is gated by `gate` (a `ReviewGate`, built
+over `rootdir` with `trusted_proxies` by default): 401 until `POST
 /pages/{id}/unlock` `{"password": ...}` sets a cookie, 410 once expired, 404
 once revoked. Pages with no such record are open, as ever.
 
@@ -1380,7 +1387,7 @@ Delete reports created more than `older_than_days` ago; the count.
 Publish `media` as a new review page (or add it to page `to`).
 
 `password` and `expires` (`"7d"`, `"2026-11-01"`, `"never"`) gate the
-page ([`heed.review_access`](_autosummary/heed.review_access.html.md#module-heed.review_access), needs `heed[gate]`); on an existing page they
+page ([`heed.review_access`](_autosummary/heed.review_access.html.md#module-heed.review_access), needs the `gate` extra); on an existing page they
 change only what is given. Neither: the page is open to whoever has the link.
 
 The files are copied into the data root. Adding to an existing page keeps its
@@ -1667,7 +1674,7 @@ overrides them.
 | [`dedup`](_autosummary/heed.dedup.html.md#module-heed.dedup)                 | Duplicate detection in two stages: cheap retrieval, then confirmation (#8).                                                               |
 | [`images`](_autosummary/heed.images.html.md#module-heed.images)               | Neutralise uploaded screenshots before they are stored (issue #15).                                                                       |
 | [`ingest`](_autosummary/heed.ingest.html.md#module-heed.ingest)               | The ingest layer — build a Report from a submission and route it to a sink.                                                               |
-| [`mcp`](_autosummary/heed.mcp.html.md#module-heed.mcp)                     | The feedback queue as an MCP server (`pip install 'heed[mcp]'`) (#8).                                                                     |
+| [`mcp`](_autosummary/heed.mcp.html.md#module-heed.mcp)                     | The feedback queue as an MCP server (the `mcp` extra) (#8).                                                                               |
 | [`pipeline`](_autosummary/heed.pipeline.html.md#module-heed.pipeline)           | The submission pipeline: a [`ReportSubmission`](_autosummary/heed.base.html.md#heed.base.ReportSubmission) becomes a Report. |
 | [`queue`](_autosummary/heed.queue.html.md#module-heed.queue)                 | The feedback queue as plain functions: list, get, triage, dedup, create, close (#8).                                                      |
 | [`redact`](_autosummary/heed.redact.html.md#module-heed.redact)               | Redaction of personal data and secrets in captured console and network entries.                                                           |
@@ -2382,7 +2389,7 @@ malformed or refused image, looked up by name in `image_sanitizers`:
 - `"auto"` (default): `"reencode"` when Pillow is installed, else `"strip"` (with
   a warning at startup).
 - `"reencode"`: `strip` first (structure and cost checks), then decode and re-save
-  the first frame with Pillow (`pip install heed[images]`). Only freshly encoded
+  the first frame with Pillow (the `images` extra). Only freshly encoded
   pixels are stored: no metadata, comments, extra frames or trailing data. At most
   `max_concurrent` re-encodes run at once; beyond that [`SanitizerBusy`](_autosummary/heed.images.html.md#heed.images.SanitizerBusy) is
   raised (the router answers 503).
@@ -2568,7 +2575,7 @@ has no length header), so an oversized body is never buffered whole.
 
 # heed.mcp
 
-The feedback queue as an MCP server (`pip install 'heed[mcp]'`) (#8).
+The feedback queue as an MCP server (the `mcp` extra) (#8).
 
 Each [`FeedbackQueue`](_autosummary/heed.queue.html.md#heed.queue.FeedbackQueue) operation becomes one MCP tool through
 `py2mcp` (imported only here, on use), so an agent such as Claude Code can list,
@@ -2738,7 +2745,8 @@ The operations as named functions (the MCP tools, one per operation).
 #### triage(report_id, `*`, apply=False)
 
 A triage proposal; with `apply`, its category and labels are recorded and
-the status becomes `triaged` (a report already closed is left as it is).
+the status becomes `triaged` (a report past triage is left as it is).
+`applied` in the answer says whether it was recorded.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -2880,8 +2888,8 @@ Python:
 True
 ```
 
-CLI: `heed review publish cut1.mp4 --title "Plot car"` prints the link;
-`heed review comments <id>` reads the thread back (`--json` for agents).
+CLI: `heed-feedback review publish cut1.mp4 --title "Plot car"` prints the link;
+`heed-feedback review comments <id>` reads the thread back (`--json` for agents).
 
 ### Module Attributes
 
@@ -2892,16 +2900,16 @@ CLI: `heed review publish cut1.mp4 --title "Plot car"` prints the link;
 
 ### Functions
 
-| [`default_base_url`](_autosummary/heed.review.html.md#heed.review.default_base_url)()                            | `HEED_REVIEW_BASE_URL`, else `[review] base_url` in the config file.     |
-|------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
-| [`default_rootdir`](_autosummary/heed.review.html.md#heed.review.default_rootdir)()                             | `HEED_REVIEW_DIR`, else `[review] dir` in the config file, else default. |
-| [`main`](_autosummary/heed.review.html.md#heed.review.main)([argv])                                  | `heed review ...`: publish pages, read their comments, moderate, serve.  |
-| [`make_review_app`](_autosummary/heed.review.html.md#heed.review.make_review_app)([rootdir, is_moderator, ...]) | The review API (and, with `serve_shell`, the page at `/`).               |
-| [`media_kind`](_autosummary/heed.review.html.md#heed.review.media_kind)(filename)                          | `(kind, content_type)` of a media file, refusing anything not media.     |
-| [`page_shell`](_autosummary/heed.review.html.md#heed.review.page_shell)(\*[, api, title])                  | The page's HTML shell: it loads the script and style from `{api}/ui/`.   |
-| [`publish_review`](_autosummary/heed.review.html.md#heed.review.publish_review)(media, \*[, title, note, ...]) | Publish `media` as a new review page (or add it to page `to`).           |
-| [`review_url`](_autosummary/heed.review.html.md#heed.review.review_url)(page_id[, base_url])               | The shareable link of a page: the base URL with the id as its fragment.  |
-| [`safe_media_name`](_autosummary/heed.review.html.md#heed.review.safe_media_name)(filename)                     | A file name made safe to store and serve (no path, no odd characters).   |
+| [`default_base_url`](_autosummary/heed.review.html.md#heed.review.default_base_url)()                            | `HEED_REVIEW_BASE_URL`, else `[review] base_url` in the config file.         |
+|------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`default_rootdir`](_autosummary/heed.review.html.md#heed.review.default_rootdir)()                             | `HEED_REVIEW_DIR`, else `[review] dir` in the config file, else default.     |
+| [`main`](_autosummary/heed.review.html.md#heed.review.main)([argv])                                  | `heed-feedback review`: publish pages, read their comments, moderate, serve. |
+| [`make_review_app`](_autosummary/heed.review.html.md#heed.review.make_review_app)([rootdir, is_moderator, ...]) | The review API (and, with `serve_shell`, the page at `/`).                   |
+| [`media_kind`](_autosummary/heed.review.html.md#heed.review.media_kind)(filename)                          | `(kind, content_type)` of a media file, refusing anything not media.         |
+| [`page_shell`](_autosummary/heed.review.html.md#heed.review.page_shell)(\*[, api, title])                  | The page's HTML shell: it loads the script and style from `{api}/ui/`.       |
+| [`publish_review`](_autosummary/heed.review.html.md#heed.review.publish_review)(media, \*[, title, note, ...]) | Publish `media` as a new review page (or add it to page `to`).               |
+| [`review_url`](_autosummary/heed.review.html.md#heed.review.review_url)(page_id[, base_url])               | The shareable link of a page: the base URL with the id as its fragment.      |
+| [`safe_media_name`](_autosummary/heed.review.html.md#heed.review.safe_media_name)(filename)                     | A file name made safe to store and serve (no path, no odd characters).       |
 
 ### Classes
 
@@ -3006,7 +3014,7 @@ Write `page`.
 
 ### heed.review.main(argv=None)
 
-`heed review ...`: publish pages, read their comments, moderate, serve.
+`heed-feedback review`: publish pages, read their comments, moderate, serve.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -3023,8 +3031,8 @@ it would hand every capability to any script running as the owner (the CLI’s
 `ls` lists them).
 
 A page given a password, an expiry or a revoke ([`publish_review()`](_autosummary/heed.review.html.md#heed.review.publish_review),
-`heed review revoke`) is gated by `gate` (a `ReviewGate`, built over
-`rootdir` with `trusted_proxies` by default): 401 until `POST
+`heed-feedback review revoke`) is gated by `gate` (a `ReviewGate`, built
+over `rootdir` with `trusted_proxies` by default): 401 until `POST
 /pages/{id}/unlock` `{"password": ...}` sets a cookie, 410 once expired, 404
 once revoked. Pages with no such record are open, as ever.
 
@@ -3052,7 +3060,7 @@ ValueError: Not a video, audio or image file: 'a.html' (text/html)
 The page’s HTML shell: it loads the script and style from `{api}/ui/`.
 
 A host that serves static files (enlace’s `frontend_dir`) writes this once:
-`heed review page-shell --api /api/review > frontend/index.html`.
+`heed-feedback review page-shell --api /api/review > frontend/index.html`.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -3062,7 +3070,7 @@ A host that serves static files (enlace’s `frontend_dir`) writes this once:
 Publish `media` as a new review page (or add it to page `to`).
 
 `password` and `expires` (`"7d"`, `"2026-11-01"`, `"never"`) gate the
-page ([`heed.review_access`](_autosummary/heed.review_access.html.md#module-heed.review_access), needs `heed[gate]`); on an existing page they
+page ([`heed.review_access`](_autosummary/heed.review_access.html.md#module-heed.review_access), needs the `gate` extra); on an existing page they
 change only what is given. Neither: the page is open to whoever has the link.
 
 The files are copied into the data root. Adding to an existing page keeps its
@@ -3106,7 +3114,7 @@ A file name made safe to store and serve (no path, no odd characters).
 Access control for review pages: an optional password, expiry and revoke.
 
 A review page is a capability (its 128-bit id), and by default stays one forever. This
-module adds what a link sent to a client needs, on top of [caplinks](https://github.com/i2mint/caplinks) (the optional `heed[gate]` extra): a password,
+module adds what a link sent to a client needs, on top of [caplinks](https://github.com/i2mint/caplinks) (the optional `gate` extra): a password,
 an expiry, and a revoke, kept as one record per page under `<root>/access/<id>.json`.
 
 A page **with no record is open**, exactly as before; a page with one is gated. So
@@ -3651,7 +3659,7 @@ per interval, not one per request; one warning per outage is logged, on the
 `acquire` too, so `.fallback` is then that wrapper (its `.limiter` is
 yours). Counters are named `{namespace}:{window}:{key}:{window number}`.
 
-#### install_hint *= "pip install 'heed[redis]'"*
+#### install_hint *= 'pip install "heed-feedback[redis] @ git+https://github.com/i2mint/heed"'*
 
 Shown when the optional `redis` client is not installed.
 
@@ -4193,7 +4201,7 @@ Return a registered sink class by short name (e.g. ‘github’, ‘store’).
 
 Build a GitHubIssuesSink that creates issues in `repo` (‘owner/name’).
 
-Requires the `heed[github]` extra. `token` is a server-side credential (a GitHub
+Requires the `github` extra. `token` is a server-side credential (a GitHub
 App installation token or a PAT) — never shipped to the browser.
 
 * **Return type:**
@@ -4381,7 +4389,7 @@ The issue-creating call is dependency-injected (`create_issue`) so the sink is
 testable without network access and so the credential-brokering strategy (a GitHub App
 minting short-lived installation tokens, or a server-side token) is pluggable. A
 convenience factory builds a `create_issue` from a token via `ghapi` (lazy import,
-the `heed[github]` extra).
+the `github` extra).
 
 Hard platform limit (see misc/docs/design.md): there is no GitHub API to attach an image
 to an issue. Resolve a `screenshot_url` (committed-file / attachment-store URL) and
@@ -4496,7 +4504,7 @@ The most pages (of 100 issues) one board read will fetch.
 
 Build a GitHubIssuesSink that creates issues in `repo` (‘owner/name’).
 
-Requires the `heed[github]` extra. `token` is a server-side credential (a GitHub
+Requires the `github` extra. `token` is a server-side credential (a GitHub
 App installation token or a PAT) — never shipped to the browser.
 
 * **Return type:**
@@ -5135,7 +5143,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 10:10 UTC** from commit 543b6a0 on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-24 10:21 UTC** from commit 5bc2b96 on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5144,7 +5152,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 543b6a0e495415ac4410b21936153c17a6f2c1e3 |
+| Commit              | 5bc2b96171c2220c22803690e951ccd5a35531c5 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -5155,9 +5163,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/heed                                                                   |
-| Run          | 51562479684                                                                   |
+| Run          | 51564225763                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 543b6a0e495415ac4410b21936153c17a6f2c1e3 (in the history of the built commit) |
+| Event commit | 5bc2b96171c2220c22803690e951ccd5a35531c5 (in the history of the built commit) |
 
 ## Tools
 
@@ -5188,7 +5196,7 @@ heed-feedback is not on PyPI.
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout 543b6a0e495415ac4410b21936153c17a6f2c1e3
+git checkout 5bc2b96171c2220c22803690e951ccd5a35531c5
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -94,7 +94,8 @@ The operations as named functions (the MCP tools, one per operation).
 #### triage(report_id, `*`, apply=False)
 
 A triage proposal; with `apply`, its category and labels are recorded and
-the status becomes `triaged` (a report already closed is left as it is).
+the status becomes `triaged` (a report past triage is left as it is).
+`applied` in the answer says whether it was recorded.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

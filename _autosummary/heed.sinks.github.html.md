@@ -6,7 +6,7 @@ The issue-creating call is dependency-injected (`create_issue`) so the sink is
 testable without network access and so the credential-brokering strategy (a GitHub App
 minting short-lived installation tokens, or a server-side token) is pluggable. A
 convenience factory builds a `create_issue` from a token via `ghapi` (lazy import,
-the `heed[github]` extra).
+the `github` extra).
 
 Hard platform limit (see misc/docs/design.md): there is no GitHub API to attach an image
 to an issue. Resolve a `screenshot_url` (committed-file / attachment-store URL) and
@@ -121,7 +121,7 @@ The most pages (of 100 issues) one board read will fetch.
 
 Build a GitHubIssuesSink that creates issues in `repo` (‘owner/name’).
 
-Requires the `heed[github]` extra. `token` is a server-side credential (a GitHub
+Requires the `github` extra. `token` is a server-side credential (a GitHub
 App installation token or a PAT) — never shipped to the browser.
 
 * **Return type:**

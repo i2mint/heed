@@ -46,7 +46,7 @@ Public API (Phase 1):
     make_thread_router (a public, persistent comment thread per key)
   <br/>
   Review    ReviewPage, publish_review, review_url, make_review_app (media + a
-  : thread under it, behind a capability link; CLI `heed review`)
+  : thread under it, behind a capability link; CLI `heed-feedback review`)
   <br/>
   Triage    triage, Triage, Severity (a proposal per report: injected LLM,
   : fenced and whitelisted, or keyword rules without one);
@@ -414,7 +414,8 @@ The operations as named functions (the MCP tools, one per operation).
 #### triage(report_id, `*`, apply=False)
 
 A triage proposal; with `apply`, its category and labels are recorded and
-the status becomes `triaged` (a report already closed is left as it is).
+the status becomes `triaged` (a report past triage is left as it is).
+`applied` in the answer says whether it was recorded.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -592,7 +593,7 @@ per interval, not one per request; one warning per outage is logged, on the
 `acquire` too, so `.fallback` is then that wrapper (its `.limiter` is
 yours). Counters are named `{namespace}:{window}:{key}:{window number}`.
 
-#### install_hint *= "pip install 'heed[redis]'"*
+#### install_hint *= 'pip install "heed-feedback[redis] @ git+https://github.com/i2mint/heed"'*
 
 Shown when the optional `redis` client is not installed.
 
@@ -816,7 +817,7 @@ Delete every report filed under `caller` (an erasure request); the count.
 
 Build a GitHubIssuesSink that creates issues in `repo` (‘owner/name’).
 
-Requires the `heed[github]` extra. `token` is a server-side credential (a GitHub
+Requires the `github` extra. `token` is a server-side credential (a GitHub
 App installation token or a PAT) — never shipped to the browser.
 
 * **Return type:**
@@ -1024,8 +1025,8 @@ it would hand every capability to any script running as the owner (the CLI’s
 `ls` lists them).
 
 A page given a password, an expiry or a revoke ([`publish_review()`](#heed.publish_review),
-`heed review revoke`) is gated by `gate` (a `ReviewGate`, built over
-`rootdir` with `trusted_proxies` by default): 401 until `POST
+`heed-feedback review revoke`) is gated by `gate` (a `ReviewGate`, built
+over `rootdir` with `trusted_proxies` by default): 401 until `POST
 /pages/{id}/unlock` `{"password": ...}` sets a cookie, 410 once expired, 404
 once revoked. Pages with no such record are open, as ever.
 
@@ -1217,7 +1218,7 @@ Delete reports created more than `older_than_days` ago; the count.
 Publish `media` as a new review page (or add it to page `to`).
 
 `password` and `expires` (`"7d"`, `"2026-11-01"`, `"never"`) gate the
-page ([`heed.review_access`](heed.review_access.html.md#module-heed.review_access), needs `heed[gate]`); on an existing page they
+page ([`heed.review_access`](heed.review_access.html.md#module-heed.review_access), needs the `gate` extra); on an existing page they
 change only what is given. Neither: the page is open to whoever has the link.
 
 The files are copied into the data root. Adding to an existing page keeps its
@@ -1504,7 +1505,7 @@ overrides them.
 | [`dedup`](heed.dedup.html.md#module-heed.dedup)                 | Duplicate detection in two stages: cheap retrieval, then confirmation (#8).                                                               |
 | [`images`](heed.images.html.md#module-heed.images)               | Neutralise uploaded screenshots before they are stored (issue #15).                                                                       |
 | [`ingest`](heed.ingest.html.md#module-heed.ingest)               | The ingest layer — build a Report from a submission and route it to a sink.                                                               |
-| [`mcp`](heed.mcp.html.md#module-heed.mcp)                     | The feedback queue as an MCP server (`pip install 'heed[mcp]'`) (#8).                                                                     |
+| [`mcp`](heed.mcp.html.md#module-heed.mcp)                     | The feedback queue as an MCP server (the `mcp` extra) (#8).                                                                               |
 | [`pipeline`](heed.pipeline.html.md#module-heed.pipeline)           | The submission pipeline: a [`ReportSubmission`](heed.base.html.md#heed.base.ReportSubmission) becomes a Report. |
 | [`queue`](heed.queue.html.md#module-heed.queue)                 | The feedback queue as plain functions: list, get, triage, dedup, create, close (#8).                                                      |
 | [`redact`](heed.redact.html.md#module-heed.redact)               | Redaction of personal data and secrets in captured console and network entries.                                                           |

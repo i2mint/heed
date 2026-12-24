@@ -96,7 +96,7 @@ per interval, not one per request; one warning per outage is logged, on the
 `acquire` too, so `.fallback` is then that wrapper (its `.limiter` is
 yours). Counters are named `{namespace}:{window}:{key}:{window number}`.
 
-#### install_hint *= "pip install 'heed[redis]'"*
+#### install_hint *= 'pip install "heed-feedback[redis] @ git+https://github.com/i2mint/heed"'*
 
 Shown when the optional `redis` client is not installed.
 

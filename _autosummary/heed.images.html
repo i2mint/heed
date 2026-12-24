@@ -425,7 +425,7 @@ malformed or refused image, looked up by name in <code class="xref py py-data do
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (default): <code class="docutils literal notranslate"><span class="pre">&quot;reencode&quot;</span></code> when Pillow is installed, else <code class="docutils literal notranslate"><span class="pre">&quot;strip&quot;</span></code> (with
 a warning at startup).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;reencode&quot;</span></code>: <code class="docutils literal notranslate"><span class="pre">strip</span></code> first (structure and cost checks), then decode and re-save
-the first frame with Pillow (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">heed[images]</span></code>). Only freshly encoded
+the first frame with Pillow (the <code class="docutils literal notranslate"><span class="pre">images</span></code> extra). Only freshly encoded
 pixels are stored: no metadata, comments, extra frames or trailing data. At most
 <code class="docutils literal notranslate"><span class="pre">max_concurrent</span></code> re-encodes run at once; beyond that <a class="reference internal" href="#heed.images.SanitizerBusy" title="heed.images.SanitizerBusy"><code class="xref py py-class docutils literal notranslate"><span class="pre">SanitizerBusy</span></code></a> is
 raised (the router answers 503).</p></li>

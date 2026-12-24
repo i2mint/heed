@@ -1,6 +1,6 @@
 # heed.mcp
 
-The feedback queue as an MCP server (`pip install 'heed[mcp]'`) (#8).
+The feedback queue as an MCP server (the `mcp` extra) (#8).
 
 Each [`FeedbackQueue`](heed.queue.html.md#heed.queue.FeedbackQueue) operation becomes one MCP tool through
 `py2mcp` (imported only here, on use), so an agent such as Claude Code can list,

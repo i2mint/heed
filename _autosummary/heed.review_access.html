@@ -416,7 +416,7 @@
 <span id="heed-review-access"></span><h1>heed.review_access<a class="headerlink" href="#module-heed.review_access" title="Link to this heading">#</a></h1>
 <p>Access control for review pages: an optional password, expiry and revoke.</p>
 <p>A review page is a capability (its 128-bit id), and by default stays one forever. This
-module adds what a link sent to a client needs, on top of <a class="reference external" href="https://github.com/i2mint/caplinks">caplinks</a> (the optional <code class="docutils literal notranslate"><span class="pre">heed[gate]</span></code> extra): a password,
+module adds what a link sent to a client needs, on top of <a class="reference external" href="https://github.com/i2mint/caplinks">caplinks</a> (the optional <code class="docutils literal notranslate"><span class="pre">gate</span></code> extra): a password,
 an expiry, and a revoke, kept as one record per page under <code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/access/&lt;id&gt;.json</span></code>.</p>
 <p>A page <strong>with no record is open</strong>, exactly as before; a page with one is gated. So
 nothing changes for existing pages, and <code class="docutils literal notranslate"><span class="pre">caplinks</span></code> is only imported when a record

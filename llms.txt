@@ -14,7 +14,7 @@
 - [heed.dedup](_autosummary/heed.dedup.html.md): Duplicate detection in two stages: cheap retrieval, then confirmation (#8).
 - [heed.images](_autosummary/heed.images.html.md): Neutralise uploaded screenshots before they are stored (issue #15).
 - [heed.ingest](_autosummary/heed.ingest.html.md): The ingest layer — build a Report from a submission and route it to a sink.
-- [heed.mcp](_autosummary/heed.mcp.html.md): The feedback queue as an MCP server (pip install 'heed&#91;mcp&#93;') (#8).
+- [heed.mcp](_autosummary/heed.mcp.html.md): The feedback queue as an MCP server (the mcp extra) (#8).
 - [heed.pipeline](_autosummary/heed.pipeline.html.md): The submission pipeline: a ReportSubmission becomes a Report.
 - [heed.queue](_autosummary/heed.queue.html.md): The feedback queue as plain functions: list, get, triage, dedup, create, close (#8).
 - [heed.redact](_autosummary/heed.redact.html.md): Redaction of personal data and secrets in captured console and network entries.
@@ -33,7 +33,7 @@
 - [heed.threads](_autosummary/heed.threads.html.md): Comment threads: a persistent, public, append-mostly conversation per key.
 - [heed.widget](_autosummary/heed.widget.html.md): Serve the embeddable widget, and state the contract it is built against.
 - [For AI agents](ai-agents.html.md): heed-feedback ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 10:10 UTC from commit 543b6a0 on branch main, for heed-fe...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 10:21 UTC from commit 5bc2b96 on branch main, for heed-fe...
 
 ## Optional
 

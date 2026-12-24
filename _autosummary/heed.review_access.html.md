@@ -3,7 +3,7 @@
 Access control for review pages: an optional password, expiry and revoke.
 
 A review page is a capability (its 128-bit id), and by default stays one forever. This
-module adds what a link sent to a client needs, on top of [caplinks](https://github.com/i2mint/caplinks) (the optional `heed[gate]` extra): a password,
+module adds what a link sent to a client needs, on top of [caplinks](https://github.com/i2mint/caplinks) (the optional `gate` extra): a password,
 an expiry, and a revoke, kept as one record per page under `<root>/access/<id>.json`.
 
 A page **with no record is open**, exactly as before; a page with one is gated. So

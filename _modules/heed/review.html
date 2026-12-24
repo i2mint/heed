@@ -748,8 +748,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    &gt;&gt;&gt; url == "https://apps.example/review/#" + page.id</span>
 <span class="sd">    True</span>
 
-<span class="sd">CLI: ``heed review publish cut1.mp4 --title "Plot car"`` prints the link;</span>
-<span class="sd">``heed review comments &lt;id&gt;`` reads the thread back (``--json`` for agents).</span>
+<span class="sd">CLI: ``heed-feedback review publish cut1.mp4 --title "Plot car"`` prints the link;</span>
+<span class="sd">``heed-feedback review comments &lt;id&gt;`` reads the thread back (``--json`` for agents).</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
@@ -1004,7 +1004,7 @@ window.runMermaid = runMermaid;</script>
 <span class="w">    </span><span class="sd">"""Publish ``media`` as a new review page (or add it to page ``to``).</span>
 
 <span class="sd">    ``password`` and ``expires`` (``"7d"``, ``"2026-11-01"``, ``"never"``) gate the</span>
-<span class="sd">    page (:mod:`heed.review_access`, needs ``heed[gate]``); on an existing page they</span>
+<span class="sd">    page (:mod:`heed.review_access`, needs the ``gate`` extra); on an existing page they</span>
 <span class="sd">    change only what is given. Neither: the page is open to whoever has the link.</span>
 
 <span class="sd">    The files are copied into the data root. Adding to an existing page keeps its</span>
@@ -1058,7 +1058,7 @@ window.runMermaid = runMermaid;</script>
 <span class="w">    </span><span class="sd">"""The page's HTML shell: it loads the script and style from ``{api}/ui/``.</span>
 
 <span class="sd">    A host that serves static files (enlace's ``frontend_dir``) writes this once:</span>
-<span class="sd">    ``heed review page-shell --api /api/review &gt; frontend/index.html``.</span>
+<span class="sd">    ``heed-feedback review page-shell --api /api/review &gt; frontend/index.html``.</span>
 <span class="sd">    """</span>
     <span class="n">api</span> <span class="o">=</span> <span class="n">api</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"""&lt;!doctype html&gt;</span>
@@ -1112,8 +1112,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    ``ls`` lists them).</span>
 
 <span class="sd">    A page given a password, an expiry or a revoke (:func:`publish_review`,</span>
-<span class="sd">    ``heed review revoke``) is gated by ``gate`` (a :class:`ReviewGate`, built over</span>
-<span class="sd">    ``rootdir`` with ``trusted_proxies`` by default): 401 until ``POST</span>
+<span class="sd">    ``heed-feedback review revoke``) is gated by ``gate`` (a :class:`ReviewGate`, built</span>
+<span class="sd">    over ``rootdir`` with ``trusted_proxies`` by default): 401 until ``POST</span>
 <span class="sd">    /pages/{id}/unlock`` ``{"password": ...}`` sets a cookie, 410 once expired, 404</span>
 <span class="sd">    once revoked. Pages with no such record are open, as ever.</span>
 <span class="sd">    """</span>
@@ -1243,10 +1243,10 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="main">
 <a class="viewcode-back" href="../../_autosummary/heed.review.html#heed.main">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">argv</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""``heed review ...``: publish pages, read their comments, moderate, serve."""</span>
+<span class="w">    </span><span class="sd">"""``heed-feedback review``: publish pages, read their comments, moderate, serve."""</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
 
-    <span class="n">p</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span><span class="n">prog</span><span class="o">=</span><span class="s2">"heed review"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">main</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">)</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span><span class="n">prog</span><span class="o">=</span><span class="s2">"heed-feedback review"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">main</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">)</span>
     <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--dir"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="sa">f</span><span class="s2">"data root (default </span><span class="si">{</span><span class="n">DEFAULT_DIR</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
     <span class="n">sub</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">add_subparsers</span><span class="p">(</span><span class="n">dest</span><span class="o">=</span><span class="s2">"cmd"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 

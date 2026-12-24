@@ -757,6 +757,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Request</span><span class="p">,</span> <span class="n">Response</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">starlette.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPException</span> <span class="k">as</span> <span class="n">StarletteHTTPException</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">heed._install</span><span class="w"> </span><span class="kn">import</span> <span class="n">pip_install</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">heed.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">ENV_PREFIX</span><span class="p">,</span> <span class="n">HeedConfig</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">heed.images</span><span class="w"> </span><span class="kn">import</span> <span class="n">pillow_available</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">heed.security</span><span class="w"> </span><span class="kn">import</span> <span class="n">IMAGE_EXTENSIONS</span><span class="p">,</span> <span class="n">attachment_headers</span><span class="p">,</span> <span class="n">sniff_image_type</span>
@@ -1027,7 +1028,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
             <span class="s2">"heed: Pillow is not installed, so screenshots ingested here with the "</span>
             <span class="s2">"default sanitizer were stripped, not re-encoded: compressed pixel data is "</span>
-            <span class="s2">"stored as sent. Install heed[images] where attachments are served."</span>
+            <span class="s2">"stored as sent. Where attachments are served, install it: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pip_install</span><span class="p">(</span><span class="s1">'images'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
     <span class="n">router</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">(</span><span class="n">redirect_slashes</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>  <span class="c1"># no redirect to whatever Host says</span>
 

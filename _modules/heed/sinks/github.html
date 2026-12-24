@@ -721,7 +721,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">testable without network access and so the credential-brokering strategy (a GitHub App</span>
 <span class="sd">minting short-lived installation tokens, or a server-side token) is pluggable. A</span>
 <span class="sd">convenience factory builds a ``create_issue`` from a token via ``ghapi`` (lazy import,</span>
-<span class="sd">the ``heed[github]`` extra).</span>
+<span class="sd">the ``github`` extra).</span>
 
 <span class="sd">Hard platform limit (see misc/docs/design.md): there is no GitHub API to attach an image</span>
 <span class="sd">to an issue. Resolve a ``screenshot_url`` (committed-file / attachment-store URL) and</span>
@@ -742,6 +742,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypeAdapter</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">heed._install</span><span class="w"> </span><span class="kn">import</span> <span class="n">pip_install</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">heed.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Category</span><span class="p">,</span> <span class="n">Report</span><span class="p">,</span> <span class="n">Status</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">heed.board</span><span class="w"> </span><span class="kn">import</span> <span class="n">PublicItem</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">heed.sinks.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSink</span><span class="p">,</span> <span class="n">SinkResult</span>
@@ -1223,7 +1224,7 @@ window.runMermaid = runMermaid;</script>
 <span class="k">def</span><span class="w"> </span><span class="nf">github_sink_from_token</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GitHubIssuesSink</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Build a GitHubIssuesSink that creates issues in ``repo`` ('owner/name').</span>
 
-<span class="sd">    Requires the ``heed[github]`` extra. ``token`` is a server-side credential (a GitHub</span>
+<span class="sd">    Requires the ``github`` extra. ``token`` is a server-side credential (a GitHub</span>
 <span class="sd">    App installation token or a PAT) — never shipped to the browser.</span>
 <span class="sd">    """</span>
     <span class="k">try</span><span class="p">:</span>
@@ -1231,7 +1232,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># pragma: no cover - exercised only without the extra</span>
         <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
             <span class="s2">"GitHubIssuesSink via token needs the 'github' extra: "</span>
-            <span class="s2">"pip install 'heed[github]'"</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pip_install</span><span class="p">(</span><span class="s1">'github'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
 
     <span class="n">owner</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">repo</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>

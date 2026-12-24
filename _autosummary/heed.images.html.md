@@ -13,7 +13,7 @@ malformed or refused image, looked up by name in `image_sanitizers`:
 - `"auto"` (default): `"reencode"` when Pillow is installed, else `"strip"` (with
   a warning at startup).
 - `"reencode"`: `strip` first (structure and cost checks), then decode and re-save
-  the first frame with Pillow (`pip install heed[images]`). Only freshly encoded
+  the first frame with Pillow (the `images` extra). Only freshly encoded
   pixels are stored: no metadata, comments, extra frames or trailing data. At most
   `max_concurrent` re-encodes run at once; beyond that [`SanitizerBusy`](#heed.images.SanitizerBusy) is
   raised (the router answers 503).
