@@ -48,9 +48,12 @@ into what the server itself knows about that answer (the data snapshot, the vers
 the part that answered), so a note can be tied to the call it criticises without
 trusting the assistant for anything but the id. The preview lists those facts too. The
 person's own words are included only as the assistant quotes them in ``user_words``,
-and are shown in the preview like everything else. Text is masked with
-:func:`heed.redact.redact_text` (e-mail addresses, tokens) *before* the preview. The
-preview also says whose name it is sent under (``include_caller=False`` attaches none)
+and are shown in the preview like everything else. Text is masked *before* the preview:
+e-mail addresses, phone, card and bank account numbers, IP addresses, tokens and
+passwords go; record ids, version numbers and ordinary query values stay, since the
+person reads the text before it is sent. (:func:`heed.redact.redact_text` masks more:
+pass it as ``redactor`` for the rules of console capture.) The preview also says whose
+name it is sent under (``include_caller=False`` attaches none)
 and that a technical session id goes with it; nothing else is stored.
 
 **Retention.** Reports in the default store older than ``retention_days`` (365 by
@@ -88,6 +91,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+from heed._prose import mask_prose as _mask_prose
 from heed.base import (
     MAX_EXTRA_ITEMS,
     MAX_EXTRA_KEY_CHARS,
@@ -99,7 +103,6 @@ from heed.base import (
     normalize_newlines,
     strip_control_chars,
 )
-from heed.redact import redact_text
 from heed.sinks.base import Sink
 from heed.sinks.store import StoreSink
 from heed.storage import make_report_store
@@ -341,7 +344,7 @@ class _FeedbackDesk:
         consent: str = "elicit",
         recent_calls: Optional[RecentCalls] = None,
         caller: Callable[[], Optional[str]] = _token_caller,
-        redactor: Callable[[str], str] = redact_text,
+        redactor: Callable[[str], str] = _mask_prose,
         operator: str = "the team that maintains this connector",
         ttl_s: float = DEFAULT_TTL_S,
         max_pending: int = DEFAULT_MAX_PENDING,
@@ -974,7 +977,7 @@ def mk_feedback_tool(
     consent: str = "elicit",
     recent_calls: Optional[RecentCalls] = None,
     caller: Callable[[], Optional[str]] = _token_caller,
-    redactor: Callable[[str], str] = redact_text,
+    redactor: Callable[[str], str] = _mask_prose,
     operator: str = "the team that maintains this connector",
     name: str = "give_feedback",
     ttl_s: float = DEFAULT_TTL_S,
@@ -1003,8 +1006,9 @@ def mk_feedback_tool(
         recent_calls: a :class:`RecentCalls` the server's usage logger feeds; its last
             calls for the session or caller are attached (names and outcomes only).
         caller: who is calling; default the verified OAuth token's e-mail or subject.
-        redactor: masks text before the preview (default
-            :func:`heed.redact.redact_text`).
+        redactor: masks text before the preview. Default: secrets and personal data
+            go, record ids and version numbers stay (see the module);
+            :func:`heed.redact.redact_text` is the greedier one of console capture.
         operator: how the preview names who receives the feedback.
         name: the tool's name.
         ttl_s: how long a preview waits for its yes.

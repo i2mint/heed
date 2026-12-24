@@ -49,7 +49,13 @@ _HEX = "0-9A-Fa-f"
 _SENSITIVE_KEY = re.compile(rf"(?i)[{_W}]*(?:{_LONG_KEYS})[{_W}]*|{_SHORT_KEYS}")
 
 
-def _secret_value(replacement: str) -> Callable[[re.Match[str]], str]:
+def _is_sensitive_key(key: str) -> bool:
+    return bool(_SENSITIVE_KEY.fullmatch(key))
+
+
+def _secret_value(
+    replacement: str, *, is_secret: Callable[[str], bool] = _is_sensitive_key
+) -> Callable[[re.Match[str]], str]:
     """When group 1 is a sensitive key, replace the value (group 3), keeping its quotes.
 
     The key is checked here rather than in the pattern: a pattern with the key words
@@ -58,7 +64,7 @@ def _secret_value(replacement: str) -> Callable[[re.Match[str]], str]:
 
     def sub(m: re.Match[str]) -> str:
         key, sep, value = m.group(1), m.group(2), m.group(3)
-        if not _SENSITIVE_KEY.fullmatch(key):
+        if not is_secret(key):
             return m.group()
         quote = value[0] if value[:1] in ("'", '"') else ""
         return f"{key}{sep}{quote}{replacement}{quote}"
@@ -78,10 +84,36 @@ def _if_mixed(replacement: str) -> Callable[[re.Match[str]], str]:
 
 
 _Replacement = str | Callable[[re.Match[str]], str]
+_Rule = tuple[re.Pattern[str], _Replacement]
+
+# The rules that text a person reads before it is sent narrows (``heed._prose``).
+
+# Authorization schemes followed by a credential
+_SCHEME_RULE: _Rule = (
+    re.compile(r"(?i)\b(bearer|basic|digest|token)(\s+)(?!\[)[A-Za-z0-9._~+/=-]{3,}"),
+    rf"\1\2{REDACTED}",
+)
+# key=value / key: value / "key": "value" with a sensitive key
+_KEY_VALUE_RULE: _Rule = (
+    re.compile(
+        rf"(?<![{_W}])([{_W}]+)([\"']?\s*[:=]\s*)"
+        r"(\"[^\"\n]*\"|'[^'\n]*'|[^\s\"'&,;}{\[]+)"
+    ),
+    _secret_value(REDACTED),
+)
+# Long runs of letters and digits (ids, hashes, keys)
+_LONG_RUN_RULE: _Rule = (
+    re.compile(rf"(?<![{_W}])[{_W}]{{32,}}"),
+    _if_mixed("[id]"),
+)
+_IPV4_RULE: _Rule = (
+    re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])"),
+    "[ip]",
+)
 
 # (pattern, replacement), applied in order: the specific shapes (an Authorization
 # header, a JWT, a provider key) before the generic ones.
-_RULES: tuple[tuple[re.Pattern[str], _Replacement], ...] = (
+_RULES: tuple[_Rule, ...] = (
     # The whole value of an Authorization header: scheme and credential
     (
         re.compile(
@@ -100,21 +132,8 @@ _RULES: tuple[tuple[re.Pattern[str], _Replacement], ...] = (
         ),
         "[key]",
     ),
-    # Authorization schemes followed by a credential
-    (
-        re.compile(
-            r"(?i)\b(bearer|basic|digest|token)(\s+)(?!\[)[A-Za-z0-9._~+/=-]{3,}"
-        ),
-        rf"\1\2{REDACTED}",
-    ),
-    # key=value / key: value / "key": "value" with a sensitive key
-    (
-        re.compile(
-            rf"(?<![{_W}])([{_W}]+)([\"']?\s*[:=]\s*)"
-            r"(\"[^\"\n]*\"|'[^'\n]*'|[^\s\"'&,;}{\[]+)"
-        ),
-        _secret_value(REDACTED),
-    ),
+    _SCHEME_RULE,
+    _KEY_VALUE_RULE,
     # E-mail addresses
     (
         re.compile(
@@ -127,8 +146,7 @@ _RULES: tuple[tuple[re.Pattern[str], _Replacement], ...] = (
         re.compile(r"(?<![A-Za-z0-9/+=])[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+=])"),
         _if_mixed("[key]"),
     ),
-    # Long runs of letters and digits (ids, hashes, keys)
-    (re.compile(rf"(?<![{_W}])[{_W}]{{32,}}"), _if_mixed("[id]")),
+    _LONG_RUN_RULE,
     # IPv6 (full, or compressed with "::" between groups) and IPv4 addresses
     (
         re.compile(
@@ -137,7 +155,7 @@ _RULES: tuple[tuple[re.Pattern[str], _Replacement], ...] = (
         ),
         "[ip]",
     ),
-    (re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])"), "[ip]"),
+    _IPV4_RULE,
     # US social security numbers, then phone numbers (North American and international)
     (re.compile(r"(?<![\w-])\d{3}-\d{2}-\d{4}(?![\w-])"), "[ssn]"),
     (re.compile(r"(?<![\w(])\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?!\w)"), "[phone]"),
