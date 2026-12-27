@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-24 10:49 UTC** from commit 9fe81fa on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-27 05:26 UTC** from commit feac80d on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 9fe81faf51f55d046d1ef16942ddfe120a66e195 |
+| Commit              | feac80deb05ef43178038f86f90ac9e9897449db |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/heed                                                                   |
-| Run          | 51568959905                                                                   |
+| Run          | 52062464851                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 9fe81faf51f55d046d1ef16942ddfe120a66e195 (in the history of the built commit) |
+| Event commit | feac80deb05ef43178038f86f90ac9e9897449db (in the history of the built commit) |
 
 ## Tools
 
@@ -53,7 +53,7 @@ heed-feedback is not on PyPI.
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout 9fe81faf51f55d046d1ef16942ddfe120a66e195
+git checkout feac80deb05ef43178038f86f90ac9e9897449db
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
