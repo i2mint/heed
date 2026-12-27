@@ -42,11 +42,18 @@ jobs:
           python -m pytest -q tests/test_widget.py tests/test_widget_browser.py
 
   publish:
-    # Runs only for a widget-v* tag, after the checks above pass. Needs the NPM_TOKEN
-    # repository secret (an npm automation token able to publish heed-widget).
+    # Runs only for a widget-v* tag, after the checks above pass. npm trusted publishing
+    # (OIDC), no token: heed-widget on npm names this repository and this file's name as its
+    # trusted publisher, with `npm publish` allowed (`npm trust ... --allow-publish`). npm
+    # attaches one only to a package that exists, so the very first version is uploaded by
+    # hand, and drops one that has not published within two days: attach it when the next
+    # version is ready to be tagged.
     needs: widget
     if: startsWith(github.ref, 'refs/tags/widget-v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: widget
@@ -56,13 +63,11 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-          cache: npm
-          cache-dependency-path: widget/package-lock.json
       - name: Tag matches package.json version
         run: |
           test "${GITHUB_REF_NAME}" = "widget-v$(node -p "require('./package.json').version")"
       - run: npm ci
       - run: npm run build:lib
-      - run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: npm 11.5.1 or later, which trusted publishing needs
+        run: npm install -g npm@^11.5.1
+      - run: npm publish --provenance --access public
