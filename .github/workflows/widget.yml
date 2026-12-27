@@ -44,8 +44,10 @@ jobs:
   publish:
     # Runs only for a widget-v* tag, after the checks above pass. npm trusted publishing
     # (OIDC), no token: heed-widget on npm names this repository and this file's name as its
-    # trusted publisher. npm attaches one only to a package that exists, so the very first
-    # version is uploaded by hand.
+    # trusted publisher, with `npm publish` allowed (`npm trust ... --allow-publish`). npm
+    # attaches one only to a package that exists, so the very first version is uploaded by
+    # hand, and drops one that has not published within two days: attach it when the next
+    # version is ready to be tagged.
     needs: widget
     if: startsWith(github.ref, 'refs/tags/widget-v')
     runs-on: ubuntu-latest
@@ -61,8 +63,6 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-          cache: npm
-          cache-dependency-path: widget/package-lock.json
       - name: Tag matches package.json version
         run: |
           test "${GITHUB_REF_NAME}" = "widget-v$(node -p "require('./package.json').version")"
