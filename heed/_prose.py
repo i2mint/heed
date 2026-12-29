@@ -144,11 +144,10 @@ def _is_basic_credential(value: str) -> bool:
     return ":" in text and text.isprintable()
 
 
-# "token 4839", "token 483 920": a one-time code in a sentence. Not the start of a
-# longer number (a card, a phone number), nor a count ("max token 4096",
-# "token 128 000").
+# "token 4839", "token 483 920": a one-time code in a sentence, not a count ("max token
+# 4096", "token 128 000"). Goes last, when longer numbers and keys are masked already.
 _SHORT_CODE = re.compile(
-    r"(?i)(?<!max )\b(bearer|token)([\s:=]+)"
+    r"(?i)(?<!max[ _-])\b(bearer|token)(\s+)"
     r"(?:\d{4,5}|\d{3}[ \u00a0\u202f](?!000)\d{3})"
     r"(?!\w|[ \u00a0\u202f./-]\d| of \d)"
 )
@@ -240,7 +239,9 @@ _NATIONAL_PHONE = re.compile(
     r"|(?:(?<!\d[ /])|(?<=-\d\d\.\d\d[ /]))"
     rf"(?!0\d{_GAP}\d\d?{_GAP}(?:19|20)\d\d(?!\d))"
     # not opening hours (08.30-12.30 13.30-17.30), unless digits go on after them
-    r"(?!0\d\.[0-5]\d-[0-2]?\d\.[0-5]\d(?!\.?\d|[ /-][1-9]\d+(?![\d.])))"
+    r"(?!0\d\.[0-5]\d-[0-2]?\d\.[0-5]\d"
+    r"(?![.-]?\d|[ \u00a0\u202f/](?:[1-9]\d+(?![\d.])"
+    rf"|0\d{{1,3}}(?![\d.]|{_GAP}\d))))"  # "030 123..." is a number of its own
     r"(?=(?:[ \u00a0\u202f()/.-]{0,3}\d){9})(?:"  # and at least nine digits
     r"00[1-9]\d{0,2}[ .-][\d ().-]{6,16}\d"  # 0033 6 12 34 56 78
     # 030 1234567, (030) 123 45 67, 06-12345678, 0470/12.34.56, 020 7946 0958
@@ -251,14 +252,17 @@ _NATIONAL_PHONE = re.compile(
 _REFERENCE_BEFORE = re.compile(
     r"(?i)\b(?:invoice|order|ticket|lot|isbn(?:-1[03])?|siren|siret|commande|facture"
     r"|rechnung|konto|(?:kunden|bestell|rechnungs)nummer)"
-    r"(?: (?:number|no|nr|id|n°|numéro))?\W{0,3}$"
+    r"(?: (?:number|no|n°|numéro|(?P<abbreviated>nr|id)))?\W{0,3}$"
 )
 _REFERENCE_WINDOW = 24  # characters before a number that may name it a reference
 
 
 def _mask_phone(m: re.Match[str]) -> str:
     before = m.string[max(0, m.start() - _REFERENCE_WINDOW) : m.start()]
-    return m.group() if _REFERENCE_BEFORE.search(before) else "[phone]"
+    reference = _REFERENCE_BEFORE.search(before)
+    # "order id 0123456789", but not "order id: 06 12 34 56 78"
+    keep = reference and (m.group().isdigit() or not reference["abbreviated"])
+    return m.group() if keep else "[phone]"
 
 
 # ------------------------------------------------------------------------------- IBANs
@@ -461,11 +465,12 @@ def _mask_url_in_text(url: str, depth: int) -> str:
 
 def _mask(text: str, depth: int) -> str:
     text = _URL_IN_TEXT.sub(lambda m: _mask_url_in_text(m.group(), depth), text)
-    text = _SHORT_CODE.sub(rf"\1\2{REDACTED}", _mask_ibans(text))
+    text = _mask_ibans(text)
     for rule in _RULES:
         text = rule[0].sub(_NARROWER.get(rule, rule[1]), text)
     text = _NATIONAL_PHONE.sub(_mask_phone, text)
-    return _CARD_CANDIDATE.sub(_mask_card, text)
+    text = _CARD_CANDIDATE.sub(_mask_card, text)
+    return _SHORT_CODE.sub(rf"\1\2{REDACTED}", text)
 
 
 def mask_prose(text: str) -> str:
