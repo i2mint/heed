@@ -231,17 +231,17 @@ _NARROWER: dict[_Rule, _Replacement] = {
 # ------------------------------------------------------- phone numbers with a leading 0
 
 _GAP = r"[ \u00a0\u202f./-]"
+_HOURS = r"[0-2]?\d\.[0-5]\d-[0-2]?\d\.[0-5]\d"  # 08.30-12.30
+_ZERO_NUMBER = r"0(?:[ \u00a0\u202f()/.-]{0,3}\d){8}"
 _NATIONAL_PHONE = re.compile(
     r"(?<![\w.+-])(?:"
     rf"0[1-9]({_GAP}?)\d\d(?:\1\d\d){{3}}"  # 06 12 34 56 78, 0612345678
     r"|0[1-9]\d{9}"  # 07700900123
     # the others: not in the middle of a longer number (but for opening hours), no date,
-    r"|(?:(?<!\d[ /])|(?<=-\d\d\.\d\d[ /]))"
+    rf"|(?:(?<!\d[ /])|(?<=-\d\d\.\d\d[ /])(?!0{_HOURS}))"
     rf"(?!0\d{_GAP}\d\d?{_GAP}(?:19|20)\d\d(?!\d))"
-    # not opening hours (08.30-12.30 13.30-17.30), unless digits go on after them
-    r"(?!0\d\.[0-5]\d-[0-2]?\d\.[0-5]\d"
-    r"(?![.-]?\d|[ \u00a0\u202f/](?:[1-9]\d+(?![\d.])"
-    rf"|0\d{{1,3}}(?![\d.]|{_GAP}\d))))"  # "030 123..." is a number of its own
+    # not opening hours, alone or before others or before a whole phone number
+    rf"(?!0{_HOURS}(?![.-]?\d|[ \u00a0\u202f/](?!{_HOURS}(?!\d)|{_ZERO_NUMBER})\d))"
     r"(?=(?:[ \u00a0\u202f()/.-]{0,3}\d){9})(?:"  # and at least nine digits
     r"00[1-9]\d{0,2}[ .-][\d ().-]{6,16}\d"  # 0033 6 12 34 56 78
     # 030 1234567, (030) 123 45 67, 06-12345678, 0470/12.34.56, 020 7946 0958
