@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-27 05:26 UTC** from commit feac80d on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-29 19:42 UTC** from commit 8beccd2 on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | feac80deb05ef43178038f86f90ac9e9897449db |
+| Commit              | 8beccd28fb433c03646679a361d3e9e4417bcd3f |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +20,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/heed                                                                   |
-| Run          | 52062464851                                                                   |
+| Run          | 52598853926                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | feac80deb05ef43178038f86f90ac9e9897449db (in the history of the built commit) |
+| Event commit | 8beccd28fb433c03646679a361d3e9e4417bcd3f (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -53,8 +53,8 @@ heed-feedback is not on PyPI.
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout feac80deb05ef43178038f86f90ac9e9897449db
-pip install "epythet==0.2.32"
+git checkout 8beccd28fb433c03646679a361d3e9e4417bcd3f
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

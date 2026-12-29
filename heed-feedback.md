@@ -1,4 +1,4 @@
-> built 2026-12-27 05:26 UTC from feac80d (main) · heed-feedback 0.0.1. Details: build_info.json
+> built 2026-12-29 19:42 UTC from 8beccd2 (main) · heed-feedback 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -15,7 +15,7 @@ installing heed installs the `enlace` package with its own dependencies (uvicorn
 > **Status: working, before its first release.** The backend, the widget, the sinks,
 > the review pages and the assistant tool are here and tested; there is no PyPI release
 > yet. The competitive landscape and the design rationale live in
-> [`misc/docs/`](). Work is tracked in GitHub
+> [`misc/docs/`](misc/docs/). Work is tracked in GitHub
 > [issues](https://github.com/i2mint/heed/issues); design decisions in GitHub
 > [discussions](https://github.com/i2mint/heed/discussions).
 
@@ -78,7 +78,7 @@ config = HeedConfig.from_env()   # e.g. HEED_ALLOWED_ORIGINS=https://myapp.examp
 app = make_app(StoreSink({}), config=config)
 ```
 
-For production, set `allowed_origins`, `trusted_proxies` (behind a reverse proxy), `rate_limit_backend="redis"` with `redis_url` (several workers), and `bot_secret` to turn the bot gate on. Embedders also need a Content-Security-Policy that allows the widget: see [`misc/docs/embedding-security.md`]().
+For production, set `allowed_origins`, `trusted_proxies` (behind a reverse proxy), `rate_limit_backend="redis"` with `redis_url` (several workers), and `bot_secret` to turn the bot gate on. Embedders also need a Content-Security-Policy that allows the widget: see [`misc/docs/embedding-security.md`](misc/docs/embedding-security.md).
 
 ## One inbox for bugs, ideas and questions
 
@@ -103,7 +103,7 @@ The backend serves the widget too, so a site adds one tag:
 <script async src="https://feedback.example/heed/widget/heed.js"></script>
 ```
 
-Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, screenshots and their masking, pinning a build with SRI, events, theming and CSP notes: [`widget/README.md`]().
+Options (`data-*` or `heed.init({...})`), the `heed` API, the React wrapper, screenshots and their masking, pinning a build with SRI, events, theming and CSP notes: [`widget/README.md`](widget/README.md).
 
 ## Feedback from inside a conversation (MCP connectors)
 
@@ -141,16 +141,16 @@ heed-feedback review publish cut2.mp4 --to <page-id> --password-file pw.txt --ex
 heed-feedback review revoke <page-id>                                          # end the link for everyone
 ```
 
-A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed-feedback review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed-feedback review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`]().
+A link sent to a client can carry a password, an expiry and a revoke (`heed.review_access`, on [caplinks](https://github.com/i2mint/caplinks); the `gate` extra): the page answers 401 until unlocked with the password (a cookie; wrong tries limited per client and per page), 410 once expired, 404 once revoked, and pages without any of it stay open as before. The link is a capability (128 random bits in the URL fragment); the thread endpoint is rate-limited, capped and honeypotted. Serve it with `make_review_app(rootdir, is_moderator=email_moderator([...]))`, or `heed-feedback review serve`. On an origin shared with other apps, a login is ambient authority (any script there acts as the owner), so require a typed-in secret instead: `is_moderator=token_moderator(secret, also=email_moderator([...]))` (`heed-feedback review serve --moderator-token-env VAR`); the review page’s *Moderate* button asks for it and keeps it in memory only. A dedicated origin (e.g. `review.<domain>`) is the stronger fix and is a deployment decision. The reusable part is `heed.threads` (a hardened comment thread per key, `make_thread_router`); `heed.review` is one consumer of it. Agents: the shipped skill `heed/data/skills/heed-review`. Rationale: [`misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md`](misc/docs/adr/0001-review-pages-and-comment-threads-live-in-heed.md).
 
 ## Documents
 
-- [`misc/docs/research-report.md`]() — the competitive
+- [`misc/docs/research-report.md`](misc/docs/research-report.md) — the competitive
   landscape: what to reuse / steal / avoid, design patterns, and gotchas (deep
   research with adversarial verification).
-- [`misc/docs/design.md`]() — architecture, the data model, the
+- [`misc/docs/design.md`](misc/docs/design.md) — architecture, the data model, the
   sink interface, and the spectrum of approaches with pros/cons.
-- [`misc/docs/embedding-security.md`]() — hardening knobs for operators and CSP guidance for sites that embed the widget.
+- [`misc/docs/embedding-security.md`](misc/docs/embedding-security.md) — hardening knobs for operators and CSP guidance for sites that embed the widget.
 
 ---
 
@@ -5148,7 +5148,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 05:26 UTC** from commit feac80d on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-29 19:42 UTC** from commit 8beccd2 on branch main, for **heed-feedback 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5157,7 +5157,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | feac80deb05ef43178038f86f90ac9e9897449db |
+| Commit              | 8beccd28fb433c03646679a361d3e9e4417bcd3f |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -5168,15 +5168,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/heed                                                                   |
-| Run          | 52062464851                                                                   |
+| Run          | 52598853926                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | feac80deb05ef43178038f86f90ac9e9897449db (in the history of the built commit) |
+| Event commit | 8beccd28fb433c03646679a361d3e9e4417bcd3f (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -5201,8 +5201,8 @@ heed-feedback is not on PyPI.
 
 ```bash
 git clone https://github.com/i2mint/heed && cd heed
-git checkout feac80deb05ef43178038f86f90ac9e9897449db
-pip install "epythet==0.2.32"
+git checkout 8beccd28fb433c03646679a361d3e9e4417bcd3f
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
