@@ -145,7 +145,8 @@ def _is_basic_credential(value: str) -> bool:
 
 
 # "token 4839", "token 483 920": a one-time code in a sentence. Not the start of a
-# longer number (a card, a phone number), nor a count ("max token 4096", "token 128 000").
+# longer number (a card, a phone number), nor a count ("max token 4096",
+# "token 128 000").
 _SHORT_CODE = re.compile(
     r"(?i)(?<!max )\b(bearer|token)([\s:=]+)"
     r"(?:\d{4,5}|\d{3}[ \u00a0\u202f](?!000)\d{3})"
