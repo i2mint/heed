@@ -47,6 +47,9 @@ from heed.connector import mk_feedback_tool
         ("digest 9f8e7d6c5b", "digest [redacted]"),
         ("token abc-123-def-4567", "token [redacted]"),
         ("token 483920", "token [redacted]"),
+        ("token 4839", "token [redacted]"),
+        ("my token 483 920.", "my token [redacted]."),
+        ("token: 483 920", "token: [redacted]"),
         ("token hf_" + "AbCdEfGhIjKlMnOpQr" * 2, "token [redacted]"),
         ("token 123e4567-e89b-42d3-a456-426614174000", "token [redacted]"),
         # settings
@@ -72,6 +75,8 @@ from heed.connector import mk_feedback_tool
         ("from 2001:db8::1", "from [ip]"),
         ("a release on 192.0.2.20", "a release on [ip]"),
         ("version 1.2.3 and 192.0.2.20", "version 1.2.3 and [ip]"),
+        ("version 1.2.3.4 and 192.0.2.20", "version 1.2.3.4 and [ip]"),
+        ("version 1.2.3.4 to 192.0.2.20", "version 1.2.3.4 to [ip]"),
         ("card 4111-1111-1111-1111 ok", "card [card] ok"),
         ("card 3056 930902 5904 ok", "card [card] ok"),
         ("ssn 123-45-6789", "ssn [ssn]"),
@@ -98,6 +103,10 @@ def test_secrets_and_personal_data_go(text, expected):
         "Invoice 0123456789",
         "facture n° 0123456789",
         "order number 0123456789",
+        "order nr 0123456789",
+        "order id 0123456789",
+        "open 08.30-12.30 13.30-17.30",
+        "open 08.30-12.30 13.30-17.30.",
         "SIREN 055 501 234",
         "Bestellnummer: 0301234567",
         "ref 12 0123 456 789",
@@ -127,6 +136,8 @@ def test_secrets_and_personal_data_go(text, expected):
         "version 1.2.3.4",
         "v1.2.3.4",
         "from version 1.2.3.4 to 1.2.3.5",
+        "from version 1.2.3 to 1.2.3.4",
+        "versions 1.2, 1.3.0 and 2.0.0.1",
         "Version 1.2.3.4 und 1.2.3.5",
         "engine 300.1.2.3",
         # company numbers that pass a card's check digit
@@ -143,6 +154,7 @@ def test_what_a_correction_needs_stays(text):
 # ---------------------------------------------------------------------------- URLs
 
 A = "https://app.example"
+UUID = "123e4567-e89b-42d3-a456-426614174000"
 
 
 @pytest.mark.parametrize(
@@ -159,6 +171,7 @@ A = "https://app.example"
         "/wiki/Paris#Histoire",
         "/wiki/Verwaltungsgerichtshof_Baden-Wuerttemberg?compass=north",
         "/map/@48.85,2.35,12z?at=2026-12-24T10:00:00Z",
+        "/list?confirmation=yes&2fa=on&compass=north&monkey=ab12&pass_rate=0.8",
         "/#/orders/4217?page=2",
         "/go?next=/orders/4217?page=2",
     ],
@@ -183,6 +196,23 @@ def test_a_url_keeps_what_it_asks_for(path):
         ("/a?authenticity_token=abc", "/a?authenticity_token=[redacted]"),
         ("/a?otp_code=483920", "/a?otp_code=[redacted]"),
         ("/a?invite=a1b2c3", "/a?invite=[redacted]"),
+        ("/a?totp=483920", "/a?totp=[redacted]"),
+        ("/a?2fa=483920", "/a?2fa=[redacted]"),
+        ("/a?one_time_code=483920", "/a?one_time_code=[redacted]"),
+        ("/a?email_code=483920", "/a?email_code=[redacted]"),
+        ("/a?confirmation=483920", "/a?confirmation=[redacted]"),
+        ("/a?activation=483920", "/a?activation=[redacted]"),
+        ("/a?oobCode=q1w2", "/a?oobCode=[redacted]"),
+        ("/a?userpass=sunshine", "/a?userpass=[redacted]"),
+        ("/a?pass1=sunshine&pass2=x", "/a?pass1=[redacted]&pass2=[redacted]"),
+        ("/a?pwConfirm=sunshine", "/a?pwConfirm=[redacted]"),
+        ("/a?motdepasse=soleil", "/a?motdepasse=[redacted]"),
+        ("/a?kennwort=sonne", "/a?kennwort=[redacted]"),
+        ("/a?contrasena=sol", "/a?contrasena=[redacted]"),
+        ("/a?contrase%C3%B1a=sol", "/a?contrase%C3%B1a=[redacted]"),
+        (f"/a?appkey={UUID}", "/a?appkey=[redacted]"),
+        (f"/a?accesskey={UUID}", "/a?accesskey=[redacted]"),
+        (f"/a?licensekey={UUID}", "/a?licensekey=[redacted]"),
         ("/a?verification_code=483920", "/a?verification_code=[redacted]"),
         ("/cb?code=4/0AbC&state=x9", "/cb?code=[redacted]&state=[redacted]"),
         # a token as a value, a key, a path segment, or inside a longer value
@@ -240,6 +270,8 @@ def test_an_address_that_cannot_be_read_goes_whole():
         "FR76 " * 400,
         "fr76" * 500,
         "version 1.2.3.4 " * 125,
+        "version " + "1.2 " * 490,
+        "token 483 " * 200,
         "https://a.example/?u=" * 95,
         "https://a.example/?u=%" + "25" * 980,
         "Bearer " * 280,
