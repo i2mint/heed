@@ -144,6 +144,15 @@ def _is_basic_credential(value: str) -> bool:
     return ":" in text and text.isprintable()
 
 
+# "token 4839", "token 483 920": a one-time code in a sentence, not a count ("max token
+# 4096", "token 128 000"). Goes last, when longer numbers and keys are masked already.
+_SHORT_CODE = re.compile(
+    r"(?i)(?<!max[ _-])\b(bearer|token)(\s+)"
+    r"(?:\d{4,5}|\d{3}[ \u00a0\u202f](?!000)\d{3})"
+    r"(?!\w|[ \u00a0\u202f./-]\d| of \d)"
+)
+
+
 def _is_credential(scheme: str, value: str) -> bool:
     """Whether what follows an authorization ``scheme`` is a key, not the next word.
 
@@ -171,20 +180,45 @@ def _mask_after_scheme(m: re.Match[str]) -> str:
 
 # ------------------------------------------------------------------- version numbers
 
-# "version 1.2.3.4", "v1.2.3.4", "from version 1.2.3.4 to 1.2.3.5", "/releases/1.2.3.4"
+# "version 1.2.3.4", "v1.2.3.4", "/releases/1.2.3.4"
 _VERSION_WORD = r"versions?|ver|releases?|build|firmware|chrome|section"
-_VERSION_BEFORE = re.compile(
-    rf"(?i)(?:\b(?:{_VERSION_WORD})\.?(?: (?:is|was|number))?[ :=/]*"
-    r"(?:v?\d+(?:\.\d+){3},? (?:(?:to|and|or|than|et|ou|à|und|oder|bis) )?)*v?"
-    r"|\bv\.? ?)$"
+_VERSION_NAME = rf"(?i)\b(?:{_VERSION_WORD})\.?(?: (?:is|was|number))?[ :=/]*"
+_VERSION_BEFORE = re.compile(rf"{_VERSION_NAME}v?$|\bv\.? ?$")
+# "version 1.2.3 to 1.2.3.4": groups 1 and 2 are the version before, 1 its first number
+_VERSIONS_BEFORE = re.compile(
+    rf"{_VERSION_NAME}(?:v?(\d+)((?:\.\d+){{1,3}}),? "
+    r"(?:(?:to|and|or|than|et|ou|à|und|oder|bis) )?)+v?$"
 )
+_PRIVATE_ADDRESS = re.compile(r"10\.|127\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.")
 _VERSION_WINDOW = 48  # characters before a dotted number that may name it a version
+
+
+def _is_version(number: str, before: str) -> bool:
+    """Whether the text ``before`` a dotted ``number`` makes it a version.
+
+    After another version, it is one when their first numbers are close, and closer
+    when the other has fewer parts: it says less about what comes next.
+
+    >>> _is_version("1.2.3.4", "in version "), _is_version("1.2.3.4", "from ")
+    (True, False)
+    >>> [_is_version(n, "version 1.2.3 and ") for n in ("2.0.0.1", "192.0.2.20")]
+    [True, False]
+    """
+    if _VERSION_BEFORE.search(before):
+        return True
+    other = _VERSIONS_BEFORE.search(before)
+    if not other:
+        return False
+    gap = abs(int(number.split(".")[0]) - int(other.group(1)))
+    if other.group(2).count(".") == 3:
+        return gap <= 2
+    return gap <= 1 and not _PRIVATE_ADDRESS.match(number)
 
 
 def _mask_ipv4(m: re.Match[str]) -> str:
     before = m.string[max(0, m.start() - _VERSION_WINDOW) : m.start()]
     is_address = all(int(part) <= 255 for part in m.group().split("."))
-    return "[ip]" if is_address and not _VERSION_BEFORE.search(before) else m.group()
+    return "[ip]" if is_address and not _is_version(m.group(), before) else m.group()
 
 
 _NARROWER: dict[_Rule, _Replacement] = {
@@ -197,12 +231,17 @@ _NARROWER: dict[_Rule, _Replacement] = {
 # ------------------------------------------------------- phone numbers with a leading 0
 
 _GAP = r"[ \u00a0\u202f./-]"
+_HOURS = r"[0-2]?\d\.[0-5]\d-[0-2]?\d\.[0-5]\d"  # 08.30-12.30
+_ZERO_NUMBER = r"0(?:[ \u00a0\u202f()/.-]{0,3}\d){8}"
 _NATIONAL_PHONE = re.compile(
     r"(?<![\w.+-])(?:"
     rf"0[1-9]({_GAP}?)\d\d(?:\1\d\d){{3}}"  # 06 12 34 56 78, 0612345678
     r"|0[1-9]\d{9}"  # 07700900123
-    r"|(?<!\d[ /])"  # the others: not in the middle of a longer number, not a date,
+    # the others: not in the middle of a longer number (but for opening hours), no date,
+    rf"|(?:(?<!\d[ /])|(?<=-\d\d\.\d\d[ /])(?!0{_HOURS}))"
     rf"(?!0\d{_GAP}\d\d?{_GAP}(?:19|20)\d\d(?!\d))"
+    # not opening hours, alone or before others or before a whole phone number
+    rf"(?!0{_HOURS}(?![.-]?\d|[ \u00a0\u202f/](?!{_HOURS}(?!\d)|{_ZERO_NUMBER})\d))"
     r"(?=(?:[ \u00a0\u202f()/.-]{0,3}\d){9})(?:"  # and at least nine digits
     r"00[1-9]\d{0,2}[ .-][\d ().-]{6,16}\d"  # 0033 6 12 34 56 78
     # 030 1234567, (030) 123 45 67, 06-12345678, 0470/12.34.56, 020 7946 0958
@@ -213,14 +252,17 @@ _NATIONAL_PHONE = re.compile(
 _REFERENCE_BEFORE = re.compile(
     r"(?i)\b(?:invoice|order|ticket|lot|isbn(?:-1[03])?|siren|siret|commande|facture"
     r"|rechnung|konto|(?:kunden|bestell|rechnungs)nummer)"
-    r"(?: (?:number|no|n°|numéro))?\W{0,3}$"
+    r"(?: (?:number|no|n°|numéro|(?P<abbreviated>nr|id)))?\W{0,3}$"
 )
 _REFERENCE_WINDOW = 24  # characters before a number that may name it a reference
 
 
 def _mask_phone(m: re.Match[str]) -> str:
     before = m.string[max(0, m.start() - _REFERENCE_WINDOW) : m.start()]
-    return m.group() if _REFERENCE_BEFORE.search(before) else "[phone]"
+    reference = _REFERENCE_BEFORE.search(before)
+    # "order id 0123456789", but not "order id: 06 12 34 56 78"
+    keep = reference and (m.group().isdigit() or not reference["abbreviated"])
+    return m.group() if keep else "[phone]"
 
 
 # ------------------------------------------------------------------------------- IBANs
@@ -288,14 +330,18 @@ def _mask_card(m: re.Match[str]) -> str:
 # -------------------------------------------------------------------------------- URLs
 
 _PASSWORD_KEY = re.compile(
-    r"(?:.*_)?(?:pw|mdp|pass|pass_?(?:code|phrase|key)|pin_?code)"
+    r"(?:.*_)?(?:pw|mdp|(?:user)?pass|pass_?(?:code|phrase|key)|pin_?code"
+    r"|mot_?de_?passe|kennwort|contrase[nñ]a)"
+    r"(?:_?\d+)?(?:_(?:confirm(?:ation)?|repeat|again))?"
 )
 # Query keys that carry a login step as often as a filter: only a plain word is kept.
 _LOGIN_KEY = re.compile(
-    r"(?:.*_)?(?:state|ticket|key|jwt|nonce|assertion|otp|magic|hmac|sig|sess|[a-z]*sid)"
-    r"|invite|invitation|reset|confirm|verify|activate"
+    r"(?:.*_)?(?:state|ticket|(?:app|access|licen[cs]e)?key|jwt|nonce|assertion|t?otp"
+    r"|2fa|magic|hmac|sig|sess|[a-z]*sid)"
+    r"|invite|invitation|reset|confirm|confirmation|verify|activate|activation"
     r"|(?:(?:verification|confirmation|activation|security|user|device|access|login"
-    r"|reset|invite|confirm|otp|mfa|sms)_)?code(?:_verifier|_challenge)?"
+    r"|reset|invite|confirm|t?otp|2fa|mfa|sms|email|one_time|oob)_)?code"
+    r"(?:_verifier|_challenge)?"
 )
 _PLAIN_WORD = re.compile(r"\d|[a-z]{1,8}|[A-Z]{1,3}|[A-Z][a-z]{1,11}")
 # Words in a path that make what follows a key: the link itself lets its holder in.
@@ -423,7 +469,8 @@ def _mask(text: str, depth: int) -> str:
     for rule in _RULES:
         text = rule[0].sub(_NARROWER.get(rule, rule[1]), text)
     text = _NATIONAL_PHONE.sub(_mask_phone, text)
-    return _CARD_CANDIDATE.sub(_mask_card, text)
+    text = _CARD_CANDIDATE.sub(_mask_card, text)
+    return _SHORT_CODE.sub(rf"\1\2{REDACTED}", text)
 
 
 def mask_prose(text: str) -> str:
