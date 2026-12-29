@@ -144,10 +144,12 @@ def _is_basic_credential(value: str) -> bool:
     return ":" in text and text.isprintable()
 
 
-_MIN_CODE_LEN = 4  # digits of a one-time code
-# A code written in two groups, which the scheme rule reads as two numbers
-_GROUPED_CODE = re.compile(
-    r"(?i)(token)(\s*[:=]\s*|\s+)\d{3}[ \u00a0\u202f]\d{3}(?!\w)", re.ASCII
+# "token 4839", "token 483 920": a one-time code in a sentence. Not the start of a
+# longer number (a card, a phone number), nor a count ("max token 4096", "token 128 000").
+_SHORT_CODE = re.compile(
+    r"(?i)(?<!max )\b(bearer|token)([\s:=]+)"
+    r"(?:\d{4,5}|\d{3}[ \u00a0\u202f](?!000)\d{3})"
+    r"(?!\w|[ \u00a0\u202f./-]\d| of \d)"
 )
 
 
@@ -156,8 +158,6 @@ def _is_credential(scheme: str, value: str) -> bool:
 
     >>> [_is_credential("Bearer", s) for s in ("abc123", "qwertyuiop", "token")]
     [True, True, False]
-    >>> [_is_credential("token", s) for s in ("4839", "483", "limit")]
-    [True, False, False]
     >>> [_is_credential("basic", s) for s in ("YTpi", "plan", "B2B", "JavaScript")]
     [True, False, False, False]
     """
@@ -165,7 +165,7 @@ def _is_credential(scheme: str, value: str) -> bool:
         return True
     if _has_digit(value):
         if scheme.lower() in ("bearer", "token"):
-            return _has_letter(value) or len(value) >= _MIN_CODE_LEN
+            return _has_letter(value) or len(value) >= 6
         return len(value) >= 8 and not _reads_as_reference(value)
     if scheme in ("Bearer", "BEARER"):  # as in a header, not "the bearer presents it"
         return len(value) >= 7 and not value.lower().startswith(("auth", "token"))
@@ -183,19 +183,21 @@ def _mask_after_scheme(m: re.Match[str]) -> str:
 # "version 1.2.3.4", "v1.2.3.4", "/releases/1.2.3.4"
 _VERSION_WORD = r"versions?|ver|releases?|build|firmware|chrome|section"
 _VERSION_NAME = rf"(?i)\b(?:{_VERSION_WORD})\.?(?: (?:is|was|number))?[ :=/]*"
-_VERSION_BEFORE = re.compile(rf"{_VERSION_NAME}v?$|\bv\.? ?$", re.ASCII)
-# "version 1.2.3 to 1.2.3.4": group 1 is the first number of the version before
+_VERSION_BEFORE = re.compile(rf"{_VERSION_NAME}v?$|\bv\.? ?$")
+# "version 1.2.3 to 1.2.3.4": groups 1 and 2 are the version before, 1 its first number
 _VERSIONS_BEFORE = re.compile(
-    rf"{_VERSION_NAME}(?:v?(\d+)(?:\.\d+){{1,3}},? "
+    rf"{_VERSION_NAME}(?:v?(\d+)((?:\.\d+){{1,3}}),? "
     r"(?:(?:to|and|or|than|et|ou|à|und|oder|bis) )?)+v?$"
 )
+_PRIVATE_ADDRESS = re.compile(r"10\.|127\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.")
 _VERSION_WINDOW = 48  # characters before a dotted number that may name it a version
 
 
 def _is_version(number: str, before: str) -> bool:
     """Whether the text ``before`` a dotted ``number`` makes it a version.
 
-    After another version, it is one when their first numbers are close.
+    After another version, it is one when their first numbers are close, and closer
+    when the other has fewer parts: it says less about what comes next.
 
     >>> _is_version("1.2.3.4", "in version "), _is_version("1.2.3.4", "from ")
     (True, False)
@@ -205,7 +207,12 @@ def _is_version(number: str, before: str) -> bool:
     if _VERSION_BEFORE.search(before):
         return True
     other = _VERSIONS_BEFORE.search(before)
-    return bool(other) and abs(int(number.split(".")[0]) - int(other.group(1))) <= 1
+    if not other:
+        return False
+    gap = abs(int(number.split(".")[0]) - int(other.group(1)))
+    if other.group(2).count(".") == 3:
+        return gap <= 2
+    return gap <= 1 and not _PRIVATE_ADDRESS.match(number)
 
 
 def _mask_ipv4(m: re.Match[str]) -> str:
@@ -228,9 +235,11 @@ _NATIONAL_PHONE = re.compile(
     r"(?<![\w.+-])(?:"
     rf"0[1-9]({_GAP}?)\d\d(?:\1\d\d){{3}}"  # 06 12 34 56 78, 0612345678
     r"|0[1-9]\d{9}"  # 07700900123
-    r"|(?<!\d[ /])"  # the others: not in the middle of a longer number, not a date,
+    # the others: not in the middle of a longer number (but for opening hours), no date,
+    r"|(?:(?<!\d[ /])|(?<=-\d\d\.\d\d[ /]))"
     rf"(?!0\d{_GAP}\d\d?{_GAP}(?:19|20)\d\d(?!\d))"
-    r"(?!0\d\.[0-5]\d-[0-2]?\d\.[0-5]\d(?!\.?\d))"  # not opening hours (08.30-12.30)
+    # not opening hours (08.30-12.30 13.30-17.30), unless digits go on after them
+    r"(?!0\d\.[0-5]\d-[0-2]?\d\.[0-5]\d(?!\.?\d|[ /-][1-9]\d+(?![\d.])))"
     r"(?=(?:[ \u00a0\u202f()/.-]{0,3}\d){9})(?:"  # and at least nine digits
     r"00[1-9]\d{0,2}[ .-][\d ().-]{6,16}\d"  # 0033 6 12 34 56 78
     # 030 1234567, (030) 123 45 67, 06-12345678, 0470/12.34.56, 020 7946 0958
@@ -326,7 +335,7 @@ _LOGIN_KEY = re.compile(
     r"|2fa|magic|hmac|sig|sess|[a-z]*sid)"
     r"|invite|invitation|reset|confirm|confirmation|verify|activate|activation"
     r"|(?:(?:verification|confirmation|activation|security|user|device|access|login"
-    r"|reset|invite|confirm|otp|mfa|sms|email|one_time|oob)_)?code"
+    r"|reset|invite|confirm|t?otp|2fa|mfa|sms|email|one_time|oob)_)?code"
     r"(?:_verifier|_challenge)?"
 )
 _PLAIN_WORD = re.compile(r"\d|[a-z]{1,8}|[A-Z]{1,3}|[A-Z][a-z]{1,11}")
@@ -451,7 +460,7 @@ def _mask_url_in_text(url: str, depth: int) -> str:
 
 def _mask(text: str, depth: int) -> str:
     text = _URL_IN_TEXT.sub(lambda m: _mask_url_in_text(m.group(), depth), text)
-    text = _GROUPED_CODE.sub(rf"\1\2{REDACTED}", _mask_ibans(text))
+    text = _SHORT_CODE.sub(rf"\1\2{REDACTED}", _mask_ibans(text))
     for rule in _RULES:
         text = rule[0].sub(_NARROWER.get(rule, rule[1]), text)
     text = _NATIONAL_PHONE.sub(_mask_phone, text)
